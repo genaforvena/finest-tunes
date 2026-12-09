@@ -11,8 +11,8 @@ example builder, the scrubber, the split, the Telethon export fetcher, `prepare`
 smoke run with a tiny stand-in model), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
 Of the 28 rows in the acceptance table, sixteen are `verified` (1.1, 1.2a, 1.3, 1.4, 1.5,
-1.6, 1.7, 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 3.4, 4.2, 5.1), four are `landed` (0.1, 1.2, 4.1,
-4.3), three need the owner (3.6, 4.5, 5.2) and the other five are `todo`.
+1.6, 1.7, 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 3.4, 4.2, 5.1), three are `landed` (0.1, 1.2,
+4.3), three need the owner (3.6, 4.5, 5.2) and the other six are `todo`.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -144,8 +144,8 @@ Your text messages in a private chat get a reply; anything else (other senders, 
 group or channel, non-text) gets nothing. It keeps the last `--context-messages` messages per chat
 in memory, `/reset` clears one chat and answers `context cleared`, and a failed generation sends
 nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft`. The
-acceptance row 4.1 is `landed`: the fake-server tests pass, but `evaluator` has not verified it yet,
-so treat it as untested against real Telegram. `recipes/` holds placeholder systemd user units for
+acceptance row 4.1 is `todo`: the fake-server tests pass, but `evaluator` found that a getUpdates reply whose
+`result` is a number or null still stops the poller, so treat it as untested against real Telegram. `recipes/` holds placeholder systemd user units for
 the bot and for a llama.cpp server with an omp model entry (row 4.3); running the real clone next
 to the older bots is row 4.4, still `todo`.
 

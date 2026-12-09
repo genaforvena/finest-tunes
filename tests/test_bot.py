@@ -279,6 +279,19 @@ def test_a_malformed_api_reply_does_not_kill_the_poller(monkeypatch, raw):
     assert bodies == []  # both rounds were polled: the first failure did not end the loop
 
 
+# Row 4.1 evaluator probe (open): a result that is not a list (a number or null) is iterated outside run_polling's
+# try block, so the poller dies with TypeError. Strict xfail: remove the marker once the fix lands.
+@pytest.mark.xfail(strict=True, reason="evaluator probe: result 5 or null kills run_polling (row 4.1 back to todo)")
+@pytest.mark.parametrize("raw", [b'{"ok": true, "result": 5}', b'{"ok": true, "result": null}'])
+def test_gap_a_non_list_result_does_not_kill_the_poller(monkeypatch, raw):
+    bodies = [raw, json.dumps({"ok": True, "result": []}).encode("utf-8")]
+    monkeypatch.setattr(bot.urllib.request, "urlopen", lambda *a, **k: _Body(bodies.pop(0)))
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    api = bot.TelegramAPI(TOKEN, api_root="http://127.0.0.1:9")
+    assert bot.run_polling(api, OWNER, lambda chat, msgs: "unused", max_rounds=2) == 0
+    assert bodies == []
+
+
 def test_a_malformed_send_reply_does_not_stop_the_owner_reply_loop(monkeypatch):
     """A sendMessage that gets a non-JSON body raises RuntimeError from the API, and the poller carries on."""
     updates = [{"update_id": 5, "message": {"from": {"id": OWNER}, "chat": {"id": 7, "type": "private"},

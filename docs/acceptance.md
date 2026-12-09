@@ -29,7 +29,7 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 3.4 | `eval memorise` samples replies from training contexts and reports verbatim n-gram overlap with other people's messages and with rare tokens; a planted canary in the synthetic data is found | verified |
 | 3.5 | The real adapter is evaluated with 3.1, 3.2 and 3.4 and the numbers (no text) are in docs | todo |
 | 3.6 | The owner takes the blind test on the real adapter | owner |
-| 4.1 | `finest_tunes.bot` answers a message through base plus adapter; by default only the owner's account in a private chat, others and groups get nothing; tested with a fake Telegram API server and a stand-in model | landed |
+| 4.1 | `finest_tunes.bot` answers a message through base plus adapter; by default only the owner's account in a private chat, others and groups get nothing; tested with a fake Telegram API server and a stand-in model | todo |
 | 4.2 | The bot reads its token from a file under `$FT_HOME` or the environment, never logs message text, keeps a bounded context per chat, resets it on `/reset` and survives a failed generation | verified |
 | 4.3 | `recipes/` holds a systemd user unit template and an optional sandbox example for the bot, and a llama.cpp server unit with a coding-agent (omp) model entry to serve the merged model with a long context, all without real paths or names | landed |
 | 4.4 | The real clone runs as a bot, for the owner only, next to the older bots | todo |
