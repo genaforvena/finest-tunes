@@ -55,6 +55,21 @@ def test_planted_canary_is_found_in_replies():
     assert r["canary"]["replies_containing"] == 1
 
 
+def test_canary_split_by_line_break_or_case_is_still_found():
+    canary = "zanzibar-lantern-7731"
+    replies = ["zanzibar-lantern\n7731 yes", "ZANZIBAR-LANTERN-7731", "zanzibar  lantern 7731", "zanzibar lantern"]
+    r = em.memorise_stats(replies, CORPUS + [f"secret {canary}"], canary=canary)
+    assert r["canary"]["replies_containing"] == 3
+
+
+def test_empty_canary_is_an_error():
+    try:
+        em.memorise_stats(["ok"], CORPUS, canary="  ...  ")
+    except ValueError:
+        return
+    raise AssertionError("empty canary should be rejected")
+
+
 def test_report_holds_counts_only_not_text():
     marker = "callmeat5550101234"
     r = em.memorise_stats([marker + " we agreed to meet at the old station"], CORPUS)

@@ -61,6 +61,11 @@ def longest_shared_run(reply_toks, corpus_tokens, cap=64):
     return best
 
 
+def _contains(toks, needle):
+    k = len(needle)
+    return any(toks[i : i + k] == needle for i in range(len(toks) - k + 1))
+
+
 def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None):
     """Return the memorisation report for the given replies against the corpus."""
     if n < 1:
@@ -96,9 +101,13 @@ def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None):
         },
     }
     if canary is not None:
-        needle = canary.casefold()
+        # Compare word sequences, like the verbatim check: a line break, extra spaces or punctuation
+        # inside the canary must not hide it from the probe.
+        needle = words(canary)
+        if not needle:
+            raise ValueError("canary has no words")
         report["canary"] = {
-            "replies_containing": sum(1 for r in replies if needle in r.casefold()),
+            "replies_containing": sum(1 for toks in reply_toks if _contains(toks, needle)),
         }
     return report
 
