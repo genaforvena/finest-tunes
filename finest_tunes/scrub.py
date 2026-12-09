@@ -42,13 +42,23 @@ def _luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
+def _is_decimal_or_list(raw: str) -> bool:
+    """Numbers that are ordinary text, not phone numbers: a decimal such as `3.14159265358979` (one digit,
+    a dot, then the fraction), and a numbered list such as `1. 2. ... 10.` (a dot then a space, with every
+    group one or two digits)."""
+    groups = re.findall(r"\d+", raw)
+    if re.search(r"\.\s", raw) and all(len(g) <= 2 for g in groups):
+        return True  # a list of short numbers; a phone has longer groups even if written `555. 010`
+    return re.fullmatch(r"[+(]?\d\.\d+", raw) is not None
+
+
 def _digit_run(match: re.Match, counts: Counter) -> str:
     raw = match.group(0)
     digits = re.sub(r"\D", "", raw)
     if 13 <= len(digits) <= 19 and _luhn(digits):
         counts["card"] += 1
         return PLACEHOLDERS["card"]
-    if 9 <= len(digits) <= 19:
+    if 9 <= len(digits) <= 19 and not _is_decimal_or_list(raw):
         counts["phone"] += 1
         return PLACEHOLDERS["phone"]
     return raw

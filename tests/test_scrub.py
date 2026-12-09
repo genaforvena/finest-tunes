@@ -52,3 +52,20 @@ def test_a_long_digit_run_with_separators_is_scrubbed_quickly():
     start = time.perf_counter()
     scrub.scrub(text)
     assert time.perf_counter() - start < 2.0
+
+
+def test_a_decimal_is_ordinary_text_and_not_a_phone():
+    out = scrub.scrub("pi is 3.14159265358979 and 0.5")
+    assert out.text == "pi is 3.14159265358979 and 0.5"
+    assert out.counts["phone"] == 0
+
+
+def test_a_numbered_list_is_ordinary_text_and_not_a_phone():
+    text = "steps 1. 2. 3. 4. 5. 6. 7. 8. 9. 10."
+    assert scrub.scrub(text).text == text
+
+
+def test_spaced_phone_with_dots_still_scrubs_even_though_it_has_a_dot_and_a_space():
+    out = scrub.scrub("call 555. 010. 1234 now")
+    assert out.text == "call <PHONE> now"
+    assert out.counts["phone"] == 1
