@@ -8,12 +8,12 @@ and do not run anything on real data until the rows for reading, preparing and t
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
 (`tools/gate.sh`), the synthetic example export and its generator, the export reader, the
-example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, `train` (a CPU
-smoke run with a tiny stand-in model), the held-out likelihood and the style and
+example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, the CPU smoke
+run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 28 rows in the acceptance table, twenty-three are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3, 1.4,
-1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 5.1, 6.1), three need the
-owner (3.6, 4.5, 5.2) and the other two are `todo` (3.5, 4.4).
+Of the 28 rows in the acceptance table, twenty-four are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
+1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 5.1, 6.1),
+three need the owner (3.6, 4.5, 5.2) and one is `todo` (4.4).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -102,8 +102,8 @@ dialogs format the export carries `owner_id` itself). It writes `train.jsonl`, `
 
 A (Q)LoRA on Nanbeige4.3-3B, refusing to start if the GPU has too little free memory (rows 2.1 to 2.4).
 The base weights are 8.3 GB and are downloaded on the first run, so a slow download is normal. On a
-12 GB GPU the plan is 4-bit base weights (QLoRA) with gradient checkpointing; row 2.0 is the spike
-that proves this fits before the rest depends on it.
+12 GB GPU the run is 4-bit base weights (QLoRA) with gradient checkpointing, sequence length 2048,
+batch 1; row 2.0 is the spike that proved it fits and row 2.3 the real run.
 
 The smoke run (row 2.1) trains a tiny stand-in Llama model on CPU from the prepared data and writes
 an adapter plus a run record (`run.json`: config, seed, versions, losses, the data manifest hash):
@@ -116,8 +116,17 @@ python3 -m finest_tunes.train --data <prepared directory> --out <run directory>
 `--device cuda` refuses to start when the GPU has less free memory than `--min-free-mib` (default
 11 GiB) and never stops another process. The rendering is shared with the bot and the evaluation
 (row 2.4): every prompt and target goes through the chat template in non-thinking mode, so a target
-starts with the empty think block and the loss mask covers only your reply after it. The real run on
-Nanbeige4.3-3B is not available yet (row 2.3).
+starts with the empty think block and the loss mask covers only your reply after it.
+
+The real run (row 2.3) needs the base model directory and a prepared export:
+
+```sh
+python3 -m finest_tunes.train_qlora --data <prepared directory> --base <base model directory> \
+    --out <run directory> --steps 120
+```
+
+It writes the adapter and the same `run.json` record (config, versions, losses, data manifest hash),
+each file readable by you only. Check free GPU memory first; never kill another process to get room.
 
 ## 5. Evaluate
 
@@ -127,6 +136,8 @@ memorisation probe (rows 3.1 to 3.6). Each is a separate command today, not one 
 ```sh
 # held-out loss of base versus base plus adapter (row 3.1; needs torch and peft)
 python3 -m finest_tunes.eval_likelihood --data <prepared directory> --run <run directory>
+# same on the real 4-bit base and adapter, with the training windowing (row 3.5; --limit N for a quick run)
+python3 -m finest_tunes.eval_likelihood --data <prepared directory> --run <run directory> --base <base model directory> --limit 40
 # style statistics of a JSON list of replies (row 3.2; standard library only)
 python3 tools/eval_style.py <replies.json>
 # blind pairs and their key, then score your guesses (row 3.3)
@@ -137,13 +148,16 @@ python3 -m finest_tunes.eval_blind score --guesses <guesses.json> --key <key.jso
 python3 tools/eval_memorise.py <replies.json> <corpus.json>
 ```
 
-The evaluation with the real adapter (rows 3.5, 3.6) is not available yet.
+The real adapter was evaluated with the first, second and fourth checks (row 3.5); the numbers are in
+[acceptance.md](acceptance.md), and the blind test on it (row 3.6) is the owner's.
 
 ## 6. Serve
 
 A Telegram bot that loads base plus adapter and answers only your account; everyone else gets
-nothing (rows 4.1, 4.2). The token is read from `FT_BOT_TOKEN` or from a file under `$FT_HOME`
-(`FT_HOME/bot-token` by default, or `--token-file`), never from the repository or the command line.
+nothing (rows 4.1, 4.2). It loads the 4-bit base on the GPU with the adapter on top, sends your
+account a fixed ready message once a warm-up reply worked (suppress it with `--no-ready-message`),
+then polls. The token is read from `FT_BOT_TOKEN` or from a file under `$FT_HOME`
+(`$FT_HOME/bot/token` by default, or `--token-file`), never from the repository or the command line.
 
 ```sh
 python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model directory> \
@@ -153,10 +167,12 @@ python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model dire
 Your text messages in a private chat get a reply; anything else (other senders, messages from a
 group or channel, non-text) gets nothing. It keeps the last `--context-messages` messages per chat
 in memory, `/reset` clears one chat and answers `context cleared`, and a failed generation sends
-nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft`. The
-fake-server tests cover malformed, non-list and stranger replies (row 4.1 is `verified`), but they never talk to real Telegram. `recipes/` holds placeholder systemd user units for
-the bot and for a llama.cpp server with an omp model entry (row 4.3); running the real clone next
-to the older bots is row 4.4, still `todo`.
+nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft`. Replies are
+sampled (temperature 0.8, top-p 0.95, top-k 40, at most 96 new tokens), stop at the end of the turn
+and drop a leading empty think block. The fake-server tests cover malformed, non-list and stranger
+replies (row 4.1 is `verified`), and a smoke run against the fake server with the real model sent one
+reply (row 4.4 is `todo` again: the stop-at-chat-end test fails). `recipes/` holds placeholder systemd
+user units for the bot and for a llama.cpp server with an omp model entry (row 4.3).
 
 ## 7. Share (optional)
 
@@ -181,4 +197,4 @@ an adapter is row 5.2, the owner's decision, and is not available yet.
 
 Read [design.md](design.md) for the choices, [privacy.md](privacy.md) before touching real data, and
 [acceptance.md](acceptance.md) for what actually works. The steps needing the real GPU, the real
-adapter or the owner wait on rows 2.3, 3.5, 3.6, 4.4, 4.5 and 5.2.
+adapter or the owner wait on rows 3.6, 4.4, 4.5 and 5.2.

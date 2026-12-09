@@ -8,8 +8,10 @@ your clone.
 **Nothing private is in this repository, by construction.** Your chats, your tokens and any
 weights trained on them stay on your machine. See [docs/privacy.md](docs/privacy.md).
 
-Status: under construction. [docs/acceptance.md](docs/acceptance.md) says what works and what is
-still to do; this page only claims what is `verified` there.
+Status: under construction. The synthetic path runs end to end, and real QLoRA training and the
+real-adapter evaluation have run on the owner's machine; the live bot and the owner's own checks are
+still open. [docs/acceptance.md](docs/acceptance.md) says what works and what is still to do; this
+page only claims what is `verified` there.
 
 ## The path
 
