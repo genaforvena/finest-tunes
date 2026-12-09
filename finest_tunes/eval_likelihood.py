@@ -44,6 +44,56 @@ def read_held_out(data_dir: Path) -> list[tuple[list[int], list[int]]]:
     return rows
 
 
+def evaluate_real(data_dir: str | Path, run_dir: str | Path, base_dir: str | Path,
+                  limit: int | None = None) -> dict[str, Any]:
+    """Row 3.1 on a real QLoRA run: the 4-bit base and base plus adapter, scored on the held-out rows with the
+    training windowing (last SEQ tokens, labels in the last LOSS_WINDOW positions; see train_qlora)."""
+    from transformers import AutoModelForCausalLM, BitsAndBytesConfig  # noqa: PLC0415
+
+    from finest_tunes import train_qlora as tq  # noqa: PLC0415
+
+    data, run = Path(data_dir), Path(run_dir)
+    record = json.loads((run / "run.json").read_text(encoding="utf-8"))
+    rows = read_held_out(data)[:limit]
+    scored = []
+    for ids, mask in rows:
+        wi, wm = tq.window(ids, mask)
+        scored.append((wi, tq.make_labels(wi, wm)))
+    bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                             bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)
+    base = AutoModelForCausalLM.from_pretrained(base_dir, trust_remote_code=True, quantization_config=bnb,
+                                                torch_dtype=torch.bfloat16, device_map={"": 0},
+                                                attn_implementation="sdpa")
+    base.eval()
+
+    def score(m: torch.nn.Module) -> tuple[float, int]:
+        total, count = 0.0, 0
+        with torch.no_grad():
+            for wi, labels in scored:
+                x = torch.tensor([wi], dtype=torch.long, device=0)
+                y = torch.tensor([labels], dtype=torch.long, device=0)
+                n = int((y[:, 1:] != -100).sum())
+                loss = float(m(input_ids=x, labels=y).loss)
+                if not math.isfinite(loss):
+                    raise train.TrainError("held-out loss is not finite")
+                total += loss * n
+                count += n
+        return total / count, count
+
+    base_loss, tokens = score(base)
+    tuned = peft.PeftModel.from_pretrained(base, run / "adapter")
+    tuned.eval()
+    tuned_loss, _ = score(tuned)
+    return {
+        "held_out_rows": len(rows),
+        "loss_tokens": tokens,
+        "base_loss": base_loss,
+        "tuned_loss": tuned_loss,
+        "delta": tuned_loss - base_loss,
+        "run_manifest_sha256": record["data"]["manifest_sha256"],
+    }
+
+
 def mean_loss(model: torch.nn.Module, rows: list[tuple[list[int], list[int]]]) -> tuple[float, int]:
     """Token-weighted mean loss over the masked tokens, and the number of such tokens."""
     model.eval()
@@ -89,9 +139,12 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--data", required=True, type=Path, help="prepared directory with held_out.jsonl")
     p.add_argument("--run", required=True, type=Path, help="run directory with run.json and adapter/")
+    p.add_argument("--base", type=Path, default=None,
+                   help="real base model directory (QLoRA runs); omit for the stand-in runs of row 2.1")
+    p.add_argument("--limit", type=int, default=None, help="score only the first N held-out rows (timing runs)")
     a = p.parse_args(argv)
     try:
-        out = evaluate(a.data, a.run)
+        out = evaluate_real(a.data, a.run, a.base, a.limit) if a.base else evaluate(a.data, a.run)
     except NoHeldOutRows as exc:
         print(f"eval likelihood: UNKNOWN, {exc}", file=sys.stderr)
         return 3
