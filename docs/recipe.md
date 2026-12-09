@@ -7,9 +7,10 @@ and do not run anything on real data until the rows for reading, preparing and t
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
 (`tools/gate.sh`), the synthetic example export and its generator, the export reader, the
-example builder, the scrubber, and these docs. Of the 28 rows in the acceptance table, two are
-`verified` (1.1, 1.3), three are `landed` (0.1, 1.2, 1.4), three need the owner (3.6, 4.5, 5.2)
-and the other 20 are `todo`.
+example builder, the scrubber, the split, the Telethon export fetcher, the memorisation harness,
+and these docs. Of the 28 rows in the acceptance table, three are `verified` (1.1, 1.3, 1.4),
+five are `landed` (0.1, 1.2, 1.5, 1.7, 3.4), three need the owner (3.6, 4.5, 5.2) and the
+other 17 are `todo`.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -54,7 +55,8 @@ Use it exactly as you would use your own export in step 2.
 From Telegram Desktop: Settings, Advanced, Export Telegram data, JSON. Keep it outside the
 checkout. The reader takes `result.json` (all chats or one chat) or the simple dialogs format
 (rows 1.2, 1.2a). Reading your own chats directly with Telethon is `finest_tunes.export`
-(row 1.7); it reads the API id and hash from `$FT_HOME/telegram.env`.
+(row 1.7); it reads `telegram.env` under `$FT_HOME`, with the lines `TG_API_ID=...` and
+`TG_API_HASH=...`. Telethon is only imported when the real client starts.
 
 ## 3. Prepare
 
