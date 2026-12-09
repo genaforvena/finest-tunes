@@ -55,14 +55,18 @@ Use it exactly as you would use your own export in step 2.
 From Telegram Desktop: Settings, Advanced, Export Telegram data, JSON. Keep it outside the
 checkout. The reader takes `result.json` (all chats or one chat) or the simple dialogs format
 (rows 1.2, 1.2a). Reading your own chats directly with Telethon is `finest_tunes.export`
-(row 1.7); it reads `telegram.env` under `$FT_HOME`, with the lines `TG_API_ID=...` and
-`TG_API_HASH=...`. Telethon is only imported when the real client starts.
+(row 1.7): it reads `telegram.env` under `$FT_HOME`, with the lines `TG_API_ID=...` and
+`TG_API_HASH=...`, keeps only your one-to-one chats with other people (bot chats such as
+BotFather are skipped) and writes the dialogs file readable by you only (mode 0600, also when
+the file already existed). Telethon is only imported when the real client starts.
 
 ## 3. Prepare
 
 Turns the export into training examples: the last few turns as context, one of your replies as the
 target, loss on your replies only, other speakers renamed `P1`, `P2`, ... per chat; scrubbing of
 numbers, emails, URLs and handles; a time-based split with whole chats held out (rows 1.3 to 1.6).
+When many messages share one timestamp at the cut, the held-out share can come out smaller than the
+requested fraction (never larger): the cut moves past the tie.
 
 ```sh
 python3 -m finest_tunes prepare --export <path to result.json> --out <a directory under $FT_HOME>

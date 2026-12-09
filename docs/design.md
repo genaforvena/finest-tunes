@@ -23,7 +23,8 @@ repeat it for themselves without reading anything but these pages.
 - **Loss on your turns only.** The model learns to answer, not to continue whoever spoke last, and does not
   learn to imitate other people.
 - **Split by time.** The last part of each chat, by date, is held out; examples never straddle the cut, and a
-  few whole chats are held out entirely. Random splits would leak neighbouring messages.
+  few whole chats are held out entirely. Random splits would leak neighbouring messages. Messages with the
+  same timestamp are kept on one side of the cut, so the held-out share may be smaller than requested, never larger.
 - **Scrubbing**: numbers that look like phone, card or id numbers, emails, URLs and handles are replaced with
   placeholders before training. The manifest records counts only.
 - **Serving**: a long-polling Telegram bot (`finest_tunes.bot`) that loads base model plus adapter. By default
