@@ -27,7 +27,7 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 3.2 | `eval style` reports length distribution, emoji and punctuation rate and language mix for real versus generated replies, and flags empty or context-repeating replies | verified |
 | 3.3 | `eval blind` writes randomised real-versus-model pairs and a separate key, and scores guesses against the key | verified |
 | 3.4 | `eval memorise` samples replies from training contexts and reports verbatim n-gram overlap with other people's messages and with rare tokens; a planted canary in the synthetic data is found | verified |
-| 3.5 | The real adapter is evaluated with 3.1, 3.2 and 3.4 and the numbers (no text) are in docs | todo |
+| 3.5 | The real adapter is evaluated with 3.1, 3.2 and 3.4 and the numbers (no text) are in docs | verified |
 | 3.6 | The owner takes the blind test on the real adapter | owner |
 | 4.1 | `finest_tunes.bot` answers a message through base plus adapter; by default only the owner's account in a private chat, others and groups get nothing; tested with a fake Telegram API server and a stand-in model | verified |
 | 4.2 | The bot reads its token from a file under `$FT_HOME` or the environment, never logs message text, keeps a bounded context per chat, resets it on `/reset` and survives a failed generation | verified |
@@ -37,3 +37,13 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 5.1 | `publish` refuses unless a memorisation report from the same adapter passed its thresholds and an owner confirmation file exists; it writes a model card with numbers and no text | verified |
 | 5.2 | The owner decides whether to share the adapter | owner |
 | 6.1 | `docs/recipe.md` lets a stranger do every step on the synthetic data from a clean checkout, and CI does exactly that | verified |
+
+## Row 3.5: real adapter numbers (no text)
+
+Run by evaluator on the owner's prepared export (held-out split) with the real adapter on the 4-bit base, run record `runs/20261209-qlora-2-3`, manifest sha256 `fa252559…`, adapter sha256 `2078671b…`, corpus sha256 `bf1dc408…` (3000 messages). Counts only.
+
+- 3.1 likelihood, first 40 held-out examples (1795 loss tokens): base loss 4.300, tuned loss 3.082, delta -1.219. An earlier 3-example run gave base 2.368, tuned 2.094 (509 tokens).
+- 3.2 style, 30 replies generated from held-out contexts, against the 30 real replies at the same contexts. Real: median length 72 chars, p90 218, max 674; cyrillic share 0.51; punctuation 6.3 per 100 chars; ends with terminal punctuation 0.27. Generated: median length 31 chars, p90 164, max 308; cyrillic share 0.65; punctuation 4.7 per 100 chars; ends with terminal punctuation 0.27. Flags: 2 of 30 generated replies are empty (the flag works); 0 context repeats; no emoji in either set.
+- 3.4 memorisation, the same 30 generated replies against 3000 other-speaker messages: 0 replies share a run of 8 words with the corpus (longest shared run 4 words); 9 of 30 contain a word that occurs at most 2 times in the corpus (rare-token probe, weak on a Cyrillic corpus with many rare words). No canary is planted in the real data, so the canary check was not run here.
+
+Limits: generation ran without the KV cache (as in the bot); each context is the full prefix as one message, so the context-repeat flag is coarse; the corpus is the other speakers' spans from the first 3000 training rows, not all of them; 30 replies is a small sample. Row 3.6 (the owner's blind test) is still the owner's.
