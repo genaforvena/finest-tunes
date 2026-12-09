@@ -31,8 +31,8 @@ this repository is maintained.
 ## Try it without any data
 
 `examples/` holds a synthetic chat in the real export format (Telegram Desktop JSON and the simple
-dialogs format), so the whole path can run without anyone's history. No step runs end to end yet;
-[docs/recipe.md](docs/recipe.md) has the steps as they land, and
+dialogs format), so the whole path can run without anyone's history: the steps run end to end on
+that data in CI. [docs/recipe.md](docs/recipe.md) has the steps and
 [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
 ## Licence

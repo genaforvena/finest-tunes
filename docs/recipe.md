@@ -1,8 +1,9 @@
 # Recipe: build the clone yourself
 
-The steps a stranger follows, on the synthetic example data, from a clean checkout. **This page does
-not work end to end yet.** Some steps below are runnable today and say so; the rest name the
-[acceptance](acceptance.md) row that will make them real. Check that table before trusting a step,
+The steps a stranger follows, on the synthetic example data, from a clean checkout. The whole page
+runs end to end on that synthetic data and CI does exactly that (row 6.1). A step that still needs
+the real model, your real export or the owner says so and names its
+[acceptance](acceptance.md) row. Check that table before trusting a step,
 and do not run anything on real data until the rows for reading, preparing and training are `verified`.
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
@@ -10,9 +11,9 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, `train` (a CPU
 smoke run with a tiny stand-in model), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 28 rows in the acceptance table, sixteen are `verified` (1.1, 1.2a, 1.3, 1.4, 1.5,
-1.6, 1.7, 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 3.4, 4.2, 5.1), three are `landed` (0.1, 1.2,
-4.3), three need the owner (3.6, 4.5, 5.2) and the other six are `todo`.
+Of the 28 rows in the acceptance table, twenty-two are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3, 1.4,
+1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 5.1, 6.1), three need the
+owner (3.6, 4.5, 5.2) and the other three are `todo` (2.3, 3.5, 4.4).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -179,5 +180,5 @@ an adapter is row 5.2, the owner's decision, and is not available yet.
 ## What to do meanwhile
 
 Read [design.md](design.md) for the choices, [privacy.md](privacy.md) before touching real data, and
-[acceptance.md](acceptance.md) for what actually works. When row 6.1 is `verified`, this page runs
-end to end in CI on the synthetic data and you can follow it literally.
+[acceptance.md](acceptance.md) for what actually works. The steps needing the real GPU, the real
+adapter or the owner wait on rows 2.3, 3.5, 3.6, 4.4, 4.5 and 5.2.
