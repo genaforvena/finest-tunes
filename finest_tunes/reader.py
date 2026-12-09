@@ -2,7 +2,8 @@
 
 Accepts the all-chats `result.json` (top level `chats.list`) and the single-chat file (top level
 `messages`). Service messages are skipped. Formatted text parts are flattened to plain text. Media and
-forwards are marked, not dropped. A shape it does not know raises `ExportShapeError`: it never guesses.
+forwards are marked, not dropped. A shape it does not know raises `ExportShapeError`: it never guesses. The simple dialogs format
+(`owner_id`, `chats` with `peer_id`) is read by `read_dialogs`, which `read_export` dispatches to.
 """
 from __future__ import annotations
 
@@ -85,7 +86,42 @@ def read_export(data: dict) -> list[Chat]:
         return [_chat(c) for c in data["chats"]["list"]]
     if isinstance(data.get("messages"), list) and "id" in data:
         return [_chat(data)]
+    if "owner_id" in data:
+        return read_dialogs(data)
     raise ExportShapeError("not an all-chats or single-chat Telegram Desktop export")
+
+
+def _dialog_message(raw: dict, owner_id: str, peer_id: str) -> Message:
+    """A message of the simple dialogs format: `out` marks the owner's own messages."""
+    out = raw.get("out")
+    if not isinstance(out, bool):
+        raise ExportShapeError("dialog message without a boolean out")
+    sender = "me" if out else str(raw.get("from", ""))
+    return Message(
+        id=int(raw["id"]),
+        date=str(raw.get("ts", "")),
+        sender=sender,
+        sender_id=owner_id if out else peer_id,
+        text=flatten_text(raw.get("text", "")),
+        media=None,
+        forwarded=False,
+    )
+
+
+def read_dialogs(data: dict) -> list[Chat]:
+    """Return one Chat per dialog in the simple dialogs format (`owner_id`, `chats` with `peer`,
+    `peer_id` and messages with `id`, `from`, `out`, `text`, `ts`). Owner messages are sender `me`."""
+    if "owner_id" not in data or not isinstance(data.get("chats"), list):
+        raise ExportShapeError("not a simple dialogs export")
+    owner_id = str(data["owner_id"])
+    chats = []
+    for raw in data["chats"]:
+        if not isinstance(raw.get("messages"), list) or "peer_id" not in raw:
+            raise ExportShapeError("dialog without peer_id or a messages list")
+        peer_id = str(raw["peer_id"])
+        msgs = tuple(_dialog_message(m, owner_id, peer_id) for m in raw["messages"])
+        chats.append(Chat(id=int(peer_id), name=str(raw.get("peer", "")), kind="dialog", messages=msgs))
+    return chats
 
 
 def read_export_file(path: str | Path) -> list[Chat]:

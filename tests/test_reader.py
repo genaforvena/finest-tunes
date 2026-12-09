@@ -59,3 +59,49 @@ def test_unknown_text_part_fails_loudly():
 def test_chat_without_messages_list_fails_loudly():
     with pytest.raises(reader.ExportShapeError):
         reader.read_export({"chats": {"list": [{"id": 1, "name": "x", "type": "personal_chat"}]}})
+
+
+def _dialogs_from_export():
+    """Build the simple dialogs shape from the all-chats example, so both shapes carry the same messages."""
+    export = _export()
+    dialogs = {"owner_id": 1000, "owner_name": "me", "chats": []}
+    for chat in export["chats"]["list"]:
+        msgs = []
+        for m in chat["messages"]:
+            if m.get("type") == "service":
+                continue
+            msgs.append({"id": m["id"], "from": m.get("from", ""), "out": m.get("from_id") == "user1000",
+                         "text": m.get("text", ""), "ts": m.get("date", "")})
+        dialogs["chats"].append({"peer": chat["name"], "peer_id": chat["id"], "messages": msgs})
+    return dialogs
+
+
+def test_dialogs_format_gives_the_same_message_text_and_ids_as_the_all_chats_shape(tmp_path):
+    path = tmp_path / "dialogs.json"
+    path.write_text(json.dumps(_dialogs_from_export()), encoding="utf-8")
+    from_dialogs = reader.read_export_file(path)
+    from_export = reader.read_export_file(EXPORT)
+    assert [c.id for c in from_dialogs] == [c.id for c in from_export]
+    for d, e in zip(from_dialogs, from_export, strict=True):
+        assert [(m.id, m.text) for m in d.messages] == [(m.id, m.text) for m in e.messages]
+
+
+def test_dialogs_owner_messages_are_sender_me(tmp_path):
+    dialogs = _dialogs_from_export()
+    dialogs["chats"][0]["messages"][0]["out"] = True
+    chat = reader.read_dialogs(dialogs)[0]
+    assert chat.messages[0].sender == "me"
+
+
+def test_dialogs_message_without_out_flag_fails_loudly():
+    dialogs = _dialogs_from_export()
+    del dialogs["chats"][0]["messages"][0]["out"]
+    with pytest.raises(reader.ExportShapeError):
+        reader.read_dialogs(dialogs)
+
+
+def test_dialogs_chat_without_peer_id_fails_loudly():
+    dialogs = _dialogs_from_export()
+    del dialogs["chats"][0]["peer_id"]
+    with pytest.raises(reader.ExportShapeError):
+        reader.read_dialogs(dialogs)
