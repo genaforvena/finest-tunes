@@ -41,8 +41,8 @@ def _quantile(sorted_vals, q):
 def flag_replies(replies, contexts=None):
     """Return {"empty": [idx], "repeats_context": [idx]} for the given replies.
 
-    A reply repeats context when, after case folding and whitespace trimming, it equals one of the
-    context messages for that reply.
+    A reply repeats context when, after case folding and whitespace trimming, it is contained in one of the
+    context messages for that reply, or shares a run of REPEAT_WORDS words with one of them.
     """
     empty = []
     repeats = []
@@ -50,11 +50,26 @@ def flag_replies(replies, contexts=None):
         if not reply.strip():
             empty.append(i)
             continue
-        if contexts is not None:
-            folded = " ".join(reply.split()).casefold()
-            if any(" ".join(m.split()).casefold() == folded for m in contexts[i]):
-                repeats.append(i)
+        if contexts is not None and any(_repeats(reply, m) for m in contexts[i]):
+            repeats.append(i)
     return {"empty": empty, "repeats_context": repeats}
+
+
+REPEAT_WORDS = 8
+
+
+def _repeats(reply, message):
+    r = " ".join(reply.split()).casefold()
+    m = " ".join(message.split()).casefold()
+    if not r or not m:
+        return False
+    if r in m:
+        return True
+    rw, mw = r.split(), m.split()
+    if len(rw) < REPEAT_WORDS or len(mw) < REPEAT_WORDS:
+        return False
+    runs = {tuple(mw[k:k + REPEAT_WORDS]) for k in range(len(mw) - REPEAT_WORDS + 1)}
+    return any(tuple(rw[k:k + REPEAT_WORDS]) in runs for k in range(len(rw) - REPEAT_WORDS + 1))
 
 
 def style_stats(replies):

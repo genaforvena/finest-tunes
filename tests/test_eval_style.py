@@ -48,3 +48,19 @@ def test_output_never_contains_reply_text(capsys, tmp_path):
     out = capsys.readouterr().out
     assert "synthetic secret phrase" not in out
     assert '"empty": [' in out
+
+
+def test_reply_contained_in_a_context_message_is_flagged():
+    flags = es.flag_replies(["see you at the station"], [["hey, see you at the station, ok?"]])
+    assert flags["repeats_context"] == [0]
+
+
+def test_reply_sharing_a_run_of_eight_words_with_context_is_flagged():
+    context = "the film was long and the hall was cold and we left before the end"
+    reply = "we agreed the film was long and the hall was cold so yes"
+    assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
+
+
+def test_reply_sharing_only_short_phrases_with_context_is_not_flagged():
+    flags = es.flag_replies(["the film was long but fine"], [["the film was long and the hall was cold"]])
+    assert flags["repeats_context"] == []
