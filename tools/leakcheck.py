@@ -11,6 +11,7 @@ A local list of names that must never appear (people, hosts, ids) is read from t
 $FINEST_TUNES_PRIVATE_NAMES, default <repo>/.mishe-tauftauf/operator/private-names, one per line.
 """
 import argparse
+import hashlib
 import os
 import re
 import subprocess
@@ -46,9 +47,20 @@ def private_names(root: Path) -> list[str]:
         return []
 
 
+# The one synthetic export that may look like a Telegram export: exactly this path with exactly this
+# digest, the output of examples/make_example_export.py. Any other content, or any other path, is a finding.
+SYNTHETIC_EXPORTS = {
+    "examples/telegram_desktop/result.json": "b94ff3f9dcaa51facb6dc785cba0ed7bc575a959c4fb30f67596a84b7b248ebe",
+}
+
+
+def is_reviewed_synthetic(path: str, text: str) -> bool:
+    return SYNTHETIC_EXPORTS.get(path) == hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
 def scan_text(path: str, text: str, names: list[str]) -> list[str]:
     found = [f"{path}: {label}" for label, rx in SECRETS.items() if rx.search(text)]
-    if all(rx.search(text) for rx in EXPORT_SHAPE):
+    if all(rx.search(text) for rx in EXPORT_SHAPE) and not is_reviewed_synthetic(path, text):
         found.append(f"{path}: looks like a Telegram export")
     low = text.lower()
     found += [f"{path}: private name #{i + 1}" for i, n in enumerate(names)
@@ -60,9 +72,6 @@ def check(root: Path, paths: list[str], blobs: dict[str, bytes] | None = None) -
     names = private_names(root)
     findings = []
     for p in paths:
-        if BAD_NAMES.search(p):
-            findings.append(f"{p}: forbidden file name")
-            continue
         data = blobs[p] if blobs is not None else (root / p).read_bytes()
         if len(data) > MAX_BYTES:
             findings.append(f"{p}: larger than {MAX_BYTES} bytes")
@@ -71,6 +80,9 @@ def check(root: Path, paths: list[str], blobs: dict[str, bytes] | None = None) -
             text = data.decode("utf-8")
         except UnicodeDecodeError:
             findings.append(f"{p}: binary file")
+            continue
+        if BAD_NAMES.search(p) and not is_reviewed_synthetic(p, text):
+            findings.append(f"{p}: forbidden file name")
             continue
         findings += scan_text(p, text, names)
     return findings
