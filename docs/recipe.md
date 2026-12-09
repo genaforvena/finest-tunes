@@ -7,10 +7,12 @@ and do not run anything on real data until the rows for reading, preparing and t
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
 (`tools/gate.sh`), the synthetic example export and its generator, the export reader, the
-example builder, the scrubber, the split, the Telethon export fetcher, the memorisation harness,
-and these docs. Of the 28 rows in the acceptance table, five are `verified` (1.1, 1.3, 1.4, 1.5,
-1.7), three are `landed` (0.1, 1.2, 3.4), three need the owner (3.6, 4.5, 5.2) and the
-other 17 are `todo`.
+example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, `train` (a CPU
+smoke run with a tiny stand-in model), the held-out likelihood and the style and
+memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
+Of the 28 rows in the acceptance table, eleven are `verified` (1.1, 1.2a, 1.3, 1.4, 1.5, 1.6,
+1.7, 2.1, 2.2, 3.1, 3.2), five are `landed` (0.1, 1.2, 3.3, 3.4, 4.2), three need the owner
+(3.6, 4.5, 5.2) and the other nine are `todo`.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -73,7 +75,18 @@ requested fraction (never larger): the cut moves past the tie.
 python3 -m finest_tunes prepare --export <path to result.json> --out <a directory under $FT_HOME>
 ```
 
-Not available yet.
+This needs `transformers` (for the tokenizer) and a tokenizer directory, so it is not runnable on a
+bare checkout yet; on the synthetic export it is covered by the tests:
+
+```sh
+python3 -m pip install transformers
+python3 -m finest_tunes prepare --export examples/telegram_desktop/result.json \
+    --owner-id user1000 --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
+```
+
+The owner id is how the export names you (`user1000` in the synthetic example; in the simple
+dialogs format the export carries `owner_id` itself). It writes `train.jsonl`, `held_out.jsonl` and
+`manifest.json` (counts and lengths only), readable by you only.
 
 ## 4. Train
 
@@ -82,36 +95,54 @@ The base weights are 8.3 GB and are downloaded on the first run, so a slow downl
 12 GB GPU the plan is 4-bit base weights (QLoRA) with gradient checkpointing; row 2.0 is the spike
 that proves this fits before the rest depends on it.
 
+The smoke run (row 2.1) trains a tiny stand-in Llama model on CPU from the prepared data and writes
+an adapter plus a run record (`run.json`: config, seed, versions, losses, the data manifest hash):
+
 ```sh
-python3 -m finest_tunes train --data <prepared directory> --out <adapter directory>
+python3 -m pip install torch transformers peft accelerate
+python3 -m finest_tunes.train --data <prepared directory> --out <run directory>
 ```
 
-Not available yet.
+`--device cuda` refuses to start when the GPU has less free memory than `--min-free-mib` (default
+11 GiB) and never stops another process. The real run on Nanbeige4.3-3B is not available yet
+(rows 2.3, 2.4).
 
 ## 5. Evaluate
 
 Four checks: held-out likelihood, style statistics, the blind test you take yourself, and the
-memorisation probe (rows 3.1 to 3.6).
+memorisation probe (rows 3.1 to 3.6). Each is a separate command today, not one `eval` subcommand:
 
 ```sh
-python3 -m finest_tunes eval likelihood ...
-python3 -m finest_tunes eval style ...
-python3 -m finest_tunes eval blind ...
-python3 -m finest_tunes eval memorise ...
+# held-out loss of base versus base plus adapter (row 3.1; needs torch and peft)
+python3 -m finest_tunes.eval_likelihood --data <prepared directory> --run <run directory>
+# style statistics of a JSON list of replies (row 3.2; standard library only)
+python3 tools/eval_style.py <replies.json>
+# blind pairs and their key, then score your guesses (row 3.3)
+python3 -m finest_tunes.eval_blind make --real <real.jsonl> --model <model.jsonl> --seed 1 \
+    --pairs <pairs.json> --key <key.json>
+python3 -m finest_tunes.eval_blind score --guesses <guesses.json> --key <key.json>
+# memorisation probe over sampled replies (row 3.4; standard library only)
+python3 tools/eval_memorise.py <replies.json> <corpus.json>
 ```
 
-Not available yet.
+The evaluation with the real adapter (rows 3.5, 3.6) is not available yet.
 
 ## 6. Serve
 
-A Telegram bot that loads base plus adapter and, by default, answers only your account (rows 4.1 to
-4.5). The token is read from a file under `$FT_HOME` or the environment, never from the repository.
+A Telegram bot that loads base plus adapter and answers only your account; everyone else gets
+nothing (rows 4.1, 4.2). The token is read from `FT_BOT_TOKEN` or from a file under `$FT_HOME`
+(`FT_HOME/bot-token` by default, or `--token-file`), never from the repository or the command line.
 
 ```sh
-python3 -m finest_tunes.bot
+python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model directory> \
+    --adapter <adapter directory> [--context-messages 16]
 ```
 
-Not available yet.
+Your text messages get a reply; anything else (other senders, non-text) gets nothing. It keeps the
+last `--context-messages` messages per chat in memory, `/reset` clears one chat and answers
+`context cleared`, and a failed generation sends nothing and logs only the exception's type. It
+needs `torch`, `transformers` and `peft`. The systemd unit and sandbox example are not there yet
+(row 4.3), and running the real clone next to the older bots is row 4.4.
 
 ## 7. Share (optional)
 
