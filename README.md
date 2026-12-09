@@ -28,8 +28,9 @@ this repository is maintained.
 
 ## Try it without any data
 
-A synthetic chat in the real export format lives in `examples/`; the whole path runs on it
-(see the acceptance rows marked `verified`).
+`examples/` will hold a synthetic chat in the real export format so the whole path can run without
+anyone's history. It is not there yet and no step runs yet; [docs/recipe.md](docs/recipe.md) has the
+steps as they land, and [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
 ## Licence
 

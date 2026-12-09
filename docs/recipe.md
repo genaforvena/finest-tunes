@@ -1,0 +1,105 @@
+# Recipe: build the clone yourself
+
+The steps a stranger follows, on the synthetic example data, from a clean checkout. **This page does
+not work yet.** No step below is runnable today: the code it calls has not landed. Each step names
+the [acceptance](acceptance.md) row that will make it real; check that table before trusting a step,
+and do not run anything on real data until the rows for reading, preparing and training are `verified`.
+
+What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
+(`tools/gate.sh`) and these docs. Everything else is to do.
+
+## 0. Checkout and tools
+
+You need Python 3.10 or newer, `git`, and (for the GPU steps) one 12 GB CUDA GPU. The data and test
+steps need nothing else; training and serving install their own packages.
+
+```sh
+git clone <this repository>
+cd finest-tunes
+python3 -m pip install pytest ruff
+```
+
+Check the gate is green before you change anything:
+
+```sh
+tools/gate.sh
+```
+
+## 1. The synthetic example
+
+`examples/` will hold a small fake Telegram export (several chats, a group, a forward, a service
+message, media, formatted text, two scripts), generated from a seed, in both the all-chats and the
+simple dialogs formats. It is not there yet (rows 1.1, 1.2a).
+
+Use it exactly as you would use your own export in step 2.
+
+## 2. Your export (or the example)
+
+From Telegram Desktop: Settings, Advanced, Export Telegram data, JSON. Keep it outside the
+checkout. The reader takes `result.json` (all chats or one chat) or the simple dialogs format
+(rows 1.2, 1.2a). Reading your own chats directly with Telethon is `finest_tunes.export`
+(row 1.7); it reads the API id and hash from `$FT_HOME/telegram.env`.
+
+## 3. Prepare
+
+Turns the export into training examples: the last few turns as context, one of your replies as the
+target, loss on your replies only, other speakers renamed `P1`, `P2`, ... per chat; scrubbing of
+numbers, emails, URLs and handles; a time-based split with whole chats held out (rows 1.3 to 1.6).
+
+```sh
+python3 -m finest_tunes prepare --export <path to result.json> --out <a directory under $FT_HOME>
+```
+
+Not available yet.
+
+## 4. Train
+
+A LoRA (rank 16) on LFM3-1.7B, refusing to start if the GPU has too little free memory (rows 2.1 to 2.3).
+
+```sh
+python3 -m finest_tunes train --data <prepared directory> --out <adapter directory>
+```
+
+Not available yet.
+
+## 5. Evaluate
+
+Four checks: held-out likelihood, style statistics, the blind test you take yourself, and the
+memorisation probe (rows 3.1 to 3.6).
+
+```sh
+python3 -m finest_tunes eval likelihood ...
+python3 -m finest_tunes eval style ...
+python3 -m finest_tunes eval blind ...
+python3 -m finest_tunes eval memorise ...
+```
+
+Not available yet.
+
+## 6. Serve
+
+A Telegram bot that loads base plus adapter and, by default, answers only your account (rows 4.1 to
+4.5). The token is read from a file under `$FT_HOME` or the environment, never from the repository.
+
+```sh
+python3 -m finest_tunes.bot
+```
+
+Not available yet.
+
+## 7. Share (optional)
+
+The publish step refuses unless the memorisation probe passed for this adapter and you confirmed it
+yourself (rows 5.1, 5.2).
+
+```sh
+python3 -m finest_tunes publish ...
+```
+
+Not available yet.
+
+## What to do meanwhile
+
+Read [design.md](design.md) for the choices, [privacy.md](privacy.md) before touching real data, and
+[acceptance.md](acceptance.md) for what actually works. When row 6.1 is `verified`, this page runs
+end to end in CI on the synthetic data and you can follow it literally.
