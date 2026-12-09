@@ -24,6 +24,7 @@ class FakeMessage:
 @dataclass
 class FakeEntity:
     id: int
+    bot: bool = False
 
 
 @dataclass
@@ -87,6 +88,25 @@ def test_export_keeps_one_to_one_chats_in_time_order_with_naive_utc_times():
     assert [m["id"] for m in msgs] == [1, 2, 3]
     assert [m["out"] for m in msgs] == [False, True, True]
     assert msgs[0]["ts"] == "2026-01-10T08:00:00"  # 10:00 at +02:00 is 08:00 UTC, stored naive
+
+
+def test_bot_chats_and_empty_chats_are_handled_as_documented():
+    client = _fake()
+    bot = FakeEntity(id=4001, bot=True)
+    client._dialogs.append(FakeDialog("SomeBot", 4001, True, bot, [FakeMessage(1, 4001, False, "menu", T0)]))
+    empty = FakeEntity(id=5001)
+    client._dialogs.append(FakeDialog("Quiet", 5001, True, empty, []))
+    data = asyncio.run(export.export_dialogs(client))
+    assert [c["peer_id"] for c in data["chats"]] == [2001, 5001]  # bot dropped, empty chat kept
+    assert data["chats"][1]["messages"] == []  # an empty chat is written with zero messages
+
+
+def test_write_dialogs_sets_owner_only_mode_even_on_an_existing_file(tmp_path):
+    out = tmp_path / "dialogs.json"
+    out.write_text("{}", encoding="utf-8")
+    os.chmod(out, 0o644)
+    export.write_dialogs({"owner_id": 1, "owner_name": "", "chats": []}, out)
+    assert stat.S_IMODE(os.stat(out).st_mode) == 0o600
 
 
 def test_round_trip_through_the_reader_and_the_builder():

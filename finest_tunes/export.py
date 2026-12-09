@@ -56,8 +56,8 @@ async def export_dialogs(client: Any) -> dict:
     owner_id = int(me.id)
     chats = []
     async for dialog in client.iter_dialogs():
-        if not getattr(dialog, "is_user", False):
-            continue
+        if not getattr(dialog, "is_user", False) or getattr(dialog.entity, "bot", False):
+            continue  # bots (BotFather and the like) are users in Telethon, but not the owner's conversations
         chats.append({
             "peer": str(dialog.name or ""),
             "peer_id": int(dialog.id),
@@ -67,10 +67,11 @@ async def export_dialogs(client: Any) -> dict:
 
 
 def write_dialogs(data: dict, path: str | Path) -> None:
-    """Write the document as JSON; the file is created with owner-only permissions."""
+    """Write the document as JSON, readable by the owner only (0600), also when the file already existed."""
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    os.fchmod(fd, 0o600)  # os.open keeps the mode of an existing file; set it explicitly
     with os.fdopen(fd, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False)
 
