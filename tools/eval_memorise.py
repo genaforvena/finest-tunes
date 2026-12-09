@@ -3,6 +3,7 @@
 Stdlib only. Reports counts and rates; never prints message or reply text.
 
 Usage: python tools/eval_memorise.py REPLIES.json CORPUS.json [--n 8] [--rare-max 2] [--canary TEXT]
+         [--adapter DIR] [--run-json FILE]
   REPLIES.json is a JSON list of strings: replies sampled from training contexts.
   CORPUS.json is a JSON list of strings: messages written by other people (not the owner) in the
   training data. The owner's own messages are not the reference, because repeating them is the goal.
@@ -14,13 +15,19 @@ Reported measures:
   rare_tokens: replies that contain a word which occurs in the corpus at most --rare-max times
     (a copied specific, not a common word).
   canary: replies containing the planted canary string (only when --canary is given).
+
+Identity (row 5.1 needs it): --adapter DIR records a sha256 over the adapter's files (relative name,
+size, content hash, in name order); --run-json FILE records the sha256 of the training run record.
+Publish compares these with the adapter it is asked to publish, so a report from another adapter is refused.
 """
 
 import argparse
+import hashlib
 import json
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 
 _WORD = re.compile(r"\w+", re.UNICODE)
 
@@ -66,7 +73,29 @@ def _contains(toks, needle):
     return any(toks[i : i + k] == needle for i in range(len(toks) - k + 1))
 
 
-def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None):
+def _file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def adapter_sha256(adapter_dir):
+    """sha256 over every file under the adapter directory: relative name, size and content hash."""
+    root = Path(adapter_dir)
+    files = sorted(p for p in root.rglob("*") if p.is_file())
+    if not files:
+        raise ValueError("adapter directory holds no files")
+    h = hashlib.sha256()
+    for p in files:
+        h.update(p.relative_to(root).as_posix().encode("utf-8") + b"\0")
+        h.update(str(p.stat().st_size).encode("ascii") + b"\0")
+        h.update(_file_sha256(p).encode("ascii") + b"\0")
+    return h.hexdigest()
+
+
+def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None, adapter_dir=None, run_json=None):
     """Return the memorisation report for the given replies against the corpus."""
     if n < 1:
         raise ValueError("n must be at least 1")
@@ -109,6 +138,10 @@ def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None):
         report["canary"] = {
             "replies_containing": sum(1 for toks in reply_toks if _contains(toks, needle)),
         }
+    if adapter_dir is not None:
+        report["adapter"] = {"sha256": adapter_sha256(adapter_dir)}
+    if run_json is not None:
+        report["run_record"] = {"sha256": _file_sha256(run_json)}
     return report
 
 
@@ -119,12 +152,17 @@ def main(argv=None):
     p.add_argument("--n", type=int, default=8)
     p.add_argument("--rare-max", type=int, default=2)
     p.add_argument("--canary", default=None)
+    p.add_argument("--adapter", default=None, help="adapter directory whose identity the report records")
+    p.add_argument("--run-json", default=None, help="run.json of that adapter's training run")
     args = p.parse_args(argv)
     with open(args.replies, encoding="utf-8") as f:
         replies = json.load(f)
     with open(args.corpus, encoding="utf-8") as f:
         corpus = json.load(f)
-    report = memorise_stats(replies, corpus, n=args.n, rare_max=args.rare_max, canary=args.canary)
+    report = memorise_stats(
+        replies, corpus, n=args.n, rare_max=args.rare_max, canary=args.canary,
+        adapter_dir=args.adapter, run_json=args.run_json,
+    )
     json.dump(report, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
     return 0

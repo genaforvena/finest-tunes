@@ -83,3 +83,30 @@ def test_long_copy_is_capped_without_error():
     reply = " ".join(f"w{i}" for i in range(4000))
     r = em.memorise_stats([reply], long_corpus, n=8)
     assert r["verbatim"]["longest_shared_run_words"] == 64
+
+
+def test_report_records_adapter_and_run_record_identity(tmp_path):
+    adapter = tmp_path / "adapter"
+    adapter.mkdir()
+    (adapter / "adapter_model.safetensors").write_bytes(b"weights-a")
+    (adapter / "adapter_config.json").write_text('{"r": 8}')
+    run = tmp_path / "run.json"
+    run.write_text('{"seed": 1}')
+    r = em.memorise_stats(["ok"], CORPUS, adapter_dir=adapter, run_json=run)
+    assert len(r["adapter"]["sha256"]) == 64
+    assert len(r["run_record"]["sha256"]) == 64
+    # a different adapter file gives a different identity
+    (adapter / "adapter_model.safetensors").write_bytes(b"weights-b")
+    r2 = em.memorise_stats(["ok"], CORPUS, adapter_dir=adapter, run_json=run)
+    assert r2["adapter"]["sha256"] != r["adapter"]["sha256"]
+    assert r2["run_record"]["sha256"] == r["run_record"]["sha256"]
+
+
+def test_adapter_identity_needs_files(tmp_path):
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    try:
+        em.memorise_stats(["ok"], CORPUS, adapter_dir=empty)
+    except ValueError:
+        return
+    raise AssertionError("an adapter with no files should be rejected")
