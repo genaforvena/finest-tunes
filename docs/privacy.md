@@ -30,5 +30,6 @@ share only the recipe.
   shape of a Telegram export, files over 1 MiB and any name on a local private-names list, and it
   never prints the text it matched. The private-names list is read from `$FINEST_TUNES_PRIVATE_NAMES`
   or, by default, from a gitignored file under the site directory (`.mishe-tauftauf/operator/` in a
-  checkout) that is never committed.
+  checkout) that is never committed. Six leak shapes it does not catch yet are kept as strict
+  xfail tests in `tests/test_leakcheck.py`, so the gap is visible instead of forgotten.
 - The same check runs in CI and as a detector on the plant that maintains the repository.

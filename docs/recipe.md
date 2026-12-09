@@ -11,9 +11,7 @@ three need the owner (3.6, 4.5, 5.2) and the other 22 are `todo`; nothing is `ve
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
-## 0. Checkout and tools
-
-You need Python 3.10 or newer, `git`, and (for the GPU steps) one 12 GB CUDA GPU. The data and test
+You need Python 3.10 or newer (see `pyproject.toml`), `git`, and (for the GPU steps) one 12 GB CUDA GPU. The data and test
 steps need nothing else; training and serving install their own packages.
 
 ```sh
