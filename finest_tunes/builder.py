@@ -45,7 +45,8 @@ def conversations(messages: list[Message], max_gap_seconds: float) -> list[list[
 
 
 def _is_owner(message: Message, owner_id: str) -> bool:
-    return message.sender == OWNER or message.sender_id == owner_id
+    # Owner by id only: a peer whose display name is `me` must not become an owner target.
+    return message.sender_id == owner_id
 
 
 def _label(message: Message, owner_id: str, labels: dict[str, str]) -> str:

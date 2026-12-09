@@ -89,3 +89,13 @@ def test_building_twice_gives_the_same_examples():
 def test_zero_context_turns_is_refused():
     with pytest.raises(ValueError):
         builder.build_examples(_chats(), OWNER_ID, context_turns=0)
+
+
+def test_a_peer_named_me_is_not_the_owner():
+    chat = Chat(id=1, name="c", kind="personal_chat", messages=(
+        _msg(1, T0, "me", "user2", "peer says hi"),
+        _msg(2, T0 + timedelta(minutes=1), "Synthetic Owner", OWNER_ID, "owner reply"),
+    ))
+    [ex] = builder.build_examples([chat], OWNER_ID)
+    assert ex.target == ("owner reply",)
+    assert ex.context == (builder.Turn("P1", "peer says hi"),)
