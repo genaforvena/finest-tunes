@@ -9,6 +9,7 @@ Usage: python tools/eval_style.py REPLIES.json [--context CONTEXT.json]
 
 import argparse
 import json
+import re
 import sys
 import unicodedata
 
@@ -41,7 +42,7 @@ def _quantile(sorted_vals, q):
 def flag_replies(replies, contexts=None):
     """Return {"empty": [idx], "repeats_context": [idx]} for the given replies.
 
-    A reply repeats context when, after case folding and whitespace trimming, it is contained in one of the
+    A reply repeats context when, after case folding and whitespace trimming, it occurs as whole words in one of the
     context messages for that reply, or shares a run of REPEAT_WORDS words with one of them.
     """
     empty = []
@@ -58,14 +59,16 @@ def flag_replies(replies, contexts=None):
 REPEAT_WORDS = 8
 
 
+def _words(text):
+    return re.findall(r"\w+", text.casefold())
+
+
 def _repeats(reply, message):
-    r = " ".join(reply.split()).casefold()
-    m = " ".join(message.split()).casefold()
-    if not r or not m:
+    rw, mw = _words(reply), _words(message)
+    if not rw or not mw:
         return False
-    if r in m:
+    if any(mw[k:k + len(rw)] == rw for k in range(len(mw) - len(rw) + 1)):
         return True
-    rw, mw = r.split(), m.split()
     if len(rw) < REPEAT_WORDS or len(mw) < REPEAT_WORDS:
         return False
     runs = {tuple(mw[k:k + REPEAT_WORDS]) for k in range(len(mw) - REPEAT_WORDS + 1)}
