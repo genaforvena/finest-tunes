@@ -369,7 +369,9 @@ class _Tok:
         return {"<|im_end|>": 9}.get(token, 0)
 
     def decode(self, ids, skip_special_tokens=False):  # noqa: ARG002
-        return "".join(f"<{i}>" for i in ids)
+        # 5 and 6 decode as the think tags the strip regex looks for; other ids as "<N>".
+        text = {5: "<think>", 6: "</think>"}
+        return "".join(text.get(i, f"<{i}>") for i in ids)
 
 
 def test_the_reply_stops_at_the_chat_end_and_drops_a_leading_empty_think_block():
