@@ -17,8 +17,9 @@ Reported measures:
   canary: replies containing the planted canary string (only when --canary is given).
 
 Identity (row 5.1 needs it): --adapter DIR records a sha256 over the adapter's files (relative name,
-size, content hash, in name order); --run-json FILE records the sha256 of the training run record.
-Publish compares these with the adapter it is asked to publish, so a report from another adapter is refused.
+size, content hash, in name order); --run-json FILE records the sha256 of the training run record;
+the report always records the corpus sha256 and message count. Publish recounts the report from the
+replies and corpus files it is given and refuses any report that does not match that recount.
 """
 
 import argparse
@@ -95,7 +96,8 @@ def adapter_sha256(adapter_dir):
     return h.hexdigest()
 
 
-def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None, adapter_dir=None, run_json=None):
+def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None, adapter_dir=None, run_json=None,
+                   corpus_sha256=None):
     """Return the memorisation report for the given replies against the corpus."""
     if n < 1:
         raise ValueError("n must be at least 1")
@@ -138,6 +140,8 @@ def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None, adapter_dir=No
         report["canary"] = {
             "replies_containing": sum(1 for toks in reply_toks if _contains(toks, needle)),
         }
+    if corpus_sha256 is not None:
+        report["corpus"] = {"sha256": corpus_sha256, "messages": len(corpus)}
     if adapter_dir is not None:
         report["adapter"] = {"sha256": adapter_sha256(adapter_dir)}
     if run_json is not None:
@@ -162,6 +166,7 @@ def main(argv=None):
     report = memorise_stats(
         replies, corpus, n=args.n, rare_max=args.rare_max, canary=args.canary,
         adapter_dir=args.adapter, run_json=args.run_json,
+        corpus_sha256=_file_sha256(args.corpus),
     )
     json.dump(report, sys.stdout, indent=2, sort_keys=True)
     sys.stdout.write("\n")
