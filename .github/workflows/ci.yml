@@ -17,3 +17,23 @@ jobs:
       - run: pip install pytest ruff
       - run: sudo apt-get install -y shellcheck
       - run: FT_RUFF=$(command -v ruff) tools/gate.sh
+  recipe:
+    # row 6.1: steps 1 and 3 of docs/recipe.md on the synthetic example, stand-in tokenizer, no torch
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 tools/recipe_check.py
+  recipe-train:
+    # row 6.1: step 4 too, a CPU smoke run with a tiny stand-in model (no model download)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install transformers peft accelerate
+      - run: python3 tools/recipe_check.py --train

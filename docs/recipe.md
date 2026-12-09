@@ -75,8 +75,17 @@ requested fraction (never larger): the cut moves past the tie.
 python3 -m finest_tunes prepare --export <path to result.json> --out <a directory under $FT_HOME>
 ```
 
-This needs `transformers` (for the tokenizer) and a tokenizer directory, so it is not runnable on a
-bare checkout yet; on the synthetic export it is covered by the tests:
+With a real tokenizer this needs `transformers` and a tokenizer directory. On a bare checkout the
+steps above (1 and 3) run without any package or download, with a stand-in ChatML tokenizer, and CI
+runs them with `tools/recipe_check.py` (row 6.1):
+
+```sh
+python3 tools/recipe_check.py            # steps 1 and 3, standard library only
+python3 tools/recipe_check.py --train    # also step 4, needs torch, peft and transformers
+```
+
+The stand-in is not Nanbeige's tokenizer, so these numbers check the pipeline, not the model. On the
+synthetic export the held-out split can be empty; the check does not assert on it.
 
 ```sh
 python3 -m pip install transformers
