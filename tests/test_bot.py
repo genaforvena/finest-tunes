@@ -391,3 +391,32 @@ def test_the_reply_drops_the_leading_empty_think_block_of_the_template_text():
     assert bot._LEADING_EMPTY_THINK.sub("", "<think>\n\n</think>\n\nhello").strip() == "hello"
     assert bot._LEADING_EMPTY_THINK.sub("", "hello <think>x</think>").strip() == "hello <think>x</think>"
 
+
+
+def test_a_long_reply_is_sent_as_several_messages_none_over_the_telegram_limit():
+    long_text = " ".join(f"word{i}" for i in range(1500))  # about 12000 characters, spaces between words
+    with FakeTelegram([update(1, OWNER, "tell me a long story")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        sent = bot.run_polling(api, OWNER, lambda chat, msgs: long_text, max_rounds=2)
+    assert sent == 1
+    chunks = [text for _, text in fake.sent]
+    assert len(chunks) >= 3
+    assert all(len(c) <= 4096 for c in chunks)
+    assert " ".join(chunks).split() == long_text.split()  # nothing lost or duplicated at the cuts
+
+
+def test_split_for_telegram_keeps_short_text_whole_and_cuts_long_text_at_a_space():
+    assert bot.split_for_telegram("short") == ["short"]
+    assert bot.split_for_telegram("a b c", limit=3) == ["a b", "c"]
+    assert bot.split_for_telegram("x" * 10, limit=4) == ["xxxx", "xxxx", "xx"]  # no space: a hard cut
+
+
+def test_the_reply_uses_the_chosen_sampling_and_a_high_cap_and_says_how_it_ended(capsys):
+    pytest.importorskip("torch")
+    model = _Ids([7, 9, 8])
+    reply = bot.make_reply(_Tok(), model)
+    assert reply(OWNER, [{"role": "user", "content": "x"}]) == "<7>"
+    assert model.seen["temperature"] == 0.7 and model.seen["top_p"] == 0.9
+    assert model.seen["repetition_penalty"] == 1.1 and model.seen["no_repeat_ngram_size"] == 3
+    assert model.seen["max_new_tokens"] == bot.MAX_NEW_TOKENS == 512
+    assert "ended by stop" in capsys.readouterr().err

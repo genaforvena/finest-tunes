@@ -57,7 +57,26 @@ class TelegramAPI:
         return updates
 
     def send_message(self, chat_id: int, text: str) -> None:
-        self._call("sendMessage", {"chat_id": chat_id, "text": text})
+        for chunk in split_for_telegram(text):
+            self._call("sendMessage", {"chat_id": chat_id, "text": chunk})
+
+
+TELEGRAM_CHUNK = 4000  # Telegram refuses a message over 4096 characters; the margin covers UTF-16 surrogate pairs
+
+
+def split_for_telegram(text: str, limit: int = TELEGRAM_CHUNK) -> list[str]:
+    """Cut a reply into messages of at most `limit` characters, at the last newline or space when there is one."""
+    chunks = []
+    rest = text
+    while len(rest) > limit:
+        cut = max(rest.rfind("\n", 0, limit + 1), rest.rfind(" ", 0, limit + 1))
+        if cut <= 0:
+            cut = limit
+        chunks.append(rest[:cut].rstrip())
+        rest = rest[cut:].lstrip()
+    if rest:
+        chunks.append(rest)
+    return chunks
 
 
 RESET_COMMAND = "/reset"
@@ -149,10 +168,15 @@ def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: 
 
 
 # Sampling for replies (row 4.4). The same 4-bit load as training (train_qlora.run, eval_likelihood).
-SAMPLE_TEMPERATURE = 0.8
-SAMPLE_TOP_P = 0.95
+# Setting C of the 2026-12-09 sampling A/B: repetition control removes loops, not length or craziness.
+SAMPLE_TEMPERATURE = 0.7
+SAMPLE_TOP_P = 0.9
 SAMPLE_TOP_K = 40
-MAX_NEW_TOKENS = 96  # a bounded reply; a longer one is cut at this many tokens
+SAMPLE_REPETITION_PENALTY = 1.1
+SAMPLE_NO_REPEAT_NGRAM = 3
+# A high cap: a reply ends when the model produces the chat-end token, never because of this number. A reply that
+# reaches it is sent cut (the cap is a safety bound for the GPU, not a style setting).
+MAX_NEW_TOKENS = 512
 # The remote RoPE code builds a cos/sin table of config.max_position_embeddings (524288 for this base) in every
 # layer at load time: minutes of CPU stall. Positions below the table size get identical values from a shorter
 # table, so the bot loads with this size and keeps every prompt inside it (the oldest tokens are dropped first).
@@ -217,16 +241,21 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
             # use_cache=False: the base's remote code breaks on transformers 4.57's cache objects (open: KV cache).
             out = model.generate(input_ids=x, attention_mask=torch.ones_like(x), do_sample=True,
                                  temperature=SAMPLE_TEMPERATURE, top_p=SAMPLE_TOP_P, top_k=SAMPLE_TOP_K,
+                                 repetition_penalty=SAMPLE_REPETITION_PENALTY,
+                                 no_repeat_ngram_size=SAMPLE_NO_REPEAT_NGRAM,
                                  max_new_tokens=max_new_tokens, eos_token_id=stop, pad_token_id=pad,
                                  use_cache=False)
         new = [int(t) for t in out[0, x.shape[1]:].tolist()]
+        ended = "cap"  # the turn did not end inside the budget unless a stop id is found
         for i, t in enumerate(new):
             if t in stop:
                 new = new[:i]
+                ended = "stop"
                 break
         text = tokenizer.decode(new, skip_special_tokens=False)
         text = _LEADING_EMPTY_THINK.sub("", text).strip()
-        print(f"bot: reply of {len(new)} tokens in {time.monotonic() - started:.2f} s", file=sys.stderr)
+        took = time.monotonic() - started
+        print(f"bot: reply of {len(new)} tokens, ended by {ended}, in {took:.2f} s", file=sys.stderr)
         return text
 
     return reply
