@@ -102,8 +102,8 @@ dialogs format the export carries `owner_id` itself). It writes `train.jsonl`, `
 
 A (Q)LoRA on Nanbeige4.3-3B, refusing to start if the GPU has too little free memory (rows 2.1 to 2.4).
 The base weights are 8.3 GB and are downloaded on the first run, so a slow download is normal. On a
-12 GB GPU the run is 4-bit base weights (QLoRA) with gradient checkpointing, sequence length 2048,
-batch 1; row 2.0 is the spike that proved it fits and row 2.3 the real run.
+12 GB GPU the run is 4-bit base weights (QLoRA) with gradient checkpointing; row 2.0 is the spike
+that proved it fits and row 2.3 the real run.
 
 The smoke run (row 2.1) trains a tiny stand-in Llama model on CPU from the prepared data and writes
 an adapter plus a run record (`run.json`: config, seed, versions, losses, the data manifest hash):
@@ -122,11 +122,16 @@ The real run (row 2.3) needs the base model directory and a prepared export:
 
 ```sh
 python3 -m finest_tunes.train_qlora --data <prepared directory> --base <base model directory> \
-    --out <run directory> --steps 120
+    --out <run directory> --epochs 2 --micro 4 --accum 4 --seq 512 --ckpt-every 100
 ```
 
 It writes the adapter and the same `run.json` record (config, versions, losses, data manifest hash),
-each file readable by you only. Check free GPU memory first; never kill another process to get room.
+each file readable by you only. The loop trains whole epochs in shuffled order, accumulates gradients
+over `--micro`-sized micro-batches (`--accum` of them per optimiser step), warms up then cosine-decays
+the learning rate, applies LoRA dropout, right-pads a micro-batch, and saves `ckpt-<step>/` with the
+optimiser state every `--ckpt-every` steps; `--resume` continues from the newest one, replaying the
+same example order. `--max-steps N` stops early for a smoke run, and `--seq` sets the window (512 by
+default). Check free GPU memory first; never kill another process to get room.
 
 ## 5. Evaluate
 
@@ -153,25 +158,34 @@ The real adapter was evaluated with the first, second and fourth checks (row 3.5
 
 ## 6. Serve
 
-A Telegram bot that loads base plus adapter and answers only your account; everyone else gets
-nothing (rows 4.1, 4.2). It loads the 4-bit base on the GPU with the adapter on top, sends your
-account a fixed ready message once a warm-up reply worked (suppress it with `--no-ready-message`),
-then polls. The token is read from `FT_BOT_TOKEN` or from a file under `$FT_HOME`
+A Telegram bot that answers only your account; everyone else gets nothing (rows 4.1, 4.2). With
+`--adapter` it loads the 4-bit base on the GPU with the adapter on top; with `--llama-url` the weights
+(and the adapter) live in a llama.cpp server (row 4.3) and only the tokenizer is loaded here. Either
+way it sends your account a fixed ready message once a warm-up reply worked (suppress it with
+`--no-ready-message`), then polls. The token is read from `FT_BOT_TOKEN` or from a file under `$FT_HOME`
 (`$FT_HOME/bot/token` by default, or `--token-file`), never from the repository or the command line.
 
 ```sh
 python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model directory> \
     --adapter <adapter directory> [--context-messages 16]
+# or with the weights in a llama.cpp server that has the adapter loaded (row 4.3):
+python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model directory> \
+    --llama-url http://127.0.0.1:8080
 ```
 
 Your text messages in a private chat get a reply; anything else (other senders, messages from a
 group or channel, non-text) gets nothing. It keeps the last `--context-messages` messages per chat
 in memory, `/reset` clears one chat and answers `context cleared`, and a failed generation sends
-nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft`. Replies are
-sampled (temperature 0.7, top-p 0.9, top-k 40, repetition penalty 1.1, no repeated 3-gram) with a
-512-token safety cap: a reply normally ends at the chat-end token, and only one that reaches the cap
-is sent cut. A reply drops a leading empty think block, speaker labels and an echo of your message.
-Long replies are split at 4000 characters (Telegram's limit is 4096). The fake-server tests cover
+nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft` (the
+`--llama-url` path needs only `transformers` for the tokenizer). While it generates, the chat shows
+`typing`, and a reply stops at 150 s of wall clock, sending what exists. Replies are sampled
+(temperature 0.7, top-p 0.9, top-k 40, repetition penalty 1.1, no repeated 3-gram) with a 512-token
+safety cap: a reply normally ends at the chat-end token, and only one that reaches the cap or the
+clock is sent cut. A reply drops a leading empty think block, speaker labels and an echo of your
+message. With `--llama-url` the same prompt ids, sampling settings and stop string go to the server's
+`/completion` stream (its repeat penalty is windowed and it has no 3-gram rule, so replies are not
+bit-identical); the wall clock and the connection close still bound it. Long replies are split at
+4000 characters (Telegram's limit is 4096). The fake-server tests cover
 malformed, non-list and stranger replies, the reply cleaning and the splitting (rows 4.1, 4.2 are
 `verified`), and the real clone ran as a bot for the owner next to the older bots (row 4.4 is
 `verified`). `recipes/` holds placeholder systemd user units for the bot and for a llama.cpp server

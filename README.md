@@ -3,7 +3,7 @@
 Make a small language model that writes like you, from your own Telegram history, and serve it as
 a bot. Everything needed is a recipe here (CC0, public domain): export, data preparation, LoRA
 fine-tuning, evaluation, a privacy check before anything is shared, and a Telegram bot to talk to
-your clone.
+your clone (served by transformers or by a llama.cpp server).
 
 **Nothing private is in this repository, by construction.** Your chats, your tokens and any
 weights trained on them stay on your machine. See [docs/privacy.md](docs/privacy.md).

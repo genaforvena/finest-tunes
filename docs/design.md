@@ -15,7 +15,9 @@ repeat it for themselves without reading anything but these pages.
   (`enable_thinking=False`: the assistant turn opens with an empty think block), so the clone answers at once.
   An earlier version of this idea used GPT-2; the evaluation compares against the untuned base so the gain is
   measured, not assumed.
-- **Method**: (Q)LoRA, rank 16, all linear layers. Adapters are small, so trying again is cheap.
+- **Method**: (Q)LoRA on all linear layers, rank 32 and alpha 64 for the real run (rank 4 in the CPU smoke
+  run), with dropout 0.05, gradient accumulation and a warmup-cosine schedule. Adapters are small, so trying
+  again is cheap.
 - **Input**: the JSON export of Telegram Desktop, one `result.json` for all chats or one per chat, or
   the simple dialogs format (`owner_id`, chats with `peer`/`peer_id`, messages with `id`, `from`, `out`,
   `text`, `ts`).
@@ -29,12 +31,15 @@ repeat it for themselves without reading anything but these pages.
   same timestamp are kept on one side of the cut, so the held-out share may be smaller than requested, never larger.
 - **Scrubbing**: numbers that look like phone, card or id numbers, emails, URLs and handles are replaced with
   placeholders before training. The manifest records counts only.
-- **Serving**: a long-polling Telegram bot (`finest_tunes.bot`) that loads base model plus adapter. By default
-  it answers only the owner's account; every other sender gets nothing. It keeps a bounded context per
-  chat in memory (the last 16 messages by default), clears one chat on `/reset`, sends nothing when
-  generation fails, logs only counts and exception types and never message text, and its token is read
-  from `FT_BOT_TOKEN` or a file under `$FT_HOME`. `recipes/` holds a systemd user unit template and
-  an optional sandbox example for the bot, plus a llama.cpp server unit (row 4.3).
+- **Serving**: a long-polling Telegram bot (`finest_tunes.bot`) that answers only the owner's account;
+  every other sender gets nothing. By default it loads base model plus adapter on the GPU; with
+  `--llama-url` the weights live in a llama.cpp server and the bot only streams from it with the same
+  prompt ids, sampling settings and stop string. It keeps a bounded context per chat in memory (the
+  last 16 messages by default), clears one chat on `/reset`, sends nothing when generation fails,
+  shows `typing` while generating, stops a reply at 150 s of wall clock, logs only counts and
+  exception types and never message text, and reads its token from `FT_BOT_TOKEN` or a file under
+  `$FT_HOME`. `recipes/` holds a systemd user unit template and an optional sandbox example for the
+  bot, plus a llama.cpp server unit (row 4.3).
 
 ## Evaluation
 
