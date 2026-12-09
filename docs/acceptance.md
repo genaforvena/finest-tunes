@@ -23,8 +23,8 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 2.2 | `train` refuses to start on the GPU unless the free memory is enough, and never kills or signals another process | verified |
 | 2.3 | A real LoRA run on Nanbeige4.3-3B and the owner's export completes under 12 GB and writes an adapter | todo |
 | 2.4 | Prepared examples are rendered with the model's chat template in non-thinking mode, so every target starts with the empty think block and the loss mask covers only the owner's reply after it; the bot and the evaluation render prompts the same way | todo |
-| 3.1 | `eval likelihood` reports held-out loss of base and tuned on the same examples | todo |
-| 3.2 | `eval style` reports length distribution, emoji and punctuation rate and language mix for real versus generated replies, and flags empty or context-repeating replies | todo |
+| 3.1 | `eval likelihood` reports held-out loss of base and tuned on the same examples | landed |
+| 3.2 | `eval style` reports length distribution, emoji and punctuation rate and language mix for real versus generated replies, and flags empty or context-repeating replies | landed |
 | 3.3 | `eval blind` writes randomised real-versus-model pairs and a separate key, and scores guesses against the key | landed |
 | 3.4 | `eval memorise` samples replies from training contexts and reports verbatim n-gram overlap with other people's messages and with rare tokens; a planted canary in the synthetic data is found | landed |
 | 3.5 | The real adapter is evaluated with 3.1, 3.2 and 3.4 and the numbers (no text) are in docs | todo |
