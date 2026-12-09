@@ -4,10 +4,11 @@ An example from `builder` becomes one conversation. The context turns are render
 are `assistant` messages (no label), every other person's turn is a `user` message prefixed with their label
 (`P1: ...`). Your target run is one more `assistant` message, the messages of the run joined by newlines.
 
-The prompt is the template rendered with a generation prompt; the full conversation is the same template with
-the target appended. The loss mask is 1 on the tokens after the prompt and 0 on everything before it. The check
-that makes this sound is on token ids: the prompt tokens must be a prefix of the full tokens, or the example
-raises `PrepareError` instead of training on a shifted mask.
+The prompt is the template rendered with a generation prompt in non-thinking mode (`enable_thinking=False`), so it
+ends with the empty think block; the full conversation is the same template with the target appended. The loss mask
+is 1 on the tokens after the prompt and 0 on everything before it. The check that makes this sound is on token ids:
+the prompt tokens must be a prefix of the full tokens, or the example raises `PrepareError` instead of training on
+a shifted mask.
 
 The tokenizer is passed in. The command line loads one from a directory given as an argument (never a default
 path), and imports `transformers` only there, so the data path needs neither torch nor a GPU.
@@ -31,6 +32,9 @@ from finest_tunes.builder import Example
 
 OWNER_ROLE = "assistant"
 OTHER_ROLE = "user"
+# The non-thinking format: the assistant turn opens with an empty think block, so the model answers at once.
+# Every prompt ends with it, and the loss covers only the reply after it (design.md, row 2.4).
+NON_THINKING_OPEN = "<think>\n\n</think>\n\n"
 
 
 class PrepareError(ValueError):
@@ -39,7 +43,11 @@ class PrepareError(ValueError):
 
 class ChatTokenizer(Protocol):
     def apply_chat_template(
-        self, messages: list[dict[str, str]], tokenize: bool = False, add_generation_prompt: bool = False
+        self,
+        messages: list[dict[str, str]],
+        tokenize: bool = False,
+        add_generation_prompt: bool = False,
+        enable_thinking: bool = True,
     ) -> str: ...
 
     def encode(self, text: str, add_special_tokens: bool = False) -> list[int]: ...
@@ -78,7 +86,7 @@ def _prompt(context: list[dict[str, str]], full: str, target: str, tokenizer: Ch
     empty conversation falls back to a search, and that search must find the reply exactly once.
     """
     try:
-        return tokenizer.apply_chat_template(context, tokenize=False, add_generation_prompt=True)
+        return tokenizer.apply_chat_template(context, tokenize=False, add_generation_prompt=True, enable_thinking=False)
     except Exception as exc:
         if context:
             raise
@@ -96,6 +104,11 @@ def render_row(example: Example, tokenizer: ChatTokenizer) -> Row:
     target = target_text(example)
     full = tokenizer.apply_chat_template(context + [{"role": OWNER_ROLE, "content": target}], tokenize=False)
     prompt = _prompt(context, full, target, tokenizer, example.chat_id)
+    if not prompt.endswith(NON_THINKING_OPEN):
+        raise PrepareError(
+            f"chat template: the prompt does not end with the empty think block of non-thinking mode "
+            f"(chat {example.chat_id})"
+        )
     prompt_ids = tokenizer.encode(prompt, add_special_tokens=False)
     full_ids = tokenizer.encode(full, add_special_tokens=False)
     if full_ids[: len(prompt_ids)] != prompt_ids:

@@ -25,10 +25,13 @@ OWNER_ID = "user1000"
 class ChatMLChars:
     """A character tokenizer with a ChatML-like template, written here so no model download is needed."""
 
-    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
-        out = "".join(f"<|{m['role']}|>\n{m['content']}<|end|>\n" for m in messages)
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):
+        out = "".join(
+            f"<|{m['role']}|>\n{prepare.NON_THINKING_OPEN if m['role'] == 'assistant' else ''}{m['content']}<|end|>\n"
+            for m in messages
+        )
         if add_generation_prompt:
-            out += "<|assistant|>\n"
+            out += "<|assistant|>\n" + (prepare.NON_THINKING_OPEN if enable_thinking is False else "")
         return out
 
     def encode(self, text, add_special_tokens=False):

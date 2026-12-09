@@ -18,10 +18,15 @@ class ChatMLStandIn:
     so decoding a mask is exact and easy to check. The real tokenizer is exercised outside the gate.
     """
 
-    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
-        out = "".join(f"<|{m['role']}|>\n{m['content']}<|end|>\n" for m in messages)
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):
+        # like the real template: every assistant turn opens with the empty think block; the generation prompt
+        # adds it only in non-thinking mode
+        out = "".join(
+            f"<|{m['role']}|>\n{prepare.NON_THINKING_OPEN if m['role'] == 'assistant' else ''}{m['content']}<|end|>\n"
+            for m in messages
+        )
         if add_generation_prompt:
-            out += "<|assistant|>\n"
+            out += "<|assistant|>\n" + (prepare.NON_THINKING_OPEN if enable_thinking is False else "")
         return out
 
     def encode(self, text, add_special_tokens=False):
@@ -34,8 +39,8 @@ class ChatMLStandIn:
 class PrefixBreakingTokenizer(ChatMLStandIn):
     """A template that renders a different opening once the conversation has an assistant turn."""
 
-    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
-        text = super().apply_chat_template(messages, tokenize, add_generation_prompt)
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):
+        text = super().apply_chat_template(messages, tokenize, add_generation_prompt, enable_thinking)
         if any(m["role"] == "assistant" for m in messages) and not add_generation_prompt:
             return "<|system|>\n" + text
         return text
@@ -60,7 +65,7 @@ def test_loss_mask_covers_only_the_owner_reply_on_token_ids():
         reply = tok.decode(list(row.input_ids[first:]))
         assert reply == prepare.target_text(e) + "<|end|>\n"
         prompt = tok.decode(list(row.input_ids[:first]))
-        assert prompt.endswith("<|assistant|>\n")
+        assert prompt.endswith(prepare.NON_THINKING_OPEN)
 
 
 def test_context_is_rendered_with_roles_and_labels_and_never_with_the_owner_label():
@@ -111,19 +116,19 @@ def test_run_output_is_private_and_holds_no_message_text(tmp_path):
 class SystemTurnTokenizer(ChatMLStandIn):
     """A template that writes a default system turn even with no messages; the reply shares a word with it."""
 
-    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):
         return "<|system|>\nYou are a helpful assistant.<|end|>\n" + super().apply_chat_template(
-            messages, tokenize, add_generation_prompt
+            messages, tokenize, add_generation_prompt, enable_thinking
         )
 
 
 class EmptyRefusingTokenizer(ChatMLStandIn):
     """A template that cannot render an empty conversation at all."""
 
-    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):
         if not messages:
             raise ValueError("conversation must start with a user turn")
-        return super().apply_chat_template(messages, tokenize, add_generation_prompt)
+        return super().apply_chat_template(messages, tokenize, add_generation_prompt, enable_thinking)
 
 
 def _empty_context_example(target):
@@ -139,7 +144,7 @@ def test_empty_context_mask_covers_only_the_reply_even_when_template_text_shares
     masked = tok.decode([i for i, m in zip(row.input_ids, row.loss_mask, strict=True) if m])
     assert masked == "helpful<|end|>\n"
     prompt = tok.decode([i for i, m in zip(row.input_ids, row.loss_mask, strict=True) if not m])
-    assert prompt == "<|system|>\nYou are a helpful assistant.<|end|>\n<|assistant|>\n"
+    assert prompt == "<|system|>\nYou are a helpful assistant.<|end|>\n<|assistant|>\n" + prepare.NON_THINKING_OPEN
 
 
 def test_empty_context_falls_back_to_a_unique_match_when_the_template_refuses_empty_conversations():
@@ -148,3 +153,26 @@ def test_empty_context_falls_back_to_a_unique_match_when_the_template_refuses_em
     assert tok.decode([i for i, m in zip(row.input_ids, row.loss_mask, strict=True) if m]) == "reply text<|end|>\n"
     with pytest.raises(prepare.PrepareError, match="not unique"):
         prepare.render_row(_empty_context_example("end"), tok)
+
+
+class NoThinkBlockTokenizer(ChatMLStandIn):
+    """A template whose generation prompt ignores non-thinking mode: no empty think block to start the reply."""
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):
+        return super().apply_chat_template(messages, tokenize, add_generation_prompt, enable_thinking=True)
+
+
+def test_every_prompt_ends_with_the_empty_think_block_and_the_reply_follows_it():
+    _, examples = _examples()
+    tok = ChatMLStandIn()
+    for e in examples:
+        row = prepare.render_row(e, tok)
+        first = row.loss_mask.index(1)
+        assert tok.decode(list(row.input_ids[:first])).endswith(prepare.NON_THINKING_OPEN)
+        assert tok.decode(list(row.input_ids[first:])).startswith(prepare.target_text(e))
+
+
+def test_a_template_without_the_empty_think_block_is_refused():
+    _, examples = _examples()
+    with pytest.raises(prepare.PrepareError, match="think block"):
+        prepare.render_row(examples[0], NoThinkBlockTokenizer())
