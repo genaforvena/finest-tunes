@@ -74,3 +74,21 @@ def test_reviewed_export_passes_the_name_rule_and_nothing_else_does():
     assert leak.check(ROOT, [rel], {rel: blob}) == []
     assert any("forbidden file name" in f for f in leak.check(ROOT, ["examples/x/result.json"], {"examples/x/result.json": blob}))
     assert any("forbidden file name" in f for f in leak.check(ROOT, [rel], {rel: blob + b" "}))
+
+
+SIMPLE = ROOT / "examples/simple_dialogs/export.json"
+
+
+def test_committed_simple_dialogs_is_what_the_seeded_script_writes(tmp_path):
+    gen.main(["make_example_export.py", str(tmp_path / "a"), str(tmp_path / "b")])
+    assert (tmp_path / "b" / "export.json").read_bytes() == SIMPLE.read_bytes()
+
+
+def test_simple_dialogs_example_gives_the_same_message_streams_as_the_all_chats_example():
+    from finest_tunes import reader
+
+    a = reader.read_export_file(EXPORT)
+    b = reader.read_export_file(SIMPLE)
+    assert [c.id for c in a] == [c.id for c in b]
+    for x, y in zip(a, b, strict=True):
+        assert [(m.id, m.text) for m in x.messages] == [(m.id, m.text) for m in y.messages]
