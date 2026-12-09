@@ -37,6 +37,16 @@ OTHER_ROLE = "user"
 NON_THINKING_OPEN = "<think>\n\n</think>\n\n"
 
 
+# A private chat has one other party; the bot labels that party's text the way the builder labels the first other
+# speaker of a chat, so the prompt it renders is the prompt training renders (design.md, row 2.4).
+PRIVATE_PEER_LABEL = "P1"
+
+
+def speaker_content(label: str, text: str) -> str:
+    """The content of a turn by someone other than the owner: the label, a colon, the text."""
+    return f"{label}: {text}"
+
+
 class PrepareError(ValueError):
     """An example cannot be rendered with a loss mask that is exact on token ids."""
 
@@ -69,7 +79,7 @@ def messages_for(example: Example) -> list[dict[str, str]]:
         if turn.speaker == builder.OWNER:
             out.append({"role": OWNER_ROLE, "content": turn.text})
         else:
-            out.append({"role": OTHER_ROLE, "content": f"{turn.speaker}: {turn.text}"})
+            out.append({"role": OTHER_ROLE, "content": speaker_content(turn.speaker, turn.text)})
     return out
 
 
@@ -97,6 +107,32 @@ def _prompt(context: list[dict[str, str]], full: str, target: str, tokenizer: Ch
                 f"(chat {chat_id}, {type(exc).__name__})"
             ) from exc
         return full[:at]
+
+
+def control_ids(tokenizer: Any) -> frozenset[int]:
+    """Ids of the tokenizer's special and added tokens. Owner text that encodes to one of them is a control string."""
+    ids = set(getattr(tokenizer, "all_special_ids", None) or ())
+    ids.update(int(i) for i in (getattr(tokenizer, "added_tokens_decoder", None) or {}))
+    return frozenset(ids)
+
+
+def drop_control(examples: list[Example], tokenizer: ChatTokenizer) -> tuple[list[Example], int]:
+    """Keep the examples whose context and target encode without a control id; return them and the number dropped.
+
+    A reply that contains a chat-end marker would train a terminator in the middle of the reply, and another
+    speaker's text could inject control tokens into the prompt. Such an example is dropped and counted, never
+    scrubbed: the owner's text is not changed.
+    """
+    ids = control_ids(tokenizer)
+    if not ids:
+        return list(examples), 0
+    kept: list[Example] = []
+    for e in examples:
+        texts = [t.text for t in e.context] + list(e.target)
+        if any(i in ids for text in texts for i in tokenizer.encode(text, add_special_tokens=False)):
+            continue
+        kept.append(e)
+    return kept, len(examples) - len(kept)
 
 
 def render_row(example: Example, tokenizer: ChatTokenizer) -> Row:
@@ -166,8 +202,10 @@ def run(
     s = split.split_examples(
         chats, examples, seed=seed, held_out_fraction=held_out_fraction, held_out_chat_fraction=held_out_chat_fraction
     )
-    train = tuple(render_row(e, tokenizer) for e in s.train)
-    held = tuple(render_row(e, tokenizer) for e in s.held_out)
+    train_examples, dropped_train = drop_control(s.train, tokenizer)
+    held_examples, dropped_held = drop_control(s.held_out, tokenizer)
+    train = tuple(render_row(e, tokenizer) for e in train_examples)
+    held = tuple(render_row(e, tokenizer) for e in held_examples)
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -182,6 +220,7 @@ def run(
         "chats": len(chats),
         "examples_built": len(examples),
         "dropped_straddling": s.dropped_straddling,
+        "dropped_control": dropped_train + dropped_held,
         "held_out_chats": len(s.held_out_chat_ids),
         "train": _stats(train),
         "held_out": _stats(held),

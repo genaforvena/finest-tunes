@@ -24,6 +24,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from finest_tunes.prepare import PRIVATE_PEER_LABEL, speaker_content
+
 API_ROOT = "https://api.telegram.org"
 
 
@@ -94,7 +96,8 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
         context.reset(chat_id)
         api.send_message(chat_id, "context cleared")
         return True
-    prompt = context.messages(chat_id) + [{"role": "user", "content": text}]
+    incoming = speaker_content(PRIVATE_PEER_LABEL, text)  # rendered as training renders the other party's turns
+    prompt = context.messages(chat_id) + [{"role": "user", "content": incoming}]
     try:
         answer = reply(chat_id, prompt)
     except Exception as exc:  # the bot keeps running; the failure is reported by type only
@@ -102,7 +105,7 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
         return False
     if not answer.strip():
         return False
-    context.add(chat_id, "user", text)
+    context.add(chat_id, "user", incoming)
     context.add(chat_id, "assistant", answer)
     api.send_message(chat_id, answer)
     return True

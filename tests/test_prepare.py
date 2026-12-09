@@ -93,7 +93,9 @@ def test_run_writes_split_files_with_counts_matching_the_split(tmp_path):
     assert manifest["train"]["examples"] == len(train_lines) > 0
     assert manifest["held_out"]["examples"] == len(held_lines) > 0
     assert manifest["examples_built"] == len(examples)
-    assert len(train_lines) + len(held_lines) + manifest["dropped_straddling"] == len(examples)
+    assert len(train_lines) + len(held_lines) + manifest["dropped_straddling"] + manifest["dropped_control"] == len(
+        examples
+    )
     for line in train_lines[:5] + held_lines[:5]:
         rec = json.loads(line)
         assert set(rec) == {"input_ids", "loss_mask"}
@@ -176,3 +178,32 @@ def test_a_template_without_the_empty_think_block_is_refused():
     _, examples = _examples()
     with pytest.raises(prepare.PrepareError, match="think block"):
         prepare.render_row(examples[0], NoThinkBlockTokenizer())
+
+
+class ControlAwareStandIn(ChatMLStandIn):
+    """The stand-in with one special token: the private-use character U+E000 is an id the tokenizer reserves."""
+
+    all_special_ids = [0xE000]
+    added_tokens_decoder = {0xE000: "<control>"}
+
+
+def test_an_example_whose_reply_holds_a_control_string_is_dropped_and_counted_not_scrubbed():
+    _, examples = _examples()
+    base = examples[0]
+    stamp = base.first
+    bad = builder.Example(base.chat_id, base.context, (base.target[0] + "\ue000",), stamp, stamp)
+    kept, dropped = prepare.drop_control([base, bad], ControlAwareStandIn())
+    assert dropped == 1 and kept == [base]
+    # a tokenizer without special ids keeps everything: nothing is rewritten, the text is the owner's
+    kept_plain, dropped_plain = prepare.drop_control([bad], ChatMLStandIn())
+    assert dropped_plain == 0 and kept_plain == [bad]
+
+
+def test_a_control_string_in_other_speakers_context_is_dropped_too():
+    _, examples = _examples()
+    base = next(e for e in examples if e.context)
+    first = base.context[0]
+    poisoned = builder.Turn(first.speaker, first.text + "\ue000")
+    bad = builder.Example(base.chat_id, (poisoned,) + base.context[1:], base.target, base.first, base.last)
+    kept, dropped = prepare.drop_control([bad], ControlAwareStandIn())
+    assert dropped == 1 and kept == []

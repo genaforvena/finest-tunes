@@ -83,7 +83,7 @@ def test_the_owner_gets_a_reply_through_the_reply_function():
         api = bot.TelegramAPI(TOKEN, api_root=fake.root)
         sent = bot.run_polling(api, OWNER, stand_in, max_rounds=2)
     assert sent == 1
-    assert fake.sent == [(OWNER, "answer to 22 characters")]  # the text is 22 characters long
+    assert fake.sent == [(OWNER, "answer to 26 characters")]  # 22 characters plus the label "P1: "
 
 
 def test_other_accounts_get_nothing_at_all():
@@ -118,7 +118,7 @@ def test_a_malformed_update_is_skipped_and_the_owner_is_still_answered():
         api = bot.TelegramAPI(TOKEN, api_root=fake.root)
         sent = bot.run_polling(api, OWNER, stand_in, max_rounds=2)
     assert sent == 1
-    assert fake.sent == [(OWNER, "answer to 10 characters")]
+    assert fake.sent == [(OWNER, "answer to 14 characters")]  # 10 characters plus the label "P1: "
     assert fake.offsets[-1] == 11  # the malformed update 9 still moves the offset past itself
 
 
@@ -155,7 +155,7 @@ def test_reset_clears_only_that_chat_and_the_next_prompt_starts_fresh():
     with FakeTelegram(updates) as fake:
         api = bot.TelegramAPI(TOKEN, api_root=fake.root)
         bot.run_polling(api, OWNER, record, max_rounds=2)
-    assert seen == [["one"], ["one", "ok", "two"], ["three"]]
+    assert seen == [["P1: one"], ["P1: one", "ok", "P1: two"], ["P1: three"]]
     assert (OWNER, "context cleared") in fake.sent
 
 
@@ -176,7 +176,7 @@ def test_the_context_is_bounded_per_chat():
 
 def test_a_failed_generation_sends_nothing_logs_no_text_and_the_bot_carries_on(capsys):
     def flaky(chat_id, messages):
-        if messages[-1]["content"] == "secret boom":
+        if messages[-1]["content"] == "P1: secret boom":
             raise ValueError("synthetic failure")
         return "fine"
 
@@ -212,3 +212,34 @@ def test_the_real_reply_path_runs_base_plus_adapter_on_a_tiny_model(tmp_path):
     reply = bot.make_reply(Chars(), model, max_new_tokens=5)
     answer = reply(OWNER, [{"role": "user", "content": "hello"}])
     assert isinstance(answer, str) and len(answer) <= 5
+
+
+
+def test_the_bot_renders_the_incoming_text_the_way_training_renders_the_other_party():
+    # the bot's prompt for an incoming message is the context training would build for the owner's reply to it
+    from datetime import datetime
+
+    from finest_tunes import builder, prepare
+
+    stamp = datetime(2026, 1, 1)
+    history = (builder.Turn("P1", "are you coming"), builder.Turn(builder.OWNER, "maybe"))
+    seen = []
+
+    def record(chat_id, messages):
+        seen.append(messages)
+        return "ok"
+
+    class Api:
+        def send_message(self, chat_id, text):
+            pass
+
+    context = bot.ChatContext()
+    for turn in history:
+        if turn.speaker == builder.OWNER:
+            context.add(OWNER, "assistant", turn.text)
+        else:
+            context.add(OWNER, "user", prepare.speaker_content(turn.speaker, turn.text))
+    bot.handle_update(update(1, OWNER, "yes"), OWNER, Api(), record, context)
+    training = builder.Example(OWNER, history + (builder.Turn("P1", "yes"),), ("reply",), stamp, stamp)
+    assert seen[0] == prepare.messages_for(training)
+    assert seen[0][-1] == {"role": "user", "content": "P1: yes"}
