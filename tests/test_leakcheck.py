@@ -82,8 +82,7 @@ def test_gap_simple_dialogs_format():
     assert scan(shape)
 
 
-@pytest.mark.xfail(**GAP)
-def test_gap_weights_extensions():
+def test_weights_extensions_are_forbidden_names():  # fixed from the evaluator probe (row 0.1)
     for name in ("adapter.npz", "model.pth", "model.onnx", "model.h5"):
         assert lc.BAD_NAMES.search(name), name
 

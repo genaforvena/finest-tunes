@@ -20,7 +20,7 @@ from pathlib import Path
 
 MAX_BYTES = 1 << 20
 BAD_NAMES = re.compile(
-    r"(^|/)(result\.json|dialogs[^/]*\.json|[^/]*\.(safetensors|gguf|bin|pt|ckpt|sqlite3?|session)"
+    r"(^|/)(result\.json|dialogs[^/]*\.json|[^/]*\.(safetensors|gguf|bin|pt|pth|ckpt|npz|npy|pkl|pickle|onnx|h5|keras|pb|tflite|ggml|sqlite3?|session)"
     r"|[^/]*token[^/]*\.txt|\.env|id_rsa[^/]*)$"
 )
 SECRETS = {
