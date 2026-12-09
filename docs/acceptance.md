@@ -34,6 +34,6 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 4.3 | `recipes/` holds a systemd user unit template and an optional sandbox example for the bot, and a llama.cpp server unit with a coding-agent (omp) model entry to serve the merged model with a long context, all without real paths or names | landed |
 | 4.4 | The real clone runs as a bot, for the owner only, next to the older bots | todo |
 | 4.5 | The owner switches to the new clone and judges how it talks | owner |
-| 5.1 | `publish` refuses unless a memorisation report from the same adapter passed its thresholds and an owner confirmation file exists; it writes a model card with numbers and no text | todo |
+| 5.1 | `publish` refuses unless a memorisation report from the same adapter passed its thresholds and an owner confirmation file exists; it writes a model card with numbers and no text | landed |
 | 5.2 | The owner decides whether to share the adapter | owner |
 | 6.1 | `docs/recipe.md` lets a stranger do every step on the synthetic data from a clean checkout, and CI does exactly that | todo |
