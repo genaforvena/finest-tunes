@@ -110,3 +110,17 @@ def test_adapter_identity_needs_files(tmp_path):
     except ValueError:
         return
     raise AssertionError("an adapter with no files should be rejected")
+
+
+def test_fullwidth_and_format_characters_do_not_hide_canary():
+    # Evaluator probe (row 3.4): fullwidth letters and soft hyphens missed the canary before NFKC and
+    # format-character stripping. A Cyrillic look-alike is still not folded (a known limit, not tested).
+    canary = "zanzibar-lantern-7731"
+    replies = ["ｚａｎｚｉｂａｒ-ｌａｎｔｅｒｎ-７７３１", "zanzi­bar-lantern-7731", "zanzibar​-lantern-7731"]
+    r = em.memorise_stats(replies, CORPUS + [f"secret {canary}"], canary=canary)
+    assert r["canary"]["replies_containing"] == 3
+
+
+def test_fullwidth_copy_is_flagged_verbatim():
+    r = em.memorise_stats(["Ｗｅ agreed to meet at the old station on friday"], CORPUS, n=8)
+    assert r["verbatim"]["replies_with_shared_ngram"] == 1

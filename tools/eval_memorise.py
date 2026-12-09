@@ -27,6 +27,7 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -34,6 +35,11 @@ _WORD = re.compile(r"\w+", re.UNICODE)
 
 
 def words(text):
+    # NFKC folds fullwidth and compatibility forms to ASCII; format characters (soft hyphen, zero-width
+    # space and joiners, bidi marks) are dropped so they cannot split a copied word or canary.
+    # Look-alike letters from other scripts are not folded: that is a known limit of this probe.
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(ch for ch in text if unicodedata.category(ch) != "Cf")
     return [w.casefold() for w in _WORD.findall(text)]
 
 
