@@ -48,7 +48,7 @@ def evaluate_real(data_dir: str | Path, run_dir: str | Path, base_dir: str | Pat
                   limit: int | None = None) -> dict[str, Any]:
     """Row 3.1 on a real QLoRA run: the 4-bit base and base plus adapter, scored on the held-out rows with the
     training windowing (last SEQ tokens, labels in the last LOSS_WINDOW positions; see train_qlora)."""
-    from transformers import AutoModelForCausalLM, BitsAndBytesConfig  # noqa: PLC0415
+    from transformers import AutoConfig, AutoModelForCausalLM, BitsAndBytesConfig  # noqa: PLC0415
 
     from finest_tunes import train_qlora as tq  # noqa: PLC0415
 
@@ -61,9 +61,15 @@ def evaluate_real(data_dir: str | Path, run_dir: str | Path, base_dir: str | Pat
         scored.append((wi, tq.make_labels(wi, wm)))
     bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                              bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)
-    base = AutoModelForCausalLM.from_pretrained(base_dir, trust_remote_code=True, quantization_config=bnb,
-                                                torch_dtype=torch.bfloat16, device_map={"": 0},
-                                                attn_implementation="sdpa")
+    # The remote RoPE code builds a cos/sin table of config.max_position_embeddings (524288 for this base) in
+    # every attention layer at load time: over five minutes of CPU-bound stall, never finishing. Positions
+    # below tq.SEQ get identical values from a shorter table (the table is arange(N) * inv_freq), and every
+    # window here is at most SEQ tokens, so the override changes the load time and nothing scored.
+    config = AutoConfig.from_pretrained(base_dir, trust_remote_code=True)
+    config.max_position_embeddings = tq.SEQ
+    base = AutoModelForCausalLM.from_pretrained(base_dir, config=config, trust_remote_code=True,
+                                                quantization_config=bnb, torch_dtype=torch.bfloat16,
+                                                device_map={"": 0}, attn_implementation="sdpa")
     base.eval()
 
     def score(m: torch.nn.Module) -> tuple[float, int]:
