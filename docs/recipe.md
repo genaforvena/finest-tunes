@@ -8,8 +8,8 @@ and do not run anything on real data until the rows for reading, preparing and t
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
 (`tools/gate.sh`), the synthetic example export and its generator, the export reader, the
 example builder, the scrubber, the split, the Telethon export fetcher, the memorisation harness,
-and these docs. Of the 28 rows in the acceptance table, three are `verified` (1.1, 1.3, 1.4),
-five are `landed` (0.1, 1.2, 1.5, 1.7, 3.4), three need the owner (3.6, 4.5, 5.2) and the
+and these docs. Of the 28 rows in the acceptance table, five are `verified` (1.1, 1.3, 1.4, 1.5,
+1.7), three are `landed` (0.1, 1.2, 3.4), three need the owner (3.6, 4.5, 5.2) and the
 other 17 are `todo`.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
