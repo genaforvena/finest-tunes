@@ -17,6 +17,7 @@ still to do; this page only claims what is `verified` there.
 2. **Prepare**: turn the export into training examples (the last few turns as context, one of your
    replies as the target; loss is counted on your replies only).
 3. **Train** a (Q)LoRA on [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) on one 12 GB GPU.
+   The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
    test for you to take, and a memorisation probe.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you.
@@ -34,4 +35,5 @@ land, and [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
 ## Licence
 
-CC0 1.0: no rights reserved. The base model has its own licence; read it before you share weights.
+This repository is CC0 1.0: no rights reserved. The base model, Nanbeige4.3-3B, is Apache-2.0: keep its
+licence notice and read it before you share weights trained on it.
