@@ -38,8 +38,13 @@ class TelegramAPI:
         data = urllib.parse.urlencode(params).encode("utf-8")
         url = f"{self._base}/{method}"  # the API root is a fixed https address, never user input
         with urllib.request.urlopen(url, data=data, timeout=self._timeout) as resp:  # noqa: S310
-            body = json.loads(resp.read().decode("utf-8"))
-        if not body.get("ok"):
+            raw = resp.read()
+        # Every malformed reply is a RuntimeError, the one type run_polling retries on. The text is never included.
+        try:
+            body = json.loads(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise RuntimeError(f"telegram {method} sent a non-JSON reply") from exc
+        if not isinstance(body, dict) or not body.get("ok") or "result" not in body:
             raise RuntimeError(f"telegram {method} failed")  # the description may echo request data: not included
         return body["result"]
 

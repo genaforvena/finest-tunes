@@ -243,3 +243,50 @@ def test_the_bot_renders_the_incoming_text_the_way_training_renders_the_other_pa
     training = builder.Example(OWNER, history + (builder.Turn("P1", "yes"),), ("reply",), stamp, stamp)
     assert seen[0] == prepare.messages_for(training)
     assert seen[0][-1] == {"role": "user", "content": "P1: yes"}
+
+
+class _Body:
+    """A stand-in for the urlopen response: a context manager whose read() returns the given bytes."""
+
+    def __init__(self, raw: bytes):
+        self._raw = raw
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def read(self):
+        return self._raw
+
+
+@pytest.mark.parametrize("raw", [
+    b"<html>502 bad gateway</html>",  # a non-JSON body
+    b'{"ok": true}',  # ok, but no result
+    b"[]",  # a JSON list, not an object
+    b'"ok"',  # a JSON string
+    b"null",  # JSON null
+])
+def test_a_malformed_api_reply_does_not_kill_the_poller(monkeypatch, raw):
+    """Row 4.1 evaluator probe: getUpdates replies that are not the expected object must not stop run_polling."""
+    bodies = [raw, json.dumps({"ok": True, "result": []}).encode("utf-8")]
+    monkeypatch.setattr(bot.urllib.request, "urlopen", lambda *a, **k: _Body(bodies.pop(0)))
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    api = bot.TelegramAPI(TOKEN, api_root="http://127.0.0.1:9")
+    sent = bot.run_polling(api, OWNER, lambda chat, msgs: "unused", max_rounds=2)
+    assert sent == 0
+    assert bodies == []  # both rounds were polled: the first failure did not end the loop
+
+
+def test_a_malformed_send_reply_does_not_stop_the_owner_reply_loop(monkeypatch):
+    """A sendMessage that gets a non-JSON body raises RuntimeError from the API, and the poller carries on."""
+    updates = [{"update_id": 5, "message": {"from": {"id": OWNER}, "chat": {"id": 7, "type": "private"},
+                                            "text": "hi"}}]
+    replies = [json.dumps({"ok": True, "result": updates}).encode("utf-8"), b"<html>oops</html>",
+               json.dumps({"ok": True, "result": []}).encode("utf-8")]
+    monkeypatch.setattr(bot.urllib.request, "urlopen", lambda *a, **k: _Body(replies.pop(0)))
+    monkeypatch.setattr(bot.time, "sleep", lambda s: None)
+    api = bot.TelegramAPI(TOKEN, api_root="http://127.0.0.1:9")
+    assert bot.run_polling(api, OWNER, lambda chat, msgs: "answer", max_rounds=2) == 0
+    assert replies == []
