@@ -6,9 +6,10 @@ not work end to end yet.** Some steps below are runnable today and say so; the r
 and do not run anything on real data until the rows for reading, preparing and training are `verified`.
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
-(`tools/gate.sh`), the synthetic example export and its generator, the export reader, and these docs.
-Of the 26 rows in the acceptance table, three are `landed` (0.1, 1.1, 1.2), three need the owner
-(3.6, 4.5, 5.2) and the other 21 are `todo`; nothing is `verified` yet.
+(`tools/gate.sh`), the synthetic example export and its generator, the export reader, the
+example builder, the scrubber, and these docs. Of the 26 rows in the acceptance table, one is
+`verified` (1.1), four are `landed` (0.1, 1.2, 1.3, 1.4), three need the owner (3.6, 4.5, 5.2)
+and the other 18 are `todo`.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -38,6 +39,13 @@ It is read by `finest_tunes.reader` (row 1.2):
 
 ```sh
 python3 -c "from finest_tunes.reader import read_export_file; print([(c.name, len(c.messages)) for c in read_export_file('examples/telegram_desktop/result.json')])"
+```
+
+The builder and scrubber (rows 1.3, 1.4) are library code with tests, not wired into a command yet:
+
+```sh
+python3 -m pytest tests/test_builder.py tests/test_scrub.py
+```
 ```
 
 Use it exactly as you would use your own export in step 2.
