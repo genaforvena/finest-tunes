@@ -11,7 +11,7 @@ step() { name=$1; shift; if "$@"; then echo "ok   $name"; else echo "FAIL $name"
 step ruff "$ruff" check .
 step leakcheck python3 tools/leakcheck.py --tracked
 step test python3 -m pytest -q
-# shellcheck is optional locally; CI installs it
+# the shell linter is optional locally; CI installs it
 if command -v shellcheck >/dev/null 2>&1; then
 	# shellcheck disable=SC2046
 	step shellcheck shellcheck -S warning $(git ls-files '*.sh')
