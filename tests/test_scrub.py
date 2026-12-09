@@ -37,3 +37,18 @@ def test_manifest_has_every_kind_and_no_text():
     m = scrub.manifest(out.counts)
     assert m == {"url": 0, "email": 1, "card": 0, "phone": 0, "handle": 0}
     assert address not in repr(m)
+
+
+def test_phone_numbers_with_brackets_dots_and_dashes_are_replaced():
+    out = scrub.scrub("call (555) 010-1234 or 555.010.1234 or 555-010-1234")
+    assert out.text == "call <PHONE> or <PHONE> or <PHONE>"
+    assert out.counts["phone"] == 3
+
+
+def test_a_long_digit_run_with_separators_is_scrubbed_quickly():
+    import time
+
+    text = "1 " * 20000 + "x"
+    start = time.perf_counter()
+    scrub.scrub(text)
+    assert time.perf_counter() - start < 2.0
