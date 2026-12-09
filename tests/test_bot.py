@@ -74,8 +74,8 @@ def update(update_id, sender, text, chat=None):
                         "text": text}}
 
 
-def stand_in(chat_id, text):
-    return f"answer to {len(text)} characters"
+def stand_in(chat_id, messages):
+    return f"answer to {len(messages[-1]['content'])} characters"
 
 
 def test_the_owner_gets_a_reply_through_the_reply_function():
@@ -126,8 +126,56 @@ def test_the_bot_polls_with_the_next_offset_after_an_update():
 
 def test_the_token_is_not_in_the_bot_module_source_or_logs():
     source = open(bot.__file__, encoding="utf-8").read()
-    assert "print(" not in source.split("def main")[0]  # the request path never prints
+    prints = [line for line in source.splitlines() if "print(" in line]
+    assert all("file=sys.stderr" in line for line in prints)  # the only print is the type-only failure note
     assert TOKEN not in source
+
+
+def test_reset_clears_only_that_chat_and_the_next_prompt_starts_fresh():
+    seen = []
+
+    def record(chat_id, messages):
+        seen.append([m["content"] for m in messages])
+        return "ok"
+
+    updates = [update(1, OWNER, "one"), update(2, OWNER, "two"), update(3, OWNER, "/reset"),
+               update(4, OWNER, "three")]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, record, max_rounds=2)
+    assert seen == [["one"], ["one", "ok", "two"], ["three"]]
+    assert (OWNER, "context cleared") in fake.sent
+
+
+def test_the_context_is_bounded_per_chat():
+    lengths = []
+
+    def record(chat_id, messages):
+        lengths.append(len(messages))
+        return "ok"
+
+    updates = [update(i, OWNER, f"m{i}") for i in range(1, 7)]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, record, max_rounds=2, context=bot.ChatContext(max_messages=4))
+    assert max(lengths) == 5  # four remembered messages plus the incoming one
+    assert lengths[-1] == 5
+
+
+def test_a_failed_generation_sends_nothing_logs_no_text_and_the_bot_carries_on(capsys):
+    def flaky(chat_id, messages):
+        if messages[-1]["content"] == "secret boom":
+            raise ValueError("synthetic failure")
+        return "fine"
+
+    with FakeTelegram([update(1, OWNER, "secret boom"), update(2, OWNER, "next")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        sent = bot.run_polling(api, OWNER, flaky, max_rounds=2)
+    assert sent == 1
+    assert fake.sent == [(OWNER, "fine")]
+    err = capsys.readouterr().err
+    assert "ValueError" in err
+    assert "secret boom" not in err
 
 
 def test_the_real_reply_path_runs_base_plus_adapter_on_a_tiny_model(tmp_path):
@@ -150,5 +198,5 @@ def test_the_real_reply_path_runs_base_plus_adapter_on_a_tiny_model(tmp_path):
 
     model = train.tiny_model(64, seed=1)
     reply = bot.make_reply(Chars(), model, max_new_tokens=5)
-    answer = reply(OWNER, "hello")
+    answer = reply(OWNER, [{"role": "user", "content": "hello"}])
     assert isinstance(answer, str) and len(answer) <= 5

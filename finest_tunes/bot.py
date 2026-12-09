@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 import urllib.parse
 import urllib.request
+from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -46,26 +48,66 @@ class TelegramAPI:
         self._call("sendMessage", {"chat_id": chat_id, "text": text})
 
 
-ReplyFn = Callable[[int, str], str]
+RESET_COMMAND = "/reset"
+DEFAULT_CONTEXT_MESSAGES = 16  # the last messages of a chat that the reply sees, owner and bot turns alike
+
+# A reply function gets the chat id and the messages so far (role/content dicts, the newest last) and returns text.
+ReplyFn = Callable[[int, list[dict[str, str]]], str]
 
 
-def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply: ReplyFn) -> bool:
-    """Answer one update if it is a text message from the owner. Returns True when a reply was sent."""
+class ChatContext:
+    """A bounded history per chat. Old turns fall out; `/reset` clears one chat only."""
+
+    def __init__(self, max_messages: int = DEFAULT_CONTEXT_MESSAGES):
+        self._max = max_messages
+        self._chats: dict[int, deque[dict[str, str]]] = {}
+
+    def messages(self, chat_id: int) -> list[dict[str, str]]:
+        return list(self._chats.get(chat_id, ()))
+
+    def add(self, chat_id: int, role: str, text: str) -> None:
+        self._chats.setdefault(chat_id, deque(maxlen=self._max)).append({"role": role, "content": text})
+
+    def reset(self, chat_id: int) -> None:
+        self._chats.pop(chat_id, None)
+
+
+def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply: ReplyFn,
+                  context: ChatContext | None = None) -> bool:
+    """Answer one update if it is a text message from the owner. Returns True when a reply was sent.
+
+    A failed generation sends nothing and stores nothing, so the next message starts from the same context. Only
+    the exception's type name goes to stderr: never the message text.
+    """
+    context = context if context is not None else ChatContext()
     message = update.get("message") or {}
     sender = (message.get("from") or {}).get("id")
     text = message.get("text")
     if sender != owner_id or not isinstance(text, str) or not text.strip():
         return False
     chat_id = message["chat"]["id"]
-    answer = reply(chat_id, text)
+    if text.strip() == RESET_COMMAND:
+        context.reset(chat_id)
+        api.send_message(chat_id, "context cleared")
+        return True
+    prompt = context.messages(chat_id) + [{"role": "user", "content": text}]
+    try:
+        answer = reply(chat_id, prompt)
+    except Exception as exc:  # the bot keeps running; the failure is reported by type only
+        print(f"bot: generation failed ({type(exc).__name__})", file=sys.stderr)
+        return False
     if not answer.strip():
         return False
+    context.add(chat_id, "user", text)
+    context.add(chat_id, "assistant", answer)
     api.send_message(chat_id, answer)
     return True
 
 
-def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: int | None = None) -> int:
+def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: int | None = None,
+                context: ChatContext | None = None) -> int:
     """Poll for updates and answer the owner. Returns the number of replies sent. A failed round is retried."""
+    context = context if context is not None else ChatContext()
     offset = 0
     sent = 0
     rounds = 0
@@ -79,7 +121,7 @@ def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: 
         for update in updates:
             offset = max(offset, int(update["update_id"]) + 1)
             try:
-                if handle_update(update, owner_id, api, reply):
+                if handle_update(update, owner_id, api, reply, context):
                     sent += 1
             except (OSError, RuntimeError):
                 continue
@@ -90,8 +132,7 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = 64) -> ReplyFn:
     """A reply function for a loaded model (base plus adapter). Context per message is the single incoming text."""
     import torch
 
-    def reply(chat_id: int, text: str) -> str:  # noqa: ARG001 -- one context per message for now
-        messages = [{"role": "user", "content": text}]
+    def reply(chat_id: int, messages: list[dict[str, str]]) -> str:  # noqa: ARG001 -- the context is per chat
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
                                                enable_thinking=False)
         ids = list(tokenizer.encode(prompt, add_special_tokens=False))
@@ -111,19 +152,26 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = 64) -> ReplyFn:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--token-file", required=True, type=Path)
+    p.add_argument("--token-file", type=Path, help="file holding the bot token (default: FT_HOME/bot-token)")
     p.add_argument("--owner-id", required=True, type=int)
     p.add_argument("--base", required=True, type=Path, help="directory with the base model and tokenizer")
     p.add_argument("--adapter", required=True, type=Path, help="adapter directory from a training run")
+    p.add_argument("--context-messages", type=int, default=DEFAULT_CONTEXT_MESSAGES)
     a = p.parse_args(argv)
-    token = a.token_file.read_text(encoding="utf-8").strip()
+    token_file = a.token_file or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "bot-token"
+    token = os.environ.get("FT_BOT_TOKEN", "").strip()
+    if not token and token_file.exists():
+        token = token_file.read_text(encoding="utf-8").strip()
+    if not token:
+        p.error(f"no token: set FT_BOT_TOKEN or put it in {token_file.name} under FT_HOME")
     # Heavy imports only on the real path, so the tests and the gate do not need torch.
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     tok = AutoTokenizer.from_pretrained(a.base)
     model = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(a.base), a.adapter)
-    run_polling(TelegramAPI(token), a.owner_id, make_reply(tok, model))
+    run_polling(TelegramAPI(token), a.owner_id, make_reply(tok, model),
+                context=ChatContext(a.context_messages))
     return 0
 
 
