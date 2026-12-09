@@ -28,9 +28,9 @@ this repository is maintained.
 
 ## Try it without any data
 
-`examples/` will hold a synthetic chat in the real export format so the whole path can run without
-anyone's history. It is not there yet and no step runs yet; [docs/recipe.md](docs/recipe.md) has the
-steps as they land, and [docs/acceptance.md](docs/acceptance.md) says what actually works.
+`examples/` holds a synthetic chat in the real export format, so the whole path can run without
+anyone's history. No step runs end to end yet; [docs/recipe.md](docs/recipe.md) has the steps as they
+land, and [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
 ## Licence
 

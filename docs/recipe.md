@@ -1,13 +1,14 @@
 # Recipe: build the clone yourself
 
 The steps a stranger follows, on the synthetic example data, from a clean checkout. **This page does
-not work yet.** No step below is runnable today: the code it calls has not landed. Each step names
-the [acceptance](acceptance.md) row that will make it real; check that table before trusting a step,
+not work end to end yet.** Some steps below are runnable today and say so; the rest name the
+[acceptance](acceptance.md) row that will make them real. Check that table before trusting a step,
 and do not run anything on real data until the rows for reading, preparing and training are `verified`.
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
-(`tools/gate.sh`) and these docs. Of the 26 rows in the acceptance table, one is `landed` (0.1),
-three need the owner (3.6, 4.5, 5.2) and the other 22 are `todo`; nothing is `verified` yet.
+(`tools/gate.sh`), the synthetic example export and its generator, the export reader, and these docs.
+Of the 26 rows in the acceptance table, three are `landed` (0.1, 1.1, 1.2), three need the owner
+(3.6, 4.5, 5.2) and the other 21 are `todo`; nothing is `verified` yet.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -28,9 +29,16 @@ tools/gate.sh
 
 ## 1. The synthetic example
 
-`examples/` will hold a small fake Telegram export (several chats, a group, a forward, a service
-message, media, formatted text, two scripts), generated from a seed, in both the all-chats and the
-simple dialogs formats. It is not there yet (rows 1.1, 1.2a).
+`examples/telegram_desktop/result.json` is a small fake Telegram export: three invented chats (two
+personal, one supergroup), a forward, a service message, a photo, a sticker, formatted text parts,
+Latin and Cyrillic text. `examples/make_example_export.py` writes it from a seed (row 1.1). The same
+example in the simple dialogs format is not there yet (row 1.2a).
+
+It is read by `finest_tunes.reader` (row 1.2):
+
+```sh
+python3 -c "from finest_tunes.reader import read_export_file; print([(c.name, len(c.messages)) for c in read_export_file('examples/telegram_desktop/result.json')])"
+```
 
 Use it exactly as you would use your own export in step 2.
 
