@@ -69,19 +69,33 @@ def target_text(example: Example) -> str:
     return "\n".join(example.target)
 
 
+def _prompt(context: list[dict[str, str]], full: str, target: str, tokenizer: ChatTokenizer, chat_id: int) -> str:
+    """The text the model sees before the owner's reply.
+
+    Normally the template rendered with the context and a generation prompt. An empty context is rendered the same
+    way (the template's own system turn, if any, plus the generation prompt), so the owner's reply is never searched
+    for in the full rendering, where its words may also occur in template text. Only a template that refuses an
+    empty conversation falls back to a search, and that search must find the reply exactly once.
+    """
+    try:
+        return tokenizer.apply_chat_template(context, tokenize=False, add_generation_prompt=True)
+    except Exception as exc:
+        if context:
+            raise
+        at = full.find(target)
+        if at < 0 or full.count(target) != 1:
+            raise PrepareError(
+                f"chat template: an empty conversation has no prompt and the reply is not unique in the rendering "
+                f"(chat {chat_id}, {type(exc).__name__})"
+            ) from exc
+        return full[:at]
+
+
 def render_row(example: Example, tokenizer: ChatTokenizer) -> Row:
     context = messages_for(example)
     target = target_text(example)
     full = tokenizer.apply_chat_template(context + [{"role": OWNER_ROLE, "content": target}], tokenize=False)
-    if context:
-        prompt = tokenizer.apply_chat_template(context, tokenize=False, add_generation_prompt=True)
-    else:
-        # an empty conversation has no template of its own to render a prompt from: the prompt is what the
-        # template writes before the owner's reply, read off the full rendering
-        at = full.find(target)
-        if at < 0:
-            raise PrepareError(f"chat template: the reply is not in the rendered conversation (chat {example.chat_id})")
-        prompt = full[:at]
+    prompt = _prompt(context, full, target, tokenizer, example.chat_id)
     prompt_ids = tokenizer.encode(prompt, add_special_tokens=False)
     full_ids = tokenizer.encode(full, add_special_tokens=False)
     if full_ids[: len(prompt_ids)] != prompt_ids:

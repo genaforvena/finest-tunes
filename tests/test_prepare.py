@@ -106,3 +106,45 @@ def test_run_output_is_private_and_holds_no_message_text(tmp_path):
     for e in examples[:20]:
         for t in e.target:
             assert t not in manifest_text
+
+
+class SystemTurnTokenizer(ChatMLStandIn):
+    """A template that writes a default system turn even with no messages; the reply shares a word with it."""
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
+        return "<|system|>\nYou are a helpful assistant.<|end|>\n" + super().apply_chat_template(
+            messages, tokenize, add_generation_prompt
+        )
+
+
+class EmptyRefusingTokenizer(ChatMLStandIn):
+    """A template that cannot render an empty conversation at all."""
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False):
+        if not messages:
+            raise ValueError("conversation must start with a user turn")
+        return super().apply_chat_template(messages, tokenize, add_generation_prompt)
+
+
+def _empty_context_example(target):
+    from datetime import datetime
+
+    stamp = datetime(2026, 1, 1)
+    return builder.Example(chat_id=1, context=(), target=(target,), first=stamp, last=stamp)
+
+
+def test_empty_context_mask_covers_only_the_reply_even_when_template_text_shares_its_words():
+    tok = SystemTurnTokenizer()
+    row = prepare.render_row(_empty_context_example("helpful"), tok)
+    masked = tok.decode([i for i, m in zip(row.input_ids, row.loss_mask, strict=True) if m])
+    assert masked == "helpful<|end|>\n"
+    prompt = tok.decode([i for i, m in zip(row.input_ids, row.loss_mask, strict=True) if not m])
+    assert prompt == "<|system|>\nYou are a helpful assistant.<|end|>\n<|assistant|>\n"
+
+
+def test_empty_context_falls_back_to_a_unique_match_when_the_template_refuses_empty_conversations():
+    tok = EmptyRefusingTokenizer()
+    row = prepare.render_row(_empty_context_example("reply text"), tok)
+    assert tok.decode([i for i, m in zip(row.input_ids, row.loss_mask, strict=True) if m]) == "reply text<|end|>\n"
+    with pytest.raises(prepare.PrepareError, match="not unique"):
+        prepare.render_row(_empty_context_example("end"), tok)
