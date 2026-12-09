@@ -33,13 +33,14 @@ tools/gate.sh
 
 `examples/telegram_desktop/result.json` is a small fake Telegram export: three invented chats (two
 personal, one supergroup), a forward, a service message, a photo, a sticker, formatted text parts,
-Latin and Cyrillic text. `examples/make_example_export.py` writes it from a seed (row 1.1). The same
-example in the simple dialogs format is not there yet (row 1.2a).
+Latin and Cyrillic text. `examples/make_example_export.py` writes it from a seed (row 1.1).
+`examples/simple_dialogs/export.json` is the same synthetic chat in the simple dialogs format
+(`owner_id`, chats with `peer`/`peer_id`, messages with `id`, `from`, `out`, `text`, `ts`; row 1.2a).
 
-It is read by `finest_tunes.reader` (row 1.2):
+Both are read by `finest_tunes.reader` (rows 1.2, 1.2a) and give the same message streams:
 
 ```sh
-python3 -c "from finest_tunes.reader import read_export_file; print([(c.name, len(c.messages)) for c in read_export_file('examples/telegram_desktop/result.json')])"
+python3 -c "from finest_tunes.reader import read_export_file; print([(c.name, len(c.messages)) for c in read_export_file('examples/simple_dialogs/export.json')])"
 ```
 
 The builder and scrubber (rows 1.3, 1.4) are library code with tests, not wired into a command yet:

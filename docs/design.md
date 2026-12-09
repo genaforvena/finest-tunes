@@ -16,7 +16,9 @@ repeat it for themselves without reading anything but these pages.
   An earlier version of this idea used GPT-2; the evaluation compares against the untuned base so the gain is
   measured, not assumed.
 - **Method**: (Q)LoRA, rank 16, all linear layers. Adapters are small, so trying again is cheap.
-- **Input**: the JSON export of Telegram Desktop, one `result.json` for all chats or one per chat.
+- **Input**: the JSON export of Telegram Desktop, one `result.json` for all chats or one per chat, or
+  the simple dialogs format (`owner_id`, chats with `peer`/`peer_id`, messages with `id`, `from`, `out`,
+  `text`, `ts`).
 - **Example**: the last K turns of a chat as context, then a run of consecutive messages from you as the
   target. Context is rendered with the model's chat template; you are `me`, every other person in a chat
   is `P1`, `P2`, ... for that chat, so the model never needs a real name.
