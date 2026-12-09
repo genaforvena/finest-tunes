@@ -138,24 +138,33 @@ python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model dire
     --adapter <adapter directory> [--context-messages 16]
 ```
 
-Your text messages get a reply; anything else (other senders, non-text) gets nothing. It keeps the
-last `--context-messages` messages per chat in memory, `/reset` clears one chat and answers
-`context cleared`, and a failed generation sends nothing and logs only the exception's type. It
-needs `torch`, `transformers` and `peft`. Row 4.1 is back to `todo` in the acceptance table: a
-message from a group chat raises `KeyError` instead of being ignored, so do not run it on real
-accounts yet. The systemd unit and sandbox example are not there yet (row 4.3), and running the
-real clone next to the older bots is row 4.4.
+Your text messages in a private chat get a reply; anything else (other senders, messages from a
+group or channel, non-text) gets nothing. It keeps the last `--context-messages` messages per chat
+in memory, `/reset` clears one chat and answers `context cleared`, and a failed generation sends
+nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft`. The
+acceptance row 4.1 is `landed`: the fake-server tests pass, but `evaluator` has not verified it yet,
+so treat it as untested against real Telegram. `recipes/` holds placeholder systemd user units for
+the bot and for a llama.cpp server with an omp model entry (row 4.3); running the real clone next
+to the older bots is row 4.4, still `todo`.
 
 ## 7. Share (optional)
 
 The publish step refuses unless the memorisation probe passed for this adapter and you confirmed it
-yourself (rows 5.1, 5.2).
+yourself (row 5.1; sharing itself is the owner's decision, row 5.2). It recounts the report from the
+replies and corpus, so give the exact files the probe was made from, and declare the canary
+explicitly: `--canary TEXT` (the string planted in the run's corpus) or `--no-canary`. Exactly one
+of the two, and it must agree with the probe run: a report made with a canary cannot be published
+with `--no-canary`, and the reverse is refused too.
 
 ```sh
-python3 -m finest_tunes publish ...
+python3 -m finest_tunes.publish --adapter <adapter directory> --run-json <run.json> \
+    --report <memorisation report> --replies <replies.json> --corpus <corpus.json> \
+    --confirm <confirmation file> --out <a directory under $FT_HOME> (--canary <text> | --no-canary)
 ```
 
-Not available yet.
+The confirmation file is yours and must name the adapter's sha256. When the gate passes it writes
+`model-card.md` with identities, thresholds and counts, never text, and uploads nothing. Publishing
+an adapter is row 5.2, the owner's decision, and is not available yet.
 
 ## What to do meanwhile
 
