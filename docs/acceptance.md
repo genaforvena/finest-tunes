@@ -31,7 +31,7 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 3.6 | The owner takes the blind test on the real adapter | owner |
 | 4.1 | `finest_tunes.bot` answers a message through base plus adapter; by default only the owner's account in a private chat, others and groups get nothing; tested with a fake Telegram API server and a stand-in model | verified |
 | 4.2 | The bot reads its token from a file under `$FT_HOME` or the environment, never logs message text, keeps a bounded context per chat, resets it on `/reset` and survives a failed generation | verified |
-| 4.3 | `recipes/` holds a systemd user unit template and an optional sandbox example for the bot, and a llama.cpp server unit with a coding-agent (omp) model entry to serve the merged model with a long context, all without real paths or names | landed |
+| 4.3 | `recipes/` holds a systemd user unit template and an optional sandbox example for the bot, and a llama.cpp server unit with a coding-agent (omp) model entry to serve the merged model with a long context, all without real paths or names | verified |
 | 4.4 | The real clone runs as a bot, for the owner only, next to the older bots | todo |
 | 4.5 | The owner switches to the new clone and judges how it talks | owner |
 | 5.1 | `publish` refuses unless a memorisation report from the same adapter passed its thresholds and an owner confirmation file exists; it writes a model card with numbers and no text | verified |
