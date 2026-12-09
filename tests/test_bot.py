@@ -420,3 +420,29 @@ def test_the_reply_uses_the_chosen_sampling_and_a_high_cap_and_says_how_it_ended
     assert model.seen["repetition_penalty"] == 1.1 and model.seen["no_repeat_ngram_size"] == 3
     assert model.seen["max_new_tokens"] == bot.MAX_NEW_TOKENS == 512
     assert "ended by stop" in capsys.readouterr().err
+
+
+def test_clean_reply_drops_speaker_labels_and_a_leading_echo_of_the_incoming_text():
+    # operator #126: the model repeated the incoming text, sometimes with a "P1:" label in front of it
+    assert bot.clean_reply("lol! how are you?", "lol! how are you?") == ""
+    assert bot.clean_reply("P1: lol! how are you?", "lol! how are you?") == ""
+    assert bot.clean_reply("lol! how are you? Fine, and you", "lol! how are you?") == "Fine, and you"
+    assert bot.clean_reply("LOL! HOW ARE YOU?\nFine", "lol! how are you?") == "Fine"
+    assert bot.clean_reply("P1: P2: sure", "anything else") == "sure"
+    assert bot.clean_reply("I am not repeating you", "lol! how are you?") == "I am not repeating you"
+
+
+def test_an_echo_only_reply_sends_nothing_and_a_clean_one_is_sent_once(monkeypatch):
+    replies = iter(["lol! how are you?", "Fine, and you?"])
+    with FakeTelegram([update(1, OWNER, "lol! how are you?"), update(2, OWNER, "how are you?")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        sent = bot.run_polling(api, OWNER, lambda c, m: next(replies), max_rounds=2)
+    assert sent == 1
+    assert fake.sent == [(OWNER, "Fine, and you?")]  # exactly one message for one incoming message
+
+
+def test_reset_sends_one_confirmation_line_only():
+    with FakeTelegram([update(1, OWNER, "/reset")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, stand_in, max_rounds=2)
+    assert fake.sent == [(OWNER, "context cleared")]

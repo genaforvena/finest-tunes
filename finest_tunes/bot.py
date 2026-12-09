@@ -132,7 +132,8 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
     except Exception as exc:  # the bot keeps running; the failure is reported by type only
         print(f"bot: generation failed ({type(exc).__name__})", file=sys.stderr)
         return False
-    if not answer.strip():
+    answer = clean_reply(answer, text)
+    if not answer:
         return False
     context.add(chat_id, "user", incoming)
     context.add(chat_id, "assistant", answer)
@@ -184,6 +185,22 @@ MAX_POSITIONS = 8192
 CHAT_END = "<|im_end|>"  # the token that ends an assistant turn in this base's chat template
 READY_TEXT = "clone ready: 4-bit Nanbeige + adapter, say something"  # fixed text: no corpus text, no token
 _LEADING_EMPTY_THINK = re.compile(r"^\s*<think>\s*</think>\s*")
+_LEADING_LABELS = re.compile(r"^\s*(?:P\d+\s*:\s*)+")  # "P1: " speaker labels the model sometimes copies into a reply
+
+
+def clean_reply(answer: str, incoming: str) -> str:
+    """Drop speaker labels and an echo of the incoming text from the front of a reply.
+
+    The model sometimes opens its reply by repeating the label and the text it was given (operator #126). Only the
+    leading copy is removed; the rest of the reply is kept. A reply that is nothing but the echo becomes empty, and
+    an empty reply is not sent.
+    """
+    text = _LEADING_LABELS.sub("", answer, count=1)
+    words = incoming.split()
+    if words:
+        echo = r"^\s*" + r"\s+".join(re.escape(w) for w in words) + r"(?:[\s.!?,;:\-]+|$)"
+        text = re.sub(echo, "", text, count=1, flags=re.IGNORECASE)
+    return text.strip()
 
 
 def load_model(base: Path, adapter: Path) -> tuple[Any, Any]:
