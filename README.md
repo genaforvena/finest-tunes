@@ -13,16 +13,17 @@ still to do; this page only claims what is `verified` there.
 
 ## The path
 
-1. **Export** your chats with Telegram Desktop (Settings, Advanced, Export Telegram data, JSON).
+1. **Export** your chats with Telegram Desktop (Settings, Advanced, Export Telegram data, JSON), or
+   fetch them directly with Telethon.
 2. **Prepare**: turn the export into training examples (the last few turns as context, one of your
    replies as the target; loss is counted on your replies only).
 3. **Train** a (Q)LoRA on [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) on one 12 GB GPU.
    The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
    test for you to take, and a memorisation probe.
-5. **Serve** your clone as a Telegram bot that, by default, answers only you.
-6. **Share** (optional): the publish step refuses unless the memorisation probe passed and you
-   confirmed it yourself.
+5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat.
+6. **Share** (optional): the publish step refuses unless the memorisation probe passed for this
+   adapter and you confirmed it yourself.
 
 [docs/design.md](docs/design.md) explains the choices; [docs/operations.md](docs/operations.md) says how
 this repository is maintained.

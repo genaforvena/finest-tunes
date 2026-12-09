@@ -33,8 +33,8 @@ repeat it for themselves without reading anything but these pages.
   it answers only the owner's account; every other sender gets nothing. It keeps a bounded context per
   chat in memory (the last 16 messages by default), clears one chat on `/reset`, sends nothing when
   generation fails, logs only counts and exception types and never message text, and its token is read
-  from `FT_BOT_TOKEN` or a file under `$FT_HOME`. A systemd user unit template and a sandbox example will
-  be in `recipes/` (row 4.3).
+  from `FT_BOT_TOKEN` or a file under `$FT_HOME`. `recipes/` holds a systemd user unit template and
+  an optional sandbox example for the bot, plus a llama.cpp server unit (row 4.3).
 
 ## Evaluation
 
