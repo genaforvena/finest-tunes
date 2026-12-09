@@ -87,3 +87,32 @@ def test_a_row_with_no_loss_tokens_is_refused(tmp_path):
     (data / "train.jsonl").write_text('{"input_ids": [1, 2], "loss_mask": [0, 0]}\n', encoding="utf-8")
     with pytest.raises(train.TrainError, match="no loss tokens"):
         train.train(data, tmp_path / "run", steps=1)
+
+
+def test_gpu_run_refuses_to_start_when_free_memory_is_short_and_creates_nothing(prepared, tmp_path):
+    out = tmp_path / "gpu-run"
+    with pytest.raises(train.GpuMemoryError, match="not started"):
+        train.train(prepared, out, steps=1, device="cuda", min_free_mib=11264, gpu_probe=lambda: "2000\n")
+    assert not out.exists()
+
+
+def test_gpu_run_refuses_when_free_memory_cannot_be_read(prepared, tmp_path):
+    def unreadable():
+        raise OSError("no nvidia-smi")
+
+    with pytest.raises(train.GpuMemoryError, match="cannot read"):
+        train.train(prepared, tmp_path / "gpu-run", steps=1, device="cuda", gpu_probe=unreadable)
+    with pytest.raises(train.GpuMemoryError, match="no number"):
+        train.gpu_free_mib(lambda: "N/A\n")
+
+
+def test_check_passes_with_enough_free_memory_and_reports_it():
+    assert train.check_gpu(11264, probe=lambda: "11600\n") == 11600
+    with pytest.raises(train.GpuMemoryError):
+        train.check_gpu(11264, probe=lambda: "11263\n")
+
+
+def test_the_trainer_never_signals_or_stops_a_process():
+    source = Path(train.__file__).read_text(encoding="utf-8")
+    for word in ("os.kill", "signal.", "killpg", "pkill", "SIGKILL", "SIGTERM", "terminate(", "kill("):
+        assert word not in source, word

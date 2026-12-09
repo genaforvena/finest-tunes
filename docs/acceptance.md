@@ -20,7 +20,7 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 1.7 | `finest_tunes.export` fetches your own chats with Telethon (API id and hash from `$FT_HOME/telegram.env`, never the repository) and writes the simple dialogs format; tested with a fake client | verified |
 | 2.0 | Feasibility spike: three optimiser steps of QLoRA on Nanbeige4.3-3B (4-bit base, gradient checkpointing, sequence length 2048, batch 1) fit under 11 GB on the 12 GB GPU and the loss is finite; peak memory, step time and the package versions are recorded in a run record; if it does not fit, the row states what was tried and the smallest change that would (shorter sequence, fewer loops) | todo |
 | 2.1 | `train` runs a smoke run of a few steps on the synthetic data on CPU with a tiny stand-in model, writes an adapter and a run record (config, seed, versions, data manifest hash) | landed |
-| 2.2 | `train` refuses to start on the GPU unless the free memory is enough, and never kills or signals another process | todo |
+| 2.2 | `train` refuses to start on the GPU unless the free memory is enough, and never kills or signals another process | landed |
 | 2.3 | A real LoRA run on Nanbeige4.3-3B and the owner's export completes under 12 GB and writes an adapter | todo |
 | 2.4 | Prepared examples are rendered with the model's chat template in non-thinking mode, so every target starts with the empty think block and the loss mask covers only the owner's reply after it; the bot and the evaluation render prompts the same way | todo |
 | 3.1 | `eval likelihood` reports held-out loss of base and tuned on the same examples | todo |

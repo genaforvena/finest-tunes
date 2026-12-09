@@ -20,6 +20,7 @@ import math
 import os
 import platform
 import random
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -30,10 +31,51 @@ import transformers
 from transformers import LlamaConfig, LlamaForCausalLM
 
 LORA_TARGETS = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
+# QLoRA on the 4-bit base fits in 11 GB (row 2.0); a GPU run refuses to start with less free than this.
+GPU_MIN_FREE_MIB = 11 * 1024
 
 
 class TrainError(ValueError):
     """The data cannot be trained on as given."""
+
+
+class GpuMemoryError(TrainError):
+    """The GPU does not have the free memory this run needs, or its free memory cannot be read."""
+
+
+def gpu_free_mib(probe: Any = None) -> int:
+    """Free memory on GPU 0 in MiB, from nvidia-smi. `probe` replaces the command in tests.
+
+    Never signals or stops another process: it only reads the memory counter.
+    """
+    try:
+        if probe is not None:
+            text = probe()
+        else:
+            done = subprocess.run(
+                ["nvidia-smi", "--query-gpu=memory.free", "--format=csv,noheader,nounits"],
+                capture_output=True, text=True, timeout=20, check=False,
+            )
+            if done.returncode != 0:
+                raise GpuMemoryError(f"cannot read GPU memory: nvidia-smi exit {done.returncode}")
+            text = done.stdout
+    except GpuMemoryError:
+        raise
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise GpuMemoryError(f"cannot read GPU memory: {type(exc).__name__}") from exc
+    first = text.strip().splitlines()[:1]
+    try:
+        return int(first[0].strip())
+    except (IndexError, ValueError) as exc:
+        raise GpuMemoryError("cannot read GPU memory: no number in the reply") from exc
+
+
+def check_gpu(min_free_mib: int = GPU_MIN_FREE_MIB, probe: Any = None) -> int:
+    """Return the free MiB when at least `min_free_mib` is free, else raise GpuMemoryError before any allocation."""
+    free = gpu_free_mib(probe)
+    if free < min_free_mib:
+        raise GpuMemoryError(f"GPU has {free} MiB free, the run needs {min_free_mib} MiB; not started")
+    return free
 
 
 def read_rows(data_dir: Path) -> list[tuple[list[int], list[int]]]:
@@ -73,13 +115,18 @@ def _private_write(path: Path, text: str) -> None:
 
 
 def train(data_dir: str | Path, out_dir: str | Path, *, steps: int = 3, seed: int = 1, rank: int = 4,
-          lr: float = 1e-3) -> dict[str, Any]:
+          lr: float = 1e-3, device: str = "cpu", min_free_mib: int = GPU_MIN_FREE_MIB,
+          gpu_probe: Any = None) -> dict[str, Any]:
     data_dir, out = Path(data_dir), Path(out_dir)
+    if device not in ("cpu", "cuda"):
+        raise TrainError(f"unknown device {device!r}")
+    if device == "cuda":
+        check_gpu(min_free_mib, gpu_probe)  # refuses before any file or tensor is created
     rows = read_rows(data_dir)
     manifest_bytes = (data_dir / "manifest.json").read_bytes()
     vocab = max(max(ids) for ids, _ in rows) + 1
 
-    model = tiny_model(vocab, seed)
+    model = tiny_model(vocab, seed).to(device)
     model = peft.get_peft_model(
         model,
         peft.LoraConfig(r=rank, lora_alpha=2 * rank, lora_dropout=0.0, target_modules=LORA_TARGETS,
@@ -91,8 +138,9 @@ def train(data_dir: str | Path, out_dir: str | Path, *, steps: int = 3, seed: in
     losses: list[float] = []
     for _ in range(steps):
         ids, mask = rng.choice(rows)
-        x = torch.tensor([ids], dtype=torch.long)
-        labels = torch.tensor([[t if m else -100 for t, m in zip(ids, mask, strict=True)]], dtype=torch.long)
+        x = torch.tensor([ids], dtype=torch.long, device=device)
+        labels = torch.tensor([[t if m else -100 for t, m in zip(ids, mask, strict=True)]], dtype=torch.long,
+                              device=device)
         loss = model(input_ids=x, labels=labels).loss
         if not torch.isfinite(loss):
             raise TrainError("loss is not finite")
@@ -108,7 +156,7 @@ def train(data_dir: str | Path, out_dir: str | Path, *, steps: int = 3, seed: in
         os.chmod(p, 0o600)
     record = {
         "config": {"rank": rank, "lr": lr, "steps": steps, "lora_targets": LORA_TARGETS, "vocab": vocab,
-                   "model": "tiny-llama-stand-in", "device": "cpu"},
+                   "model": "tiny-llama-stand-in", "device": device, "min_free_mib": min_free_mib},
         "seed": seed,
         "versions": {"python": platform.python_version(), "torch": torch.__version__,
                      "transformers": transformers.__version__, "peft": peft.__version__},
@@ -128,8 +176,16 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--rank", type=int, default=4)
     p.add_argument("--lr", type=float, default=1e-3)
+    p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
+    p.add_argument("--min-free-mib", type=int, default=GPU_MIN_FREE_MIB,
+                   help="a cuda run refuses to start with less free GPU memory than this")
     a = p.parse_args(argv)
-    rec = train(a.data, a.out, steps=a.steps, seed=a.seed, rank=a.rank, lr=a.lr)
+    try:
+        rec = train(a.data, a.out, steps=a.steps, seed=a.seed, rank=a.rank, lr=a.lr, device=a.device,
+                    min_free_mib=a.min_free_mib)
+    except GpuMemoryError as exc:
+        print(f"train: {exc}", file=sys.stderr)
+        return 2
     print(json.dumps({"steps": len(rec["losses"]), "train_rows": rec["data"]["train_rows"],
                       "finite": all(math.isfinite(x) for x in rec["losses"])}, sort_keys=True))
     return 0
