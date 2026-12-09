@@ -316,6 +316,59 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
     return reply
 
 
+def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_NEW_TOKENS) -> ReplyFn:
+    """A reply function that asks a llama.cpp server (base plus LoRA, row 4.3 serving) for the reply.
+
+    The prompt is the same token ids make_reply feeds the model, so both paths see identical input. The server
+    streams tokens; the reply ends at the chat end, at the server's cap, or at REPLY_WALL_SECONDS. Closing the
+    connection stops the server's generation. Only the reply's length and timing are logged, never its text.
+    Differences from make_reply: llama.cpp's repeat penalty looks at a window of recent tokens, and it has no
+    no-repeat-ngram rule, so replies are not bit-identical to the transformers path.
+    """
+    url = server_url.rstrip("/") + "/completion"
+
+    def reply(chat_id: int, messages: list[dict[str, str]]) -> str:  # noqa: ARG001 -- the context is per chat
+        deadline = time.monotonic() + REPLY_WALL_SECONDS
+        prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
+                                               enable_thinking=False)
+        ids = list(tokenizer.encode(prompt, add_special_tokens=False))
+        ids = ids[-(MAX_POSITIONS - max_new_tokens):]  # the same bound as make_reply
+        body = {"prompt": ids, "stream": True, "n_predict": max_new_tokens, "cache_prompt": True,
+                "temperature": SAMPLE_TEMPERATURE, "top_p": SAMPLE_TOP_P, "top_k": SAMPLE_TOP_K,
+                "repeat_penalty": SAMPLE_REPETITION_PENALTY, "stop": [CHAT_END]}
+        req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),  # noqa: S310 -- the server URL is the operator's own, given on the command line
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        pieces: list[str] = []
+        ended, predicted = "cap", None
+        started = time.monotonic()
+        # The socket timeout is the reply's remaining wall clock (at least a second), so a stalled server ends the reply too.
+        with urllib.request.urlopen(req, timeout=max(1.0, deadline - time.monotonic())) as resp:  # noqa: S310
+            for raw in resp:
+                line = raw.decode("utf-8", "replace").strip()
+                if not line.startswith("data:"):
+                    continue
+                event = json.loads(line[len("data:"):])
+                pieces.append(str(event.get("content", "")))
+                if event.get("stop"):
+                    predicted = event.get("tokens_predicted")
+                    ended = "stop" if (event.get("stopped_eos") or event.get("stopped_word")) else "cap"
+                    break
+                if time.monotonic() > deadline:
+                    ended = "time"
+                    break
+        text = "".join(pieces)
+        if CHAT_END in text:  # a server that returns the stop text itself
+            text = text.split(CHAT_END, 1)[0]
+            ended = "stop"
+        text = _LEADING_EMPTY_THINK.sub("", text).strip()
+        took = time.monotonic() - started
+        n = predicted if isinstance(predicted, int) else len(pieces)
+        print(f"bot: reply of {n} tokens, ended by {ended}, in {took:.2f} s (llama server)", file=sys.stderr)
+        return text
+
+    return reply
+
+
 def announce_ready(api: TelegramAPI, owner_id: int) -> bool:
     """Tell the owner the clone is loaded and about to poll. Fixed text; a failure logs its HTTP status or type only."""
     try:
@@ -334,7 +387,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--token-file", type=Path, help="file holding the bot token (default: FT_HOME/bot/token)")
     p.add_argument("--owner-id", required=True, type=int)
     p.add_argument("--base", required=True, type=Path, help="directory with the base model and tokenizer")
-    p.add_argument("--adapter", required=True, type=Path, help="adapter directory from a training run")
+    p.add_argument("--adapter", type=Path, help="adapter directory from a training run (transformers path)")
+    p.add_argument("--llama-url", help="URL of a llama.cpp server with the adapter loaded; replies come from it")
     p.add_argument("--context-messages", type=int, default=DEFAULT_CONTEXT_MESSAGES)
     p.add_argument("--no-ready-message", action="store_true", help="do not tell the owner the clone is ready")
     p.add_argument("--api-root", default=API_ROOT, help="Telegram API root (a fake server in the smoke run)")
@@ -345,17 +399,28 @@ def main(argv: list[str] | None = None) -> int:
         token = token_file.read_text(encoding="utf-8").strip()
     if not token:
         p.error(f"no token: set FT_BOT_TOKEN or put it in {token_file} (mode 600)")
-    import torch
+    if not a.llama_url and a.adapter is None:
+        p.error("--adapter is required unless --llama-url is given")
+    if a.llama_url:
+        # The llama.cpp path: the tokenizer comes from the base directory, the weights live in the server.
+        from transformers import AutoTokenizer
 
-    tok, model = load_model(a.base, a.adapter)
-    reply = make_reply(tok, model)
+        tok = AutoTokenizer.from_pretrained(a.base, trust_remote_code=True, use_fast=False)
+        reply = make_llama_reply(tok, a.llama_url)
+    else:
+        import torch
+
+        tok, model = load_model(a.base, a.adapter)
+        reply = make_reply(tok, model)
     # One warm-up generation on a fixed prompt, before the owner is told the clone is ready. A failure here stops
     # the bot before it polls, so a broken model never answers anyone.
     reply(0, [{"role": "user", "content": "hi"}])
-    mib = 1024 * 1024
-    alloc, reserved = torch.cuda.max_memory_allocated() // mib, torch.cuda.max_memory_reserved() // mib
-    stats = f"bot: warm-up done, peak GPU MiB allocated {alloc}, reserved {reserved}"
-    print(stats, file=sys.stderr)
+    if not a.llama_url:
+        mib = 1024 * 1024
+        alloc, reserved = torch.cuda.max_memory_allocated() // mib, torch.cuda.max_memory_reserved() // mib
+        print(f"bot: warm-up done, peak GPU MiB allocated {alloc}, reserved {reserved}", file=sys.stderr)
+    else:
+        print("bot: warm-up done, replies come from the llama server", file=sys.stderr)
     api = TelegramAPI(token, api_root=a.api_root)
     if not a.no_ready_message:
         announce_ready(api, a.owner_id)

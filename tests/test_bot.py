@@ -486,3 +486,73 @@ def test_a_failed_typing_action_does_not_stop_the_reply(monkeypatch):
     api = Api()
     assert bot.handle_update(update(1, OWNER, "hi"), OWNER, api, stand_in)
     assert api.sent == [(OWNER, "answer to 6 characters")]  # "P1: hi"
+
+
+class _FakeLlama:
+    """A stand-in llama.cpp /completion server that streams the given pieces as SSE, then a final stop event."""
+
+    def __init__(self, pieces, *, final=None):
+        self.pieces = pieces
+        self.final = final or {"stop": True, "stopped_eos": True, "tokens_predicted": len(pieces)}
+        self.bodies = []
+        outer = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):  # noqa: N802
+                outer.bodies.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                for piece in outer.pieces:
+                    self.wfile.write(b"data: " + json.dumps({"content": piece, "stop": False}).encode() + b"\n\n")
+                self.wfile.write(b"data: " + json.dumps({"content": "", **outer.final}).encode() + b"\n\n")
+
+            def log_message(self, *args):  # noqa: ARG002
+                pass
+
+        self.server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def test_the_llama_path_sends_the_same_ids_as_the_transformers_path_and_returns_the_reply(capsys):
+    with _FakeLlama(["<think>", "</think>", " hi", " there"]) as fake:
+        reply = bot.make_llama_reply(_Tok(), fake.url)
+        assert reply(OWNER, [{"role": "user", "content": "x"}]) == "hi there"
+    body = fake.bodies[0]
+    assert body["prompt"] == [3, 4]  # the ids make_reply would feed the model
+    assert body["stop"] == [bot.CHAT_END] and body["stream"] is True and body["cache_prompt"] is True
+    assert body["top_k"] == bot.SAMPLE_TOP_K and body["top_p"] == bot.SAMPLE_TOP_P
+    assert body["n_predict"] == bot.MAX_NEW_TOKENS
+    err = capsys.readouterr().err
+    assert "ended by stop" in err and " hi" not in err  # the log has the length and the end reason, never the text
+
+
+def test_the_llama_reply_cuts_at_the_chat_end_text_if_the_server_returns_it():
+    with _FakeLlama(["answer", bot.CHAT_END, " after"]) as fake:
+        reply = bot.make_llama_reply(_Tok(), fake.url)
+        assert reply(OWNER, [{"role": "user", "content": "x"}]) == "answer"
+
+
+def test_the_llama_reply_stops_at_the_wall_clock_and_says_so(monkeypatch, capsys):
+    monkeypatch.setattr(bot, "REPLY_WALL_SECONDS", 0)
+    final = {"stop": False}  # the server would go on; the bot must stop first
+    with _FakeLlama(["one", " two", " three"], final=final) as fake:
+        reply = bot.make_llama_reply(_Tok(), fake.url)
+        assert reply(OWNER, [{"role": "user", "content": "x"}]) == "one"
+    assert "ended by time" in capsys.readouterr().err
+
+
+def test_the_llama_url_flag_is_optional_and_the_adapter_is_required_without_it(monkeypatch, capsys):
+    monkeypatch.setenv("FT_BOT_TOKEN", TOKEN)
+    with pytest.raises(SystemExit):
+        bot.main(["--owner-id", "1", "--base", "/nonexistent"])
+    assert "--adapter is required" in capsys.readouterr().err
