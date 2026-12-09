@@ -23,13 +23,13 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 2.2 | `train` refuses to start on the GPU unless the free memory is enough, and never kills or signals another process | verified |
 | 2.3 | A real LoRA run on Nanbeige4.3-3B and the owner's export completes under 12 GB and writes an adapter | todo |
 | 2.4 | Prepared examples are rendered with the model's chat template in non-thinking mode, so every target starts with the empty think block and the loss mask covers only the owner's reply after it; the bot and the evaluation render prompts the same way | todo |
-| 3.1 | `eval likelihood` reports held-out loss of base and tuned on the same examples | landed |
-| 3.2 | `eval style` reports length distribution, emoji and punctuation rate and language mix for real versus generated replies, and flags empty or context-repeating replies | landed |
+| 3.1 | `eval likelihood` reports held-out loss of base and tuned on the same examples | verified |
+| 3.2 | `eval style` reports length distribution, emoji and punctuation rate and language mix for real versus generated replies, and flags empty or context-repeating replies | verified |
 | 3.3 | `eval blind` writes randomised real-versus-model pairs and a separate key, and scores guesses against the key | landed |
 | 3.4 | `eval memorise` samples replies from training contexts and reports verbatim n-gram overlap with other people's messages and with rare tokens; a planted canary in the synthetic data is found | landed |
 | 3.5 | The real adapter is evaluated with 3.1, 3.2 and 3.4 and the numbers (no text) are in docs | todo |
 | 3.6 | The owner takes the blind test on the real adapter | owner |
-| 4.1 | `finest_tunes.bot` answers a message through base plus adapter; by default only the owner's account, others get nothing; tested with a fake Telegram API server and a stand-in model | landed |
+| 4.1 | `finest_tunes.bot` answers a message through base plus adapter; by default only the owner's account, others get nothing; tested with a fake Telegram API server and a stand-in model | todo |
 | 4.2 | The bot reads its token from a file under `$FT_HOME` or the environment, never logs message text, keeps a bounded context per chat, resets it on `/reset` and survives a failed generation | landed |
 | 4.3 | `recipes/` holds a systemd user unit template and an optional sandbox example for the bot, and a llama.cpp server unit with a coding-agent (omp) model entry to serve the merged model with a long context, all without real paths or names | todo |
 | 4.4 | The real clone runs as a bot, for the owner only, next to the older bots | todo |
