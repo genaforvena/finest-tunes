@@ -13,10 +13,12 @@ The token is read from a file, never from the command line, and message text is 
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -59,6 +61,9 @@ class TelegramAPI:
     def send_message(self, chat_id: int, text: str) -> None:
         for chunk in split_for_telegram(text):
             self._call("sendMessage", {"chat_id": chat_id, "text": chunk})
+
+    def send_chat_action(self, chat_id: int, action: str = "typing") -> None:
+        self._call("sendChatAction", {"chat_id": chat_id, "action": action})
 
 
 TELEGRAM_CHUNK = 4000  # Telegram refuses a message over 4096 characters; the margin covers UTF-16 surrogate pairs
@@ -103,6 +108,29 @@ class ChatContext:
         self._chats.pop(chat_id, None)
 
 
+def _while_typing(api: TelegramAPI, chat_id: int, work: Callable[[], str]) -> str:
+    """Run work() while the chat shows 'typing' every few seconds, so the owner sees the bot is alive.
+
+    A failed typing action is ignored: it only changes what the owner sees, never the reply.
+    """
+    done = threading.Event()
+
+    def ping() -> None:
+        while True:
+            with contextlib.suppress(Exception):  # cosmetic only: nothing to log, nothing to retry
+                api.send_chat_action(chat_id, "typing")
+            if done.wait(TYPING_INTERVAL_SECONDS):
+                return
+
+    thread = threading.Thread(target=ping, daemon=True)
+    thread.start()
+    try:
+        return work()
+    finally:
+        done.set()
+        thread.join(timeout=5)
+
+
 def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply: ReplyFn,
                   context: ChatContext | None = None) -> bool:
     """Answer one update if it is a text message from the owner. Returns True when a reply was sent.
@@ -128,7 +156,7 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
     incoming = speaker_content(PRIVATE_PEER_LABEL, text)  # rendered as training renders the other party's turns
     prompt = context.messages(chat_id) + [{"role": "user", "content": incoming}]
     try:
-        answer = reply(chat_id, prompt)
+        answer = _while_typing(api, chat_id, lambda: reply(chat_id, prompt))
     except Exception as exc:  # the bot keeps running; the failure is reported by type only
         print(f"bot: generation failed ({type(exc).__name__})", file=sys.stderr)
         return False
@@ -178,6 +206,8 @@ SAMPLE_NO_REPEAT_NGRAM = 3
 # A high cap: a reply ends when the model produces the chat-end token, never because of this number. A reply that
 # reaches it is sent cut (the cap is a safety bound for the GPU, not a style setting).
 MAX_NEW_TOKENS = 512
+REPLY_WALL_SECONDS = 150  # a reply stops generating at this wall-clock time and sends what exists (nothing if empty)
+TYPING_INTERVAL_SECONDS = 4
 # The remote RoPE code builds a cos/sin table of config.max_position_embeddings (524288 for this base) in every
 # layer at load time: minutes of CPU stall. Positions below the table size get identical values from a shorter
 # table, so the bot loads with this size and keeps every prompt inside it (the oldest tokens are dropped first).
@@ -246,6 +276,12 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
         pad = stop[0]
 
     def reply(chat_id: int, messages: list[dict[str, str]]) -> str:  # noqa: ARG001 -- the context is per chat
+        deadline = time.monotonic() + REPLY_WALL_SECONDS
+
+        def out_of_time(input_ids: Any, scores: Any, **kwargs: Any) -> Any:  # noqa: ARG001
+            return torch.full((input_ids.shape[0],), time.monotonic() > deadline, dtype=torch.bool,
+                              device=input_ids.device)
+
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
                                                enable_thinking=False)
         ids = list(tokenizer.encode(prompt, add_special_tokens=False))
@@ -261,7 +297,7 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
                                  repetition_penalty=SAMPLE_REPETITION_PENALTY,
                                  no_repeat_ngram_size=SAMPLE_NO_REPEAT_NGRAM,
                                  max_new_tokens=max_new_tokens, eos_token_id=stop, pad_token_id=pad,
-                                 use_cache=False)
+                                 use_cache=False, stopping_criteria=[out_of_time])
         new = [int(t) for t in out[0, x.shape[1]:].tolist()]
         ended = "cap"  # the turn did not end inside the budget unless a stop id is found
         for i, t in enumerate(new):
@@ -269,6 +305,8 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
                 new = new[:i]
                 ended = "stop"
                 break
+        if ended == "cap" and time.monotonic() > deadline and len(new) < max_new_tokens:
+            ended = "time"
         text = tokenizer.decode(new, skip_special_tokens=False)
         text = _LEADING_EMPTY_THINK.sub("", text).strip()
         took = time.monotonic() - started

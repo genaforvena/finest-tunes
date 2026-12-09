@@ -296,7 +296,14 @@ def test_a_malformed_send_reply_does_not_stop_the_owner_reply_loop(monkeypatch):
                                             "text": "hi"}}]
     replies = [json.dumps({"ok": True, "result": updates}).encode("utf-8"), b"<html>oops</html>",
                json.dumps({"ok": True, "result": []}).encode("utf-8")]
-    monkeypatch.setattr(bot.urllib.request, "urlopen", lambda *a, **k: _Body(replies.pop(0)))
+    ok = json.dumps({"ok": True, "result": True}).encode("utf-8")  # the typing action's reply, sent while generating
+
+    def fake_urlopen(url, *a, **k):
+        if url.endswith("/sendChatAction"):
+            return _Body(ok)
+        return _Body(replies.pop(0))
+
+    monkeypatch.setattr(bot.urllib.request, "urlopen", fake_urlopen)
     monkeypatch.setattr(bot.time, "sleep", lambda s: None)
     api = bot.TelegramAPI(TOKEN, api_root="http://127.0.0.1:9")
     assert bot.run_polling(api, OWNER, lambda chat, msgs: "answer", max_rounds=2) == 0
@@ -446,3 +453,36 @@ def test_reset_sends_one_confirmation_line_only():
         api = bot.TelegramAPI(TOKEN, api_root=fake.root)
         bot.run_polling(api, OWNER, stand_in, max_rounds=2)
     assert fake.sent == [(OWNER, "context cleared")]
+
+
+def test_the_chat_shows_typing_while_a_slow_reply_is_generated(monkeypatch):
+    monkeypatch.setattr(bot, "TYPING_INTERVAL_SECONDS", 0.01)
+    with FakeTelegram([update(1, OWNER, "are you coming tonight")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+
+        def slow(chat_id, messages):
+            import time as _time
+            _time.sleep(0.1)
+            return "yes"
+
+        bot.run_polling(api, OWNER, slow, max_rounds=2)
+    assert fake.calls.count("sendChatAction") >= 2
+    assert fake.sent == [(OWNER, "yes")]
+
+
+def test_a_failed_typing_action_does_not_stop_the_reply(monkeypatch):
+    monkeypatch.setattr(bot, "TYPING_INTERVAL_SECONDS", 0.01)
+
+    class Api:
+        def __init__(self):
+            self.sent = []
+
+        def send_chat_action(self, chat_id, action="typing"):
+            raise RuntimeError("telegram sendChatAction failed")
+
+        def send_message(self, chat_id, text):
+            self.sent.append((chat_id, text))
+
+    api = Api()
+    assert bot.handle_update(update(1, OWNER, "hi"), OWNER, api, stand_in)
+    assert api.sent == [(OWNER, "answer to 6 characters")]  # "P1: hi"
