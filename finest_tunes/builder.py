@@ -27,6 +27,8 @@ class Example:
     chat_id: int
     context: tuple[Turn, ...]
     target: tuple[str, ...]
+    first: datetime  # when the context starts (or the target, if there is no context)
+    last: datetime  # when the last target message was sent
 
 
 def _when(message: Message) -> datetime:
@@ -88,6 +90,8 @@ def build_examples(
                         chat_id=chat.id,
                         context=tuple(Turn(_label(m, owner_id, labels), m.text) for m in before),
                         target=tuple(m.text for m in conv[i:j]),
+                        first=_when(before[0] if before else conv[i]),
+                        last=_when(conv[j - 1]),
                     )
                 )
                 i = j
