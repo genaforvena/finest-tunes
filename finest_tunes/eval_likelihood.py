@@ -67,13 +67,21 @@ def evaluate_real(data_dir: str | Path, run_dir: str | Path, base_dir: str | Pat
     base.eval()
 
     def score(m: torch.nn.Module) -> tuple[float, int]:
+        # Same head as train_qlora.run: lm_head only on the loss window, so the full-vocab logits of the
+        # whole 2048-token window are never materialised (that OOMed a 12 GB card on the first attempt).
+        inner = m.base_model.model if isinstance(m, peft.PeftModel) else m
         total, count = 0.0, 0
         with torch.no_grad():
             for wi, labels in scored:
                 x = torch.tensor([wi], dtype=torch.long, device=0)
                 y = torch.tensor([labels], dtype=torch.long, device=0)
-                n = int((y[:, 1:] != -100).sum())
-                loss = float(m(input_ids=x, labels=y).loss)
+                n_tok = len(wi)
+                start = max(1, n_tok - tq.LOSS_WINDOW)
+                n = int((y[:, start:] != -100).sum())
+                h = inner.model(input_ids=x).last_hidden_state
+                logits = inner.lm_head(h[:, start - 1:n_tok - 1, :]).float()
+                loss = float(torch.nn.functional.cross_entropy(
+                    logits.reshape(-1, logits.shape[-1]), y[:, start:].reshape(-1), ignore_index=-100))
                 if not math.isfinite(loss):
                     raise train.TrainError("held-out loss is not finite")
                 total += loss * n
