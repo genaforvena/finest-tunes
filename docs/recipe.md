@@ -144,8 +144,7 @@ Your text messages in a private chat get a reply; anything else (other senders, 
 group or channel, non-text) gets nothing. It keeps the last `--context-messages` messages per chat
 in memory, `/reset` clears one chat and answers `context cleared`, and a failed generation sends
 nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft`. The
-acceptance row 4.1 is `todo`: the fake-server tests pass, but `evaluator` found that a getUpdates reply whose
-`result` is a number or null still stops the poller, so treat it as untested against real Telegram. `recipes/` holds placeholder systemd user units for
+fake-server tests cover malformed, non-list and stranger replies (row 4.1 is `verified`), but they never talk to real Telegram. `recipes/` holds placeholder systemd user units for
 the bot and for a llama.cpp server with an omp model entry (row 4.3); running the real clone next
 to the older bots is row 4.4, still `todo`.
 
