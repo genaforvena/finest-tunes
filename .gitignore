@@ -1,0 +1,37 @@
+# Allow-list: everything is ignored unless named here. This directory also holds
+# private, legacy material (exports, tokens, weights, a venv); none of it may ever be tracked.
+/*
+!/.gitignore
+!/LICENSE
+!/README.md
+!/AGENTS.md
+!/duties.json
+!/pyproject.toml
+!/ruff.toml
+!/docs/
+!/tools/
+!/checks/
+!/tests/
+!/finest_tunes/
+!/recipes/
+!/examples/
+!/.github/
+# even inside the allowed directories:
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.safetensors
+*.gguf
+*.bin
+*.pt
+*.log
+*token*.txt
+token
+*.token
+!tools/leakcheck.py
+!tests/test_leakcheck.py
+result.json
+dialogs*.json
+*.sqlite*
+.env

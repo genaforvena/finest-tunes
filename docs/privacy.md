@@ -1,0 +1,31 @@
+# Privacy
+
+What is where:
+
+| Thing | Where | Public? |
+|---|---|---|
+| Recipes, code, docs, tests | this repository | yes (CC0) |
+| Synthetic example chat | `examples/` | yes |
+| Your Telegram export, prepared examples | `$FT_HOME/data/` | never |
+| Adapters trained on your chats | `$FT_HOME/runs/` | only through the publish step |
+| Bot token, allow-list | `$FT_HOME/bot/` | never |
+| Evaluation numbers | docs and walls | yes (numbers only, no text) |
+
+## Why weights are not harmless
+
+A model trained on your chats can repeat what is in them, including what your correspondents said and
+anything they told you: names, numbers, places. Two defences:
+
+- the loss is counted on your own messages only, and other people are `P1`, `P2`;
+- the memorisation probe (design, check 4) measures how much leaks, and `finest_tunes.publish` refuses
+  when it does not pass.
+
+Neither is a guarantee. Sharing an adapter is a decision about your correspondents too; tell them, or
+share only the recipe.
+
+## Guards in this repository
+
+- `.gitignore` is an allow-list.
+- `tools/leakcheck.py` blocks forbidden file names (exports, weights, tokens), secret patterns, the
+  shape of a Telegram export, files over 1 MiB and any name on a local private-names list.
+- The same check runs in CI and as a detector on the plant that maintains the repository.

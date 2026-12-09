@@ -1,0 +1,227 @@
+{
+ "version": 1,
+ "doc": "Detection duties of the finest-tunes plant (tgft). Exit 0 GREEN, 2 RED, 3 UNKNOWN.",
+ "duties": [
+  {
+   "name": "dispatch",
+   "builtin": true,
+   "every": 60,
+   "timeout": 30,
+   "max_age": 300,
+   "resolver": "trainer",
+   "replaces": [],
+   "covers": "a wake left open longer than 30 minutes"
+  },
+  {
+   "name": "acceptance",
+   "command": [
+    "{python}",
+    "{home}/../checks/acceptance.py",
+    "--table",
+    "{home}/../docs/acceptance.md",
+    "--stall-minutes",
+    "90"
+   ],
+   "every": 600,
+   "timeout": 120,
+   "max_age": 1300,
+   "unknown_codes": [
+    3
+   ],
+   "red_codes": [
+    2
+   ],
+   "resolver": "trainer",
+   "replaces": [],
+   "covers": "no acceptance row has changed for 90 minutes while rows are open; a malformed table is UNKNOWN",
+   "signal": {
+    "max_age": 1300,
+    "subscribers": [
+     "trainer",
+     "evaluator"
+    ],
+    "wake_on": "state"
+   }
+  },
+  {
+   "name": "gate",
+   "command": [
+    "/bin/sh",
+    "{home}/../tools/gate.sh"
+   ],
+   "every": 1800,
+   "timeout": 900,
+   "max_age": 3700,
+   "unknown_codes": [
+    3
+   ],
+   "red_codes": [
+    2
+   ],
+   "resolver": "trainer",
+   "replaces": [],
+   "covers": "ruff, leak check, tests or shellcheck failing on the checkout; a missing tool is UNKNOWN",
+   "signal": {
+    "max_age": 3700,
+    "subscribers": [
+     "trainer",
+     "evaluator"
+    ],
+    "wake_on": "state"
+   }
+  },
+  {
+   "name": "push-lag",
+   "command": [
+    "{python}",
+    "{home}/../checks/push-lag.py",
+    "--repo",
+    "{home}/.."
+   ],
+   "every": 600,
+   "timeout": 120,
+   "max_age": 1300,
+   "unknown_codes": [
+    3
+   ],
+   "red_codes": [
+    2
+   ],
+   "resolver": "trainer",
+   "replaces": [],
+   "covers": "local main unpushed for over 15 minutes, or diverged",
+   "signal": {
+    "max_age": 1300,
+    "subscribers": [
+     "trainer"
+    ],
+    "wake_on": "state"
+   }
+  },
+  {
+   "name": "docs-lag",
+   "command": [
+    "{python}",
+    "{home}/../checks/docs-lag.py",
+    "--repo",
+    "{home}/.."
+   ],
+   "every": 900,
+   "timeout": 120,
+   "max_age": 1900,
+   "unknown_codes": [
+    3
+   ],
+   "red_codes": [
+    2
+   ],
+   "resolver": "docs",
+   "replaces": [],
+   "covers": "code newer than README.md by over an hour",
+   "signal": {
+    "max_age": 1900,
+    "subscribers": [
+     "docs"
+    ],
+    "wake_on": "state"
+   }
+  },
+  {
+   "name": "disk-floor",
+   "command": [
+    "{python}",
+    "{home}/../checks/disk-floor.py"
+   ],
+   "every": 900,
+   "timeout": 300,
+   "max_age": 1900,
+   "unknown_codes": [
+    3
+   ],
+   "red_codes": [
+    2
+   ],
+   "resolver": "trainer",
+   "replaces": [],
+   "covers": "spare drive under 50 GiB or this plant's scratch over 10 GiB",
+   "signal": {
+    "max_age": 1900,
+    "subscribers": [
+     "trainer"
+    ],
+    "wake_on": "state"
+   }
+  },
+  {
+   "name": "ci",
+   "builtin": true,
+   "every": 300,
+   "timeout": 120,
+   "max_age": 900,
+   "resolver": "trainer",
+   "replaces": [
+    "ci"
+   ],
+   "covers": "GitHub Actions on the remote commit: the gate and the synthetic end-to-end recipe"
+  },
+  {
+   "name": "signal-coverage",
+   "command": [
+    "{python}",
+    "{home}/../checks/signal-coverage.py",
+    "--home",
+    "{home}"
+   ],
+   "every": 900,
+   "timeout": 120,
+   "max_age": 1900,
+   "unknown_codes": [
+    3
+   ],
+   "red_codes": [
+    2
+   ],
+   "resolver": "trainer",
+   "replaces": [],
+   "covers": "every signal has a live producer, a subscriber and a response",
+   "signal": {
+    "max_age": 1900,
+    "subscribers": [
+     "trainer"
+    ],
+    "wake_on": "state"
+   }
+  },
+  {
+   "name": "leakcheck",
+   "command": [
+    "{python}",
+    "{home}/../tools/leakcheck.py",
+    "--tracked",
+    "--repo",
+    "{home}/.."
+   ],
+   "every": 300,
+   "timeout": 120,
+   "max_age": 900,
+   "unknown_codes": [
+    3
+   ],
+   "red_codes": [
+    2
+   ],
+   "resolver": "trainer",
+   "replaces": [],
+   "covers": "a secret, a chat export, weights or a private name tracked in the repository; a failed check is UNKNOWN",
+   "signal": {
+    "max_age": 900,
+    "subscribers": [
+     "trainer"
+    ],
+    "wake_on": "state"
+   }
+  }
+ ],
+ "retired": [],
+ "kept": []
+}

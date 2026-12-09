@@ -1,0 +1,36 @@
+# finest-tunes
+
+Make a small language model that writes like you, from your own Telegram history, and serve it as
+a bot. Everything needed is a recipe here (CC0, public domain): export, data preparation, LoRA
+fine-tuning, evaluation, a privacy check before anything is shared, and a Telegram bot to talk to
+your clone.
+
+**Nothing private is in this repository, by construction.** Your chats, your tokens and any
+weights trained on them stay on your machine. See [docs/privacy.md](docs/privacy.md).
+
+Status: under construction. [docs/acceptance.md](docs/acceptance.md) says what works and what is
+still to do; this page only claims what is `verified` there.
+
+## The path
+
+1. **Export** your chats with Telegram Desktop (Settings, Advanced, Export Telegram data, JSON).
+2. **Prepare**: turn the export into training examples (the last few turns as context, one of your
+   replies as the target; loss is counted on your replies only).
+3. **Train** a LoRA on [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B) on one 12 GB GPU.
+4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
+   test for you to take, and a memorisation probe.
+5. **Serve** your clone as a Telegram bot that, by default, answers only you.
+6. **Share** (optional): the publish step refuses unless the memorisation probe passed and you
+   confirmed it yourself.
+
+[docs/design.md](docs/design.md) explains the choices; [docs/operations.md](docs/operations.md) says how
+this repository is maintained.
+
+## Try it without any data
+
+A synthetic chat in the real export format lives in `examples/`; the whole path runs on it
+(see the acceptance rows marked `verified`).
+
+## Licence
+
+CC0 1.0: no rights reserved. The base model has its own licence; read it before you share weights.

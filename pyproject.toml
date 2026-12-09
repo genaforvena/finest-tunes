@@ -1,0 +1,14 @@
+[project]
+name = "finest-tunes"
+version = "0.0.1"
+description = "Recipes to fine-tune a small language model on your own chat history, evaluate it, and serve it as a bot. No data, no weights of anyone's chats are in this repository."
+requires-python = ">=3.10"
+license = { text = "CC0-1.0" }
+dependencies = []
+
+[project.optional-dependencies]
+train = ["torch", "transformers", "peft", "accelerate"]
+serve = ["torch", "transformers", "peft"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

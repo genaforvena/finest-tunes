@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Refuse to let private data or secrets into this public repository.
+
+    tools/leakcheck.py --staged     # what a commit is about to add (pre-commit hook)
+    tools/leakcheck.py --tracked    # everything already tracked (CI and the gate)
+
+Exit 0 clean, 2 a finding, 3 the check could not run (never reported clean).
+Findings print the file and the rule, never the matched text.
+
+A local list of names that must never appear (people, hosts, ids) is read from the file named by
+$FINEST_TUNES_PRIVATE_NAMES, default <repo>/.mishe-tauftauf/operator/private-names, one per line.
+"""
+import argparse
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+MAX_BYTES = 1 << 20
+BAD_NAMES = re.compile(
+    r"(^|/)(result\.json|dialogs[^/]*\.json|[^/]*\.(safetensors|gguf|bin|pt|ckpt|sqlite3?|session)"
+    r"|[^/]*token[^/]*\.txt|\.env|id_rsa[^/]*)$"
+)
+SECRETS = {
+    "telegram bot token": re.compile(r"\b\d{8,10}:[A-Za-z0-9_-]{35}\b"),
+    "hex api hash": re.compile(r"""(?i)(api_?hash|secret|password)\s*[=:]\s*["'][0-9a-f]{32}["']"""),
+    "huggingface token": re.compile(r"\bhf_[A-Za-z0-9]{30,}\b"),
+    "github token": re.compile(r"\b(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b"),
+    "api key": re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    "private key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+}
+# A Telegram Desktop export has per-message sender ids next to message arrays.
+EXPORT_SHAPE = (re.compile(r'"messages"\s*:\s*\['), re.compile(r'"from_id"\s*:\s*"(user|channel)\d+"'))
+
+
+def git(root: Path, *args: str) -> str:
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True, timeout=120).stdout
+
+
+def private_names(root: Path) -> list[str]:
+    path = Path(os.environ.get("FINEST_TUNES_PRIVATE_NAMES", root / ".mishe-tauftauf/operator/private-names"))
+    try:
+        return [n.strip().lower() for n in path.read_text(encoding="utf-8").splitlines() if n.strip()]
+    except OSError:
+        return []
+
+
+def scan_text(path: str, text: str, names: list[str]) -> list[str]:
+    found = [f"{path}: {label}" for label, rx in SECRETS.items() if rx.search(text)]
+    if all(rx.search(text) for rx in EXPORT_SHAPE):
+        found.append(f"{path}: looks like a Telegram export")
+    low = text.lower()
+    found += [f"{path}: private name #{i + 1}" for i, n in enumerate(names)
+              if re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", low)]
+    return found
+
+
+def check(root: Path, paths: list[str], blobs: dict[str, bytes] | None = None) -> list[str]:
+    names = private_names(root)
+    findings = []
+    for p in paths:
+        if BAD_NAMES.search(p):
+            findings.append(f"{p}: forbidden file name")
+            continue
+        data = blobs[p] if blobs is not None else (root / p).read_bytes()
+        if len(data) > MAX_BYTES:
+            findings.append(f"{p}: larger than {MAX_BYTES} bytes")
+            continue
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError:
+            findings.append(f"{p}: binary file")
+            continue
+        findings += scan_text(p, text, names)
+    return findings
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--staged", action="store_true")
+    mode.add_argument("--tracked", action="store_true")
+    ap.add_argument("--repo", type=Path, default=Path(__file__).resolve().parent.parent)
+    args = ap.parse_args()
+    root = args.repo
+    try:
+        if args.staged:
+            paths = [p for p in git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").split("\0") if p]
+            blobs = {p: subprocess.run(["git", "-C", str(root), "show", f":{p}"], capture_output=True,
+                                       check=True, timeout=60).stdout for p in paths}
+            findings = check(root, paths, blobs)
+        else:
+            paths = [p for p in git(root, "ls-files", "-z").split("\0") if p]
+            findings = check(root, paths)
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(f"UNKNOWN: {exc}")
+        return 3
+    for f in findings:
+        print(f"LEAK {f}")
+    print(f"leakcheck: {'RED' if findings else 'clean'} ({len(paths)} files)")
+    return 2 if findings else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
