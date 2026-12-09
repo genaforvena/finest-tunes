@@ -141,8 +141,10 @@ python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model dire
 Your text messages get a reply; anything else (other senders, non-text) gets nothing. It keeps the
 last `--context-messages` messages per chat in memory, `/reset` clears one chat and answers
 `context cleared`, and a failed generation sends nothing and logs only the exception's type. It
-needs `torch`, `transformers` and `peft`. The systemd unit and sandbox example are not there yet
-(row 4.3), and running the real clone next to the older bots is row 4.4.
+needs `torch`, `transformers` and `peft`. Row 4.1 is back to `todo` in the acceptance table: a
+message from a group chat raises `KeyError` instead of being ignored, so do not run it on real
+accounts yet. The systemd unit and sandbox example are not there yet (row 4.3), and running the
+real clone next to the older bots is row 4.4.
 
 ## 7. Share (optional)
 
