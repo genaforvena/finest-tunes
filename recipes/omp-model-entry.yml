@@ -1,0 +1,20 @@
+# Coding-agent (omp) model entry for the merged model served by tgft-llama.service (row 4.3).
+# Put this list item under the llama.cpp provider block of your omp models file. Its shape follows the other
+# local entries in an omp models.yml (id, name, reasoning, thinking, input, contextWindow, maxTokens, cost, compat);
+# it has not been loaded by omp from this repository yet, so check it in omp before relying on it.
+# The long context must match the -c value in tgft-llama.service.
+
+      - id: <MODEL_ID>
+        name: finest-tunes merged model (local)
+        reasoning: false
+        input: [text]
+        contextWindow: 32768
+        maxTokens: 4096
+        cost:
+          input: 0
+          output: 0
+          cacheRead: 0
+          cacheWrite: 0
+        compat:
+          # The served model is rendered with enable_thinking=False (empty think block); see docs/recipe.md.
+          omitReasoningEffort: true
