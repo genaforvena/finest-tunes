@@ -6,7 +6,10 @@ the [acceptance](acceptance.md) row that will make it real; check that table bef
 and do not run anything on real data until the rows for reading, preparing and training are `verified`.
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
-(`tools/gate.sh`) and these docs. Everything else is to do.
+(`tools/gate.sh`) and these docs. Of the 26 rows in the acceptance table, one is `landed` (0.1),
+three need the owner (3.6, 4.5, 5.2) and the other 22 are `todo`; nothing is `verified` yet.
+Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
+below are enough.
 
 ## 0. Checkout and tools
 
