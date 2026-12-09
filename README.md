@@ -16,7 +16,7 @@ still to do; this page only claims what is `verified` there.
 1. **Export** your chats with Telegram Desktop (Settings, Advanced, Export Telegram data, JSON).
 2. **Prepare**: turn the export into training examples (the last few turns as context, one of your
    replies as the target; loss is counted on your replies only).
-3. **Train** a LoRA on [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B) on one 12 GB GPU.
+3. **Train** a (Q)LoRA on [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) on one 12 GB GPU.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
    test for you to take, and a memorisation probe.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you.

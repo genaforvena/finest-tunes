@@ -18,9 +18,11 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 1.5 | Split by time per chat plus whole held-out chats; no example's context overlaps a held-out target in time; the split is deterministic from a seed | todo |
 | 1.6 | `prepare` runs end to end on the synthetic export and writes train/held-out files, tokenised with the model's chat template and with the loss mask covering only the owner's target tokens (checked on token ids) | todo |
 | 1.7 | `finest_tunes.export` fetches your own chats with Telethon (API id and hash from `$FT_HOME/telegram.env`, never the repository) and writes the simple dialogs format; tested with a fake client | todo |
+| 2.0 | Feasibility spike: three optimiser steps of QLoRA on Nanbeige4.3-3B (4-bit base, gradient checkpointing, sequence length 2048, batch 1) fit under 11 GB on the 12 GB GPU and the loss is finite; peak memory, step time and the package versions are recorded in a run record; if it does not fit, the row states what was tried and the smallest change that would (shorter sequence, fewer loops) | todo |
 | 2.1 | `train` runs a smoke run of a few steps on the synthetic data on CPU with a tiny stand-in model, writes an adapter and a run record (config, seed, versions, data manifest hash) | todo |
 | 2.2 | `train` refuses to start on the GPU unless the free memory is enough, and never kills or signals another process | todo |
-| 2.3 | A real LoRA run on LFM3-1.7B and the owner's export completes under 12 GB and writes an adapter | todo |
+| 2.3 | A real LoRA run on Nanbeige4.3-3B and the owner's export completes under 12 GB and writes an adapter | todo |
+| 2.4 | Prepared examples are rendered with the model's chat template in non-thinking mode, so every target starts with the empty think block and the loss mask covers only the owner's reply after it; the bot and the evaluation render prompts the same way | todo |
 | 3.1 | `eval likelihood` reports held-out loss of base and tuned on the same examples | todo |
 | 3.2 | `eval style` reports length distribution, emoji and punctuation rate and language mix for real versus generated replies, and flags empty or context-repeating replies | todo |
 | 3.3 | `eval blind` writes randomised real-versus-model pairs and a separate key, and scores guesses against the key | todo |
@@ -29,7 +31,7 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 3.6 | The owner takes the blind test on the real adapter | owner |
 | 4.1 | `finest_tunes.bot` answers a message through base plus adapter; by default only the owner's account, others get nothing; tested with a fake Telegram API server and a stand-in model | todo |
 | 4.2 | The bot reads its token from a file under `$FT_HOME` or the environment, never logs message text, keeps a bounded context per chat, resets it on `/reset` and survives a failed generation | todo |
-| 4.3 | `recipes/` holds a systemd user unit template and an optional sandbox example for the bot, with no real paths or names | todo |
+| 4.3 | `recipes/` holds a systemd user unit template and an optional sandbox example for the bot, and a llama.cpp server unit with a coding-agent (omp) model entry to serve the merged model with a long context, all without real paths or names | todo |
 | 4.4 | The real clone runs as a bot, for the owner only, next to the older bots | todo |
 | 4.5 | The owner switches to the new clone and judges how it talks | owner |
 | 5.1 | `publish` refuses unless a memorisation report from the same adapter passed its thresholds and an owner confirmation file exists; it writes a model card with numbers and no text | todo |

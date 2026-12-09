@@ -46,7 +46,6 @@ The builder and scrubber (rows 1.3, 1.4) are library code with tests, not wired 
 ```sh
 python3 -m pytest tests/test_builder.py tests/test_scrub.py
 ```
-```
 
 Use it exactly as you would use your own export in step 2.
 
@@ -71,7 +70,7 @@ Not available yet.
 
 ## 4. Train
 
-A LoRA (rank 16) on LFM3-1.7B, refusing to start if the GPU has too little free memory (rows 2.1 to 2.3).
+A (Q)LoRA on Nanbeige4.3-3B, refusing to start if the GPU has too little free memory (rows 2.1 to 2.4).
 
 ```sh
 python3 -m finest_tunes train --data <prepared directory> --out <adapter directory>

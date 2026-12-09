@@ -6,10 +6,16 @@ repeat it for themselves without reading anything but these pages.
 
 ## Choices
 
-- **Base model**: LFM3-1.7B (`LiquidAI/LFM3-1.7B`). Small enough to train a LoRA in bf16 on 12 GB and to
-  serve next to other work. An earlier version of this idea used GPT-2; the evaluation compares
-  against the untuned base so the gain is measured, not assumed.
-- **Method**: LoRA (rank 16, all linear layers). Adapters are small, so trying again is cheap.
+- **Base model**: Nanbeige4.3-3B (`Nanbeige/Nanbeige4.3-3B`, Apache-2.0): 4.2 B parameters, a looped transformer
+  with custom modelling code (`trust_remote_code`), 512K context, an agentic model with a chat template that has a
+  thinking mode and XML tool calls. It replaces LFM3-1.7B (a first plan) because the same model can later also act as
+  the owner in a coding-agent session (phase 2), and can be served to coding agents today. The weights are 8.3 GB in
+  bf16, so on 12 GB the training uses 4-bit base weights (QLoRA) and gradient checkpointing; row 2.0 proves that fits
+  before anything else depends on it. Replies are trained and served in the non-thinking format
+  (`enable_thinking=False`: the assistant turn opens with an empty think block), so the clone answers at once.
+  An earlier version of this idea used GPT-2; the evaluation compares against the untuned base so the gain is
+  measured, not assumed.
+- **Method**: (Q)LoRA, rank 16, all linear layers. Adapters are small, so trying again is cheap.
 - **Input**: the JSON export of Telegram Desktop, one `result.json` for all chats or one per chat.
 - **Example**: the last K turns of a chat as context, then a run of consecutive messages from you as the
   target. Context is rendered with the model's chat template; you are `me`, every other person in a chat
@@ -23,7 +29,7 @@ repeat it for themselves without reading anything but these pages.
 - **Serving**: a long-polling Telegram bot (`finest_tunes.bot`) that loads base model plus adapter. By default
   it answers only the owner's account; extra chats are an explicit allow-list. It keeps a short context per
   chat in memory, logs counts and never message text, and its token is read from a file under `$FT_HOME`
-  or the environment. A systemd user unit template and a sandbox example are in `recipes/`.
+  or the environment. A systemd user unit template and a sandbox example will be in `recipes/` (row 4.3).
 
 ## Evaluation
 
