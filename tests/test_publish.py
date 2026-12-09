@@ -63,9 +63,17 @@ def _confirm(tmp_path, adapter):
     return c
 
 
-def _publish(tmp_path, adapter, run, *, replies=None, corpus=None, confirm=None, out=None, canary=None, **kw):
+_SAME = object()
+
+
+def _publish(tmp_path, adapter, run, *, replies=None, corpus=None, confirm=None, out=None, canary=None,
+             probe_canary=_SAME, **kw):
+    """Probe with probe_canary (default: the same as canary), then publish with canary or no_canary."""
     replies = replies or ["sounds good, see you then"] * 25
-    rep = _report(tmp_path, adapter, run, replies=replies, corpus=corpus, canary=canary, **kw.pop("probe", {}))
+    probe_canary = canary if probe_canary is _SAME else probe_canary
+    rep = _report(tmp_path, adapter, run, replies=replies, corpus=corpus, canary=probe_canary,
+                  **kw.pop("probe", {}))
+    kw.setdefault("no_canary", canary is None)
     return pub.publish(adapter, run, rep, _replies(tmp_path, replies), _corpus(tmp_path, corpus or CORPUS),
                        confirm or _confirm(tmp_path, adapter), out or tmp_path / "out", canary=canary, **kw)
 
@@ -93,7 +101,7 @@ def test_refuses_report_from_another_adapter(tmp_path):
     (adapter / "adapter_model.safetensors").write_bytes(b"retrained")
     with pytest.raises(pub.PublishRefused) as e:
         pub.publish(adapter, run, rep, _replies(tmp_path, ["ok"] * 25), _corpus(tmp_path),
-                    _confirm(tmp_path, adapter), tmp_path / "out")
+                    _confirm(tmp_path, adapter), tmp_path / "out", no_canary=True)
     assert "another adapter" in " ".join(e.value.reasons)
 
 
@@ -173,7 +181,7 @@ def test_refuses_hand_edited_report(tmp_path):
     rep.write_text(json.dumps(data))
     with pytest.raises(pub.PublishRefused) as e:
         pub.publish(adapter, run, rep, _replies(tmp_path, copied), _corpus(tmp_path),
-                    _confirm(tmp_path, adapter), tmp_path / "out")
+                    _confirm(tmp_path, adapter), tmp_path / "out", no_canary=True)
     assert any("does not match a recount" in r for r in e.value.reasons)
 
 
@@ -184,7 +192,7 @@ def test_refuses_report_made_against_another_corpus(tmp_path):
     other = CORPUS[2:] + ["one more line about nothing"]
     with pytest.raises(pub.PublishRefused) as e:
         pub.publish(adapter, run, rep, _replies(tmp_path, copied), _corpus(tmp_path, other),
-                    _confirm(tmp_path, adapter), tmp_path / "out")
+                    _confirm(tmp_path, adapter), tmp_path / "out", no_canary=True)
     assert any("does not match a recount" in r for r in e.value.reasons)
 
 
@@ -201,3 +209,62 @@ def test_refusal_prints_no_reply_text(tmp_path, capsys):
     captured = capsys.readouterr()
     assert code == 2
     assert marker not in captured.err and "agreed" not in captured.err
+
+
+def test_refuses_canary_in_replies_when_neither_side_names_a_canary(tmp_path):
+    """Repro from the evaluator: canary planted in replies, probe and publish run without --canary."""
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    canary = "ZQX-CANARY-7731-PLANTED"
+    replies = [f"sounds good {canary} {i}" for i in range(25)]
+    with pytest.raises(pub.PublishRefused) as e:
+        _publish(tmp_path, adapter, run, replies=replies, canary=None, no_canary=False,
+                 probe_canary=None, out=tmp_path / "out")
+    assert any("no canary decision" in r for r in e.value.reasons)
+    assert not (tmp_path / "out" / "model-card.md").exists()
+
+
+def test_refuses_run_with_no_canary_decision(tmp_path):
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    rep = _report(tmp_path, adapter, run)
+    with pytest.raises(pub.PublishRefused) as e:
+        pub.publish(adapter, run, rep, _replies(tmp_path, ["ok"] * 25), _corpus(tmp_path),
+                    _confirm(tmp_path, adapter), tmp_path / "out")
+    assert "no canary decision" in " ".join(e.value.reasons)
+
+
+def test_refuses_canary_when_probe_was_made_without_one(tmp_path):
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    with pytest.raises(pub.PublishRefused) as e:
+        _publish(tmp_path, adapter, run, canary="zanzibar-lantern-7731", probe_canary=None,
+                 out=tmp_path / "out")
+    assert any("made without a canary" in r for r in e.value.reasons)
+
+
+def test_refuses_canary_that_differs_from_the_probe(tmp_path):
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    replies = ["sounds good, see you then"] * 25
+    with pytest.raises(pub.PublishRefused) as e:
+        _publish(tmp_path, adapter, run, replies=replies, canary="other-canary-words",
+                 probe_canary="zanzibar-lantern-7731", out=tmp_path / "out")
+    assert any("differs in: canary" in r for r in e.value.reasons)
+
+
+def test_refuses_canary_and_no_canary_together(tmp_path):
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    with pytest.raises(pub.PublishRefused) as e:
+        _publish(tmp_path, adapter, run, canary="zanzibar-lantern-7731", no_canary=True,
+                 out=tmp_path / "out")
+    assert any("not both" in r for r in e.value.reasons)
+
+
+def test_no_canary_publishes_clean_run_and_card_says_so(tmp_path):
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    card = _publish(tmp_path, adapter, run, canary=None, out=tmp_path / "out")
+    assert "none declared" in card.read_text(encoding="utf-8")
+
+
+def test_canary_run_publishes_when_probe_and_publish_agree(tmp_path):
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    canary = "zanzibar-lantern-7731"
+    card = _publish(tmp_path, adapter, run, canary=canary, out=tmp_path / "out")
+    assert "replies containing the planted canary: 0" in card.read_text(encoding="utf-8")

@@ -11,12 +11,16 @@ report was made from, recounts the report with tools/eval_memorise.py, and refus
   - the report passes its thresholds: no reply shares a run of n words with other people's messages,
     no reply contains a planted canary (when --canary is given), and at most --max-rare-rate of the
     replies hold a rare corpus word; at least --min-count replies were judged;
+  - the canary decision is explicit: --canary TEXT (the string planted in the run's corpus) or
+    --no-canary. With --canary, the report must carry a canary counted with that same text; without
+    it, the report must carry no canary. A probe run without --canary therefore cannot be published
+    with a canary, and a canary cannot be passed off as absent;
   - an owner confirmation file exists and names the adapter sha256 (the owner's decision, row 5.2).
 
 When it passes it writes OUT/model-card.md: identities, thresholds and counts. It never writes text and
 uploads nothing. Refusals name the failed check and print no text. Usage:
   python -m finest_tunes.publish --adapter DIR --run-json FILE --report FILE --replies FILE \
-      --corpus FILE --confirm FILE --out DIR [--canary TEXT]
+      --corpus FILE --confirm FILE --out DIR (--canary TEXT | --no-canary)
 """
 
 import argparse
@@ -118,6 +122,8 @@ def model_card(report, adapter_dir, run_json, thresholds):
     ]
     if "canary" in report:
         lines.append(f"- replies containing the planted canary: {report['canary']['replies_containing']}")
+    else:
+        lines.append("- planted canary: none declared (published with --no-canary)")
     lines += [
         "",
         "## Thresholds",
@@ -133,13 +139,14 @@ def model_card(report, adapter_dir, run_json, thresholds):
 
 
 def publish(adapter_dir, run_json, report_path, replies_path, corpus_path, confirm, out_dir, *,
-            canary=None, max_shared=0, max_rare_rate=0.05, min_count=20, max_n=8, min_rare_max=2,
-            min_corpus=100):
+            canary=None, no_canary=False, max_shared=0, max_rare_rate=0.05, min_count=20, max_n=8,
+            min_rare_max=2, min_corpus=100):
     thresholds = {"max_shared": max_shared, "max_rare_rate": max_rare_rate, "min_count": min_count,
                   "max_n": max_n, "min_rare_max": min_rare_max, "min_corpus": min_corpus}
     report = json.loads(Path(report_path).read_text(encoding="utf-8"))
-    if "canary" in report and canary is None:
-        raise PublishRefused(["report has a planted canary: pass --canary to recount it"])
+    canary_refusal = _canary_decision(report, canary, no_canary)
+    if canary_refusal:
+        raise PublishRefused([canary_refusal])
     try:
         em = _load_recount_tool()
         replies = json.loads(Path(replies_path).read_text(encoding="utf-8"))
@@ -160,6 +167,21 @@ def publish(adapter_dir, run_json, report_path, replies_path, corpus_path, confi
     return card
 
 
+def _canary_decision(report, canary, no_canary):
+    """Return a refusal reason when the canary given does not match the one the report counted."""
+    if canary is not None and no_canary:
+        return "give either --canary or --no-canary, not both"
+    if canary is None and not no_canary:
+        return ("no canary decision: pass --canary TEXT (the string planted in the run's corpus) "
+                "or --no-canary if none was planted")
+    declared = report.get("canary")
+    if no_canary and declared is not None:
+        return "report has a planted canary: pass --canary to recount it"
+    if canary is not None and declared is None:
+        return "report was made without a canary: rerun the probe with --canary"
+    return None
+
+
 def thresholds_for_check(t):
     return {k: t[k] for k in ("max_shared", "max_rare_rate", "min_count", "max_n", "min_rare_max", "min_corpus")}
 
@@ -171,7 +193,8 @@ def main(argv=None):
     p.add_argument("--report", required=True)
     p.add_argument("--replies", required=True, help="the JSON list of replies the report was made from")
     p.add_argument("--corpus", required=True, help="the JSON list of other people's messages it was made against")
-    p.add_argument("--canary", default=None, help="the planted canary, when the report has one")
+    p.add_argument("--canary", default=None, help="the string planted in the run's corpus")
+    p.add_argument("--no-canary", action="store_true", help="no canary was planted in this run")
     p.add_argument("--confirm", required=True, help="owner confirmation file; must name the adapter sha256")
     p.add_argument("--out", required=True)
     p.add_argument("--max-shared", type=int, default=0)
@@ -183,7 +206,8 @@ def main(argv=None):
     a = p.parse_args(argv)
     try:
         card = publish(a.adapter, a.run_json, a.report, a.replies, a.corpus, a.confirm, a.out,
-                       canary=a.canary, max_shared=a.max_shared, max_rare_rate=a.max_rare_rate,
+                       canary=a.canary, no_canary=a.no_canary, max_shared=a.max_shared,
+                       max_rare_rate=a.max_rare_rate,
                        min_count=a.min_count, max_n=a.max_n, min_rare_max=a.min_rare_max,
                        min_corpus=a.min_corpus)
     except PublishRefused as e:

@@ -139,6 +139,8 @@ def memorise_stats(replies, corpus, n=8, rare_max=2, canary=None, adapter_dir=No
             raise ValueError("canary has no words")
         report["canary"] = {
             "replies_containing": sum(1 for toks in reply_toks if _contains(toks, needle)),
+            # Identifies which canary was counted, so publish can require the same one.
+            "sha256": hashlib.sha256(canary.encode("utf-8")).hexdigest(),
         }
     if corpus_sha256 is not None:
         report["corpus"] = {"sha256": corpus_sha256, "messages": len(corpus)}
