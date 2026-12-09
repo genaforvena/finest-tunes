@@ -11,9 +11,9 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, `train` (a CPU
 smoke run with a tiny stand-in model), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 28 rows in the acceptance table, twenty-two are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3, 1.4,
-1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.4, 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 5.1, 6.1), three need the
-owner (3.6, 4.5, 5.2) and the other three are `todo` (2.3, 3.5, 4.4).
+Of the 28 rows in the acceptance table, twenty-three are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3, 1.4,
+1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 4.1, 4.2, 4.3, 5.1, 6.1), three need the
+owner (3.6, 4.5, 5.2) and the other two are `todo` (3.5, 4.4).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
