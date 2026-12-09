@@ -205,7 +205,7 @@ def test_the_real_reply_path_runs_base_plus_adapter_on_a_tiny_model(tmp_path):
         def encode(self, text, add_special_tokens=False):
             return [ord(c) % 60 + 1 for c in text]
 
-        def decode(self, ids):
+        def decode(self, ids, skip_special_tokens=False):  # noqa: ARG002 -- the real call passes it
             return "".join(chr(97 + i % 26) for i in ids)
 
     model = train.tiny_model(64, seed=1)
@@ -301,3 +301,91 @@ def test_a_malformed_send_reply_does_not_stop_the_owner_reply_loop(monkeypatch):
     api = bot.TelegramAPI(TOKEN, api_root="http://127.0.0.1:9")
     assert bot.run_polling(api, OWNER, lambda chat, msgs: "answer", max_rounds=2) == 0
     assert replies == []
+
+
+def test_the_owner_is_told_the_clone_is_ready_with_fixed_text_before_polling():
+    with FakeTelegram([update(1, OWNER, "hello")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        assert bot.announce_ready(api, OWNER) is True
+        assert fake.sent == [(OWNER, bot.READY_TEXT)]  # the first message the owner gets: fixed text only
+        assert fake.calls == ["sendMessage"]  # no getUpdates before the ready message
+        assert bot.run_polling(api, OWNER, stand_in, max_rounds=2) == 1
+    assert fake.sent[0] == (OWNER, bot.READY_TEXT)
+
+
+def test_a_refused_ready_message_logs_the_status_only_and_the_bot_still_polls(capsys):
+    import urllib.error
+
+    with FakeTelegram([update(1, OWNER, "hello")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+
+        real_send = api.send_message
+
+        def refused(chat_id, text):
+            if text == bot.READY_TEXT:  # only the ready message is refused; the owner's reply goes through
+                raise urllib.error.HTTPError("https://example.invalid", 403, "Forbidden", {}, None)
+            real_send(chat_id, text)
+
+        api.send_message = refused
+        assert bot.announce_ready(api, OWNER) is False
+        assert bot.run_polling(api, OWNER, stand_in, max_rounds=2) == 1  # polling is not stopped by the refusal
+    assert fake.sent == [(OWNER, "answer to 9 characters")]  # "P1: hello" is 9 characters
+    err = capsys.readouterr().err
+    assert "HTTP 403" in err
+    assert TOKEN not in err
+
+
+class _Ids:
+    """A stand-in for a model's parameters() and generate(): returns the prompt plus a fixed run of new ids."""
+
+    def __init__(self, new_ids):
+        self.new_ids = new_ids
+        self.seen = None
+
+    def parameters(self):
+        import torch
+
+        yield torch.zeros(1)
+
+    def generate(self, input_ids, attention_mask, **kwargs):  # noqa: ARG002
+        import torch
+
+        self.seen = kwargs
+        return torch.cat([input_ids, torch.tensor([self.new_ids], dtype=torch.long)], dim=1)
+
+
+class _Tok:
+    eos_token_id = 9
+    pad_token_id = 0
+    unk_token_id = 0
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):  # noqa: ARG002
+        return "p"
+
+    def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+        return [3, 4]
+
+    def convert_tokens_to_ids(self, token):
+        return {"<|im_end|>": 9}.get(token, 0)
+
+    def decode(self, ids, skip_special_tokens=False):  # noqa: ARG002
+        return "".join(f"<{i}>" for i in ids)
+
+
+def test_the_reply_stops_at_the_chat_end_and_drops_a_leading_empty_think_block():
+    pytest.importorskip("torch")
+    # ids 5 and 6 are the stand-in for "<think>" and "</think>" text, then the answer 7, then the chat end 9.
+    model = _Ids([5, 6, 7, 9, 8, 8])
+    reply = bot.make_reply(_Tok(), model, max_new_tokens=8)
+    assert reply(OWNER, [{"role": "user", "content": "x"}]) == "<7>"  # nothing after the chat end is kept
+    assert model.seen["do_sample"] is True
+    assert model.seen["top_k"] == bot.SAMPLE_TOP_K and model.seen["top_p"] == bot.SAMPLE_TOP_P
+    assert model.seen["eos_token_id"] == [9]
+    assert model.seen["max_new_tokens"] == 8
+
+
+def test_the_reply_drops_the_leading_empty_think_block_of_the_template_text():
+    pytest.importorskip("torch")
+    assert bot._LEADING_EMPTY_THINK.sub("", "<think>\n\n</think>\n\nhello").strip() == "hello"
+    assert bot._LEADING_EMPTY_THINK.sub("", "hello <think>x</think>").strip() == "hello <think>x</think>"
+

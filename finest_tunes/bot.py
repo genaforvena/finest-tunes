@@ -15,8 +15,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from collections import deque
@@ -146,50 +148,134 @@ def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: 
     return sent
 
 
-def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = 64) -> ReplyFn:
-    """A reply function for a loaded model (base plus adapter). Context per message is the single incoming text."""
+# Sampling for replies (row 4.4). The same 4-bit load as training (train_qlora.run, eval_likelihood).
+SAMPLE_TEMPERATURE = 0.8
+SAMPLE_TOP_P = 0.95
+SAMPLE_TOP_K = 40
+MAX_NEW_TOKENS = 96  # a bounded reply; a longer one is cut at this many tokens
+# The remote RoPE code builds a cos/sin table of config.max_position_embeddings (524288 for this base) in every
+# layer at load time: minutes of CPU stall. Positions below the table size get identical values from a shorter
+# table, so the bot loads with this size and keeps every prompt inside it (the oldest tokens are dropped first).
+MAX_POSITIONS = 8192
+CHAT_END = "<|im_end|>"  # the token that ends an assistant turn in this base's chat template
+READY_TEXT = "clone ready: 4-bit Nanbeige + adapter, say something"  # fixed text: no corpus text, no token
+_LEADING_EMPTY_THINK = re.compile(r"^\s*<think>\s*</think>\s*")
+
+
+def load_model(base: Path, adapter: Path) -> tuple[Any, Any]:
+    """Load the tokenizer, the 4-bit base on cuda and the adapter on top, as train_qlora.run does."""
     import torch
+    from peft import PeftModel
+    from transformers import AutoConfig, AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+    tok = AutoTokenizer.from_pretrained(base, trust_remote_code=True, use_fast=False)
+    bnb = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                             bnb_4bit_compute_dtype=torch.bfloat16, bnb_4bit_use_double_quant=True)
+    config = AutoConfig.from_pretrained(base, trust_remote_code=True)
+    config.max_position_embeddings = MAX_POSITIONS
+    base_model = AutoModelForCausalLM.from_pretrained(base, config=config, trust_remote_code=True,
+                                                      quantization_config=bnb, torch_dtype=torch.bfloat16,
+                                                      device_map={"": 0}, attn_implementation="sdpa")
+    model = PeftModel.from_pretrained(base_model, adapter)
+    model.eval()
+    return tok, model
+
+
+def _stop_ids(tokenizer: Any) -> list[int]:
+    ids = {getattr(tokenizer, "eos_token_id", None)}
+    convert = getattr(tokenizer, "convert_tokens_to_ids", None)
+    if convert is not None:
+        chat_end = convert(CHAT_END)
+        if isinstance(chat_end, int) and chat_end != getattr(tokenizer, "unk_token_id", None):
+            ids.add(chat_end)
+    return sorted(i for i in ids if isinstance(i, int))
+
+
+def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS) -> ReplyFn:
+    """A sampling reply function for a loaded model (base plus adapter), using the KV cache via generate().
+
+    Context per message is the chat so far. Only the reply's length and timing are logged, never its text.
+    Generation runs without the KV cache for now (see load_model's note); it is correct, only slower.
+    """
+    import torch
+
+    stop = _stop_ids(tokenizer)
+    pad = getattr(tokenizer, "pad_token_id", None)
+    if pad is None:
+        pad = stop[0]
 
     def reply(chat_id: int, messages: list[dict[str, str]]) -> str:  # noqa: ARG001 -- the context is per chat
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
                                                enable_thinking=False)
         ids = list(tokenizer.encode(prompt, add_special_tokens=False))
-        out: list[int] = []
-        model.eval()
+        room = MAX_POSITIONS - max_new_tokens
+        ids = ids[-room:]  # the oldest tokens go first when the context is too long for the position table
+        device = next(model.parameters()).device
+        x = torch.tensor([ids], dtype=torch.long, device=device)
+        started = time.monotonic()
         with torch.no_grad():
-            for _ in range(max_new_tokens):
-                logits = model(input_ids=torch.tensor([ids + out], dtype=torch.long)).logits[0, -1]
-                nxt = int(torch.argmax(logits))
-                if nxt == getattr(tokenizer, "eos_token_id", None):
-                    break
-                out.append(nxt)
-        return tokenizer.decode(out)
+            # use_cache=False: the base's remote code breaks on transformers 4.57's cache objects (open: KV cache).
+            out = model.generate(input_ids=x, attention_mask=torch.ones_like(x), do_sample=True,
+                                 temperature=SAMPLE_TEMPERATURE, top_p=SAMPLE_TOP_P, top_k=SAMPLE_TOP_K,
+                                 max_new_tokens=max_new_tokens, eos_token_id=stop, pad_token_id=pad,
+                                 use_cache=False)
+        new = [int(t) for t in out[0, x.shape[1]:].tolist()]
+        for i, t in enumerate(new):
+            if t in stop:
+                new = new[:i]
+                break
+        text = tokenizer.decode(new, skip_special_tokens=False)
+        text = _LEADING_EMPTY_THINK.sub("", text).strip()
+        print(f"bot: reply of {len(new)} tokens in {time.monotonic() - started:.2f} s", file=sys.stderr)
+        return text
 
     return reply
 
 
+def announce_ready(api: TelegramAPI, owner_id: int) -> bool:
+    """Tell the owner the clone is loaded and about to poll. Fixed text; a failure logs its HTTP status or type only."""
+    try:
+        api.send_message(owner_id, READY_TEXT)
+    except urllib.error.HTTPError as exc:
+        print(f"bot: ready message not sent (HTTP {exc.code})", file=sys.stderr)
+        return False
+    except (OSError, RuntimeError) as exc:
+        print(f"bot: ready message not sent ({type(exc).__name__})", file=sys.stderr)
+        return False
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    p.add_argument("--token-file", type=Path, help="file holding the bot token (default: FT_HOME/bot-token)")
+    p.add_argument("--token-file", type=Path, help="file holding the bot token (default: FT_HOME/bot/token)")
     p.add_argument("--owner-id", required=True, type=int)
     p.add_argument("--base", required=True, type=Path, help="directory with the base model and tokenizer")
     p.add_argument("--adapter", required=True, type=Path, help="adapter directory from a training run")
     p.add_argument("--context-messages", type=int, default=DEFAULT_CONTEXT_MESSAGES)
+    p.add_argument("--no-ready-message", action="store_true", help="do not tell the owner the clone is ready")
+    p.add_argument("--api-root", default=API_ROOT, help="Telegram API root (a fake server in the smoke run)")
     a = p.parse_args(argv)
-    token_file = a.token_file or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "bot-token"
+    token_file = a.token_file or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "bot" / "token"
     token = os.environ.get("FT_BOT_TOKEN", "").strip()
     if not token and token_file.exists():
         token = token_file.read_text(encoding="utf-8").strip()
     if not token:
-        p.error(f"no token: set FT_BOT_TOKEN or put it in {token_file.name} under FT_HOME")
-    # Heavy imports only on the real path, so the tests and the gate do not need torch.
-    from peft import PeftModel
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+        p.error(f"no token: set FT_BOT_TOKEN or put it in {token_file} (mode 600)")
+    import torch
 
-    tok = AutoTokenizer.from_pretrained(a.base)
-    model = PeftModel.from_pretrained(AutoModelForCausalLM.from_pretrained(a.base), a.adapter)
-    run_polling(TelegramAPI(token), a.owner_id, make_reply(tok, model),
-                context=ChatContext(a.context_messages))
+    tok, model = load_model(a.base, a.adapter)
+    reply = make_reply(tok, model)
+    # One warm-up generation on a fixed prompt, before the owner is told the clone is ready. A failure here stops
+    # the bot before it polls, so a broken model never answers anyone.
+    reply(0, [{"role": "user", "content": "hi"}])
+    mib = 1024 * 1024
+    alloc, reserved = torch.cuda.max_memory_allocated() // mib, torch.cuda.max_memory_reserved() // mib
+    stats = f"bot: warm-up done, peak GPU MiB allocated {alloc}, reserved {reserved}"
+    print(stats, file=sys.stderr)
+    api = TelegramAPI(token, api_root=a.api_root)
+    if not a.no_ready_message:
+        announce_ready(api, a.owner_id)
+    run_polling(api, a.owner_id, reply, context=ChatContext(a.context_messages))
     return 0
 
 
