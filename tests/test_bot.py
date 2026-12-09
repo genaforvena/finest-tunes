@@ -68,10 +68,10 @@ class FakeTelegram:
         self.server.server_close()
 
 
-def update(update_id, sender, text, chat=None):
+def update(update_id, sender, text, chat=None, chat_type="private"):
     return {"update_id": update_id,
-            "message": {"message_id": update_id, "from": {"id": sender}, "chat": {"id": chat or sender},
-                        "text": text}}
+            "message": {"message_id": update_id, "from": {"id": sender},
+                        "chat": {"id": chat or sender, "type": chat_type}, "text": text}}
 
 
 def stand_in(chat_id, messages):
@@ -102,12 +102,24 @@ def test_non_text_updates_from_the_owner_are_ignored():
     assert fake.sent == []
 
 
-def test_a_group_message_from_the_owner_is_answered_in_that_chat():
+def test_a_group_message_from_the_owner_gets_no_reply_so_the_group_sees_no_generated_text():
     group = -5000
-    with FakeTelegram([update(4, OWNER, "ok", chat=group)]) as fake:
+    with FakeTelegram([update(4, OWNER, "ok", chat=group, chat_type="supergroup")]) as fake:
         api = bot.TelegramAPI(TOKEN, api_root=fake.root)
-        bot.run_polling(api, OWNER, stand_in, max_rounds=2)
-    assert fake.sent == [(group, "answer to 2 characters")]
+        assert bot.run_polling(api, OWNER, stand_in, max_rounds=2) == 0
+    assert fake.sent == []
+
+
+def test_a_malformed_update_is_skipped_and_the_owner_is_still_answered():
+    no_chat = {"update_id": 9, "message": {"from": {"id": OWNER}, "text": "hi"}}
+    no_id = {"message": {"from": {"id": OWNER}, "chat": {"id": OWNER, "type": "private"}, "text": "hi"}}
+    not_a_dict = "garbage"
+    with FakeTelegram([no_chat, no_id, not_a_dict, update(10, OWNER, "still here")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        sent = bot.run_polling(api, OWNER, stand_in, max_rounds=2)
+    assert sent == 1
+    assert fake.sent == [(OWNER, "answer to 10 characters")]
+    assert fake.offsets[-1] == 11  # the malformed update 9 still moves the offset past itself
 
 
 def test_an_empty_answer_is_not_sent():

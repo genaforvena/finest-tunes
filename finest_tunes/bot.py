@@ -83,9 +83,13 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
     message = update.get("message") or {}
     sender = (message.get("from") or {}).get("id")
     text = message.get("text")
-    if sender != owner_id or not isinstance(text, str) or not text.strip():
+    chat = message.get("chat") or {}
+    chat_id = chat.get("id")
+    # Private chat only: a reply in a group would show generated text to everyone in it.
+    if sender != owner_id or chat.get("type") != "private" or not isinstance(chat_id, int):
         return False
-    chat_id = message["chat"]["id"]
+    if not isinstance(text, str) or not text.strip():
+        return False
     if text.strip() == RESET_COMMAND:
         context.reset(chat_id)
         api.send_message(chat_id, "context cleared")
@@ -119,11 +123,14 @@ def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: 
             time.sleep(5)  # network or API error: poll again; nothing is logged that could carry message text
             continue
         for update in updates:
-            offset = max(offset, int(update["update_id"]) + 1)
+            update_id = update.get("update_id") if isinstance(update, dict) else None
+            if not isinstance(update_id, int):
+                continue  # a malformed update is skipped, never allowed to stop the poller
+            offset = max(offset, update_id + 1)
             try:
                 if handle_update(update, owner_id, api, reply, context):
                     sent += 1
-            except (OSError, RuntimeError):
+            except (OSError, RuntimeError, KeyError, ValueError, TypeError, AttributeError):
                 continue
     return sent
 
