@@ -25,7 +25,7 @@ BAD_NAMES = re.compile(
 )
 SECRETS = {
     "telegram bot token": re.compile(r"(?<![0-9])\d{8,12}:[A-Za-z0-9_-]{35}(?![A-Za-z0-9_-])"),
-    "hex api hash": re.compile(r"""(?i)(api_?hash|secret|password)\s*[=:]\s*["']?[0-9a-f]{32}(?![0-9a-f])"""),
+    "hex api hash": re.compile(r"""(?i)(api_?hash|secret|password)["']?\s*[=:]\s*["']?[0-9a-f]{32}(?![0-9a-f])"""),
     "huggingface token": re.compile(r"\bhf_[A-Za-z0-9]{30,}\b"),
     "github token": re.compile(r"\b(ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})\b"),
     "api key": re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),

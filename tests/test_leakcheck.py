@@ -83,6 +83,11 @@ def test_unquoted_env_api_hash():
     assert scan("API_HASH=" + "ab12" * 8)
 
 
+def test_json_quoted_api_hash_key():
+    assert scan('{"API_HASH": "' + "ab12" * 8 + '"}')
+    assert scan("{'api_hash': '" + "ab12" * 8 + "'}")
+
+
 def test_private_name_followed_by_underscore_or_digit():
     assert scan("hello alice_x", ["alice"])
     assert scan("hello alice2024", ["alice"])
