@@ -1,0 +1,93 @@
+"""Turn per-chat message streams into training examples: a context of earlier turns and a target run.
+
+A target is a maximal run of consecutive messages by the owner within one conversation. The context is
+the last `context_turns` messages before the run in the same conversation, whoever sent them. A conversation
+ends where the gap to the next message is longer than `max_gap_seconds`, so no context or target crosses it.
+Speakers are renamed: the owner is `me`, every other speaker is `P1`, `P2`, ... in order of first appearance
+in that chat. Messages without text (media only, stickers) are left out before anything else is decided.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from finest_tunes.reader import Chat, Message
+
+OWNER = "me"
+
+
+@dataclass(frozen=True)
+class Turn:
+    speaker: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Example:
+    chat_id: int
+    context: tuple[Turn, ...]
+    target: tuple[str, ...]
+
+
+def _when(message: Message) -> datetime:
+    return datetime.fromisoformat(message.date)
+
+
+def conversations(messages: list[Message], max_gap_seconds: float) -> list[list[Message]]:
+    """Split a time-ordered list of messages where the gap to the next one exceeds `max_gap_seconds`."""
+    out: list[list[Message]] = []
+    for m in messages:
+        if out and (_when(m) - _when(out[-1][-1])).total_seconds() <= max_gap_seconds:
+            out[-1].append(m)
+        else:
+            out.append([m])
+    return out
+
+
+def _is_owner(message: Message, owner_id: str) -> bool:
+    return message.sender == OWNER or message.sender_id == owner_id
+
+
+def _label(message: Message, owner_id: str, labels: dict[str, str]) -> str:
+    """`me` for the owner; other speakers get `P1`, `P2`, ... in order of first appearance in the chat."""
+    if _is_owner(message, owner_id):
+        return OWNER
+    key = message.sender_id or message.sender
+    if key not in labels:
+        labels[key] = f"P{len(labels) + 1}"
+    return labels[key]
+
+
+def build_examples(
+    chats: list[Chat],
+    owner_id: str,
+    context_turns: int = 8,
+    max_gap_seconds: float = 6 * 3600,
+) -> list[Example]:
+    """Return every example from every chat, in chat order and then time order. Deterministic."""
+    if context_turns < 1:
+        raise ValueError("context_turns must be at least 1")
+    examples: list[Example] = []
+    for chat in chats:
+        texted = [m for m in chat.messages if m.text.strip()]
+        texted.sort(key=lambda m: (_when(m), m.id))
+        labels: dict[str, str] = {}
+        for conv in conversations(texted, max_gap_seconds):
+            i = 0
+            while i < len(conv):
+                if not _is_owner(conv[i], owner_id):
+                    i += 1
+                    continue
+                j = i
+                while j < len(conv) and _is_owner(conv[j], owner_id):
+                    j += 1
+                before = conv[max(0, i - context_turns) : i]
+                examples.append(
+                    Example(
+                        chat_id=chat.id,
+                        context=tuple(Turn(_label(m, owner_id, labels), m.text) for m in before),
+                        target=tuple(m.text for m in conv[i:j]),
+                    )
+                )
+                i = j
+    return examples
