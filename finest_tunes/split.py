@@ -25,12 +25,22 @@ class Split:
 
 
 def _cut(chat: Chat, fraction: float) -> datetime | None:
-    """The time from which the chat's last `fraction` of texted messages is held out, or None if too short."""
+    """The time from which the chat's last `fraction` of texted messages is held out, or None if too short.
+
+    Held-out messages are those at or after the cut. With tied times the cut never falls inside a tie, so the
+    held share does not exceed `fraction` (it can be smaller, or the chat can stay in train).
+    """
     times = sorted(datetime.fromisoformat(m.date) for m in chat.messages if m.text.strip())
     if len(times) < 2 or fraction == 0:
         return None
     n_hold = min(max(1, round(len(times) * fraction)), len(times) - 1)
-    return times[len(times) - n_hold]
+    cut = times[len(times) - n_hold]
+    if times[len(times) - n_hold - 1] == cut:
+        # Tied timestamps: every message at the cut time would be held out, which can exceed the requested
+        # share. Move the cut past the tie; if nothing is later, the chat stays whole in train.
+        later = [t for t in times if t > cut]
+        return later[0] if later else None
+    return cut
 
 
 def split_examples(

@@ -78,3 +78,24 @@ def test_fractions_outside_the_range_are_refused(kwargs):
     chats, examples = _setup()
     with pytest.raises(ValueError):
         split.split_examples(chats, examples, seed=1, **kwargs)
+
+
+def _chat_at(times):
+    msgs = tuple(
+        reader.Message(id=i + 1, date=d, sender="a", sender_id="user1", text="x", media=None, forwarded=False)
+        for i, d in enumerate(times)
+    )
+    return reader.Chat(id=1, name="c", kind="personal_chat", messages=msgs)
+
+
+def test_tied_timestamps_do_not_push_the_held_share_above_the_request():
+    # 10 messages, 6 share one time: a cut at the tie would hold out all 10 for a request of 50%.
+    tied = ["2026-01-01T10:00:00"] * 6 + [f"2026-01-01T11:0{i}:00" for i in range(4)]
+    cut = split._cut(_chat_at(tied), 0.5)
+    held = [t for t in tied if t >= cut.isoformat()]
+    assert len(held) <= 5
+    assert cut.isoformat() > "2026-01-01T10:00:00"
+
+
+def test_a_chat_with_one_repeated_time_stays_whole_in_train():
+    assert split._cut(_chat_at(["2026-01-01T10:00:00"] * 4), 0.5) is None
