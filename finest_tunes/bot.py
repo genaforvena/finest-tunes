@@ -49,7 +49,10 @@ class TelegramAPI:
         return body["result"]
 
     def get_updates(self, offset: int, poll_seconds: int = 25) -> list[dict[str, Any]]:
-        return self._call("getUpdates", {"offset": offset, "timeout": poll_seconds})
+        updates = self._call("getUpdates", {"offset": offset, "timeout": poll_seconds})
+        if not isinstance(updates, list):  # a number or null result is malformed: the poller retries, never iterates it
+            raise RuntimeError("telegram getUpdates sent a result that is not a list")
+        return updates
 
     def send_message(self, chat_id: int, text: str) -> None:
         self._call("sendMessage", {"chat_id": chat_id, "text": text})
