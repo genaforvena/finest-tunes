@@ -1,0 +1,79 @@
+"""Row 3.3: the blind test writes pairs and a separate key, and scores guesses against the key. Synthetic text only."""
+import json
+import stat
+
+import pytest
+
+from finest_tunes import eval_blind as eb
+
+REAL = [f"synthetic real reply {i}" for i in range(20)]
+MODEL = [f"synthetic model reply {i}" for i in range(20)]
+
+
+def test_each_pair_holds_the_real_and_the_model_reply_and_the_key_names_the_real_side():
+    pairs, key = eb.make_pairs(REAL, MODEL, seed=3)
+    assert len(pairs) == len(key) == 20
+    for pair in pairs:
+        real_side = key[pair["id"]]
+        assert pair[real_side] == REAL[int(pair["id"])]
+        other = "b" if real_side == "a" else "a"
+        assert pair[other] == MODEL[int(pair["id"])]
+
+
+def test_the_order_is_random_but_reproducible_from_the_seed():
+    a = eb.make_pairs(REAL, MODEL, seed=3)
+    b = eb.make_pairs(REAL, MODEL, seed=3)
+    c = eb.make_pairs(REAL, MODEL, seed=4)
+    assert a == b
+    assert a[1] != c[1]
+    sides = set(a[1].values())
+    assert sides == {"a", "b"}  # both sides occur across 20 pairs
+
+
+def test_pairs_file_carries_no_labels_and_key_file_carries_only_labels(tmp_path):
+    real_path, model_path = tmp_path / "real.jsonl", tmp_path / "model.jsonl"
+    real_path.write_text("".join(json.dumps({"reply": r}) + "\n" for r in REAL), encoding="utf-8")
+    model_path.write_text("".join(json.dumps({"reply": m}) + "\n" for m in MODEL), encoding="utf-8")
+    pairs_path, key_path = tmp_path / "pairs.json", tmp_path / "key.json"
+    assert eb.main(["make", "--real", str(real_path), "--model", str(model_path), "--seed", "5",
+                    "--pairs", str(pairs_path), "--key", str(key_path)]) == 0
+    pairs = json.loads(pairs_path.read_text(encoding="utf-8"))
+    key = json.loads(key_path.read_text(encoding="utf-8"))
+    assert all(set(p) == {"id", "a", "b"} for p in pairs)
+    assert set(key.values()) <= {"a", "b"}
+    for path in (pairs_path, key_path):
+        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+
+
+def test_the_pairs_and_the_key_must_be_different_files(tmp_path):
+    real_path = tmp_path / "real.jsonl"
+    real_path.write_text(json.dumps({"reply": "x"}) + "\n", encoding="utf-8")
+    with pytest.raises(eb.BlindError, match="different files"):
+        eb.main(["make", "--real", str(real_path), "--model", str(real_path), "--seed", "1",
+                 "--pairs", str(tmp_path / "same.json"), "--key", str(tmp_path / "same.json")])
+
+
+def test_replies_must_line_up_by_context():
+    with pytest.raises(eb.BlindError, match="differ in count"):
+        eb.make_pairs(REAL, MODEL[:3], seed=1)
+
+
+def test_perfect_and_chance_guesses_score_as_expected():
+    _, key = eb.make_pairs(REAL, MODEL, seed=3)
+    perfect = eb.score(dict(key), key)
+    assert perfect == {"pairs": 20, "correct": 20, "correct_rate": 1.0}
+    wrong = {pid: ("b" if side == "a" else "a") for pid, side in key.items()}
+    assert eb.score(wrong, key)["correct_rate"] == 0.0
+
+
+def test_incomplete_or_malformed_guesses_are_refused():
+    _, key = eb.make_pairs(REAL, MODEL, seed=3)
+    some = dict(list(key.items())[:-1])
+    with pytest.raises(eb.BlindError, match="no guess"):
+        eb.score(some, key)
+    bad = dict(key)
+    bad[next(iter(bad))] = "real"
+    with pytest.raises(eb.BlindError, match="must be"):
+        eb.score(bad, key)
+    with pytest.raises(eb.BlindError, match="name no pair"):
+        eb.score({**key, "99999": "a"}, key)
