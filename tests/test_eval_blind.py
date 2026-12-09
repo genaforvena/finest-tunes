@@ -77,3 +77,12 @@ def test_incomplete_or_malformed_guesses_are_refused():
         eb.score(bad, key)
     with pytest.raises(eb.BlindError, match="name no pair"):
         eb.score({**key, "99999": "a"}, key)
+
+
+def test_empty_key_is_an_error_not_a_crash():
+    # Evaluator probe (row 3.3): score({}, {}) raised ZeroDivisionError before this guard.
+    try:
+        eb.score({}, {})
+    except eb.BlindError:
+        return
+    raise AssertionError("an empty key should be rejected")

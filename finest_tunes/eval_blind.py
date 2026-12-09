@@ -67,6 +67,8 @@ def _private_write(path: str | Path, data: Any) -> None:
 
 def score(guesses: dict[str, str], key: dict[str, str]) -> dict[str, Any]:
     """Compare guesses with the key. Every key id must be guessed; a guess must be "a" or "b"."""
+    if not key:
+        raise BlindError("the key has no pairs: nothing to score")
     missing = sorted(set(key) - set(guesses))
     if missing:
         raise BlindError(f"{len(missing)} pair(s) have no guess")
