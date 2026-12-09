@@ -11,9 +11,9 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, the CPU smoke
 run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 28 rows in the acceptance table, twenty-four are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
-1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 5.1, 6.1),
-three need the owner (3.6, 4.5, 5.2) and one is `todo` (4.4).
+Of the 28 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
+1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1),
+and three need the owner (3.6, 4.5, 5.2).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -168,11 +168,14 @@ Your text messages in a private chat get a reply; anything else (other senders, 
 group or channel, non-text) gets nothing. It keeps the last `--context-messages` messages per chat
 in memory, `/reset` clears one chat and answers `context cleared`, and a failed generation sends
 nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft`. Replies are
-sampled (temperature 0.8, top-p 0.95, top-k 40, at most 96 new tokens), stop at the end of the turn
-and drop a leading empty think block. The fake-server tests cover malformed, non-list and stranger
-replies (row 4.1 is `verified`), and a smoke run against the fake server with the real model sent one
-reply (row 4.4 is `todo` again: the stop-at-chat-end test fails). `recipes/` holds placeholder systemd
-user units for the bot and for a llama.cpp server with an omp model entry (row 4.3).
+sampled (temperature 0.7, top-p 0.9, top-k 40, repetition penalty 1.1, no repeated 3-gram) with a
+512-token safety cap: a reply normally ends at the chat-end token, and only one that reaches the cap
+is sent cut. A reply drops a leading empty think block, speaker labels and an echo of your message.
+Long replies are split at 4000 characters (Telegram's limit is 4096). The fake-server tests cover
+malformed, non-list and stranger replies, the reply cleaning and the splitting (rows 4.1, 4.2 are
+`verified`), and the real clone ran as a bot for the owner next to the older bots (row 4.4 is
+`verified`). `recipes/` holds placeholder systemd user units for the bot and for a llama.cpp server
+with an omp model entry (row 4.3).
 
 ## 7. Share (optional)
 
@@ -197,4 +200,4 @@ an adapter is row 5.2, the owner's decision, and is not available yet.
 
 Read [design.md](design.md) for the choices, [privacy.md](privacy.md) before touching real data, and
 [acceptance.md](acceptance.md) for what actually works. The steps needing the real GPU, the real
-adapter or the owner wait on rows 3.6, 4.4, 4.5 and 5.2.
+adapter or the owner wait on rows 3.6, 4.5 and 5.2.
