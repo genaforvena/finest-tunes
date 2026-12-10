@@ -50,7 +50,7 @@ Both are read by `finest_tunes.reader` (rows 1.2, 1.2a) and give the same messag
 python3 -c "from finest_tunes.reader import read_export_file; print([(c.name, len(c.messages)) for c in read_export_file('examples/simple_dialogs/export.json')])"
 ```
 
-The builder and scrubber (rows 1.3, 1.4) are library code with tests, not wired into a command yet:
+The builder (row 1.3) is library code wired into `prepare` (step 3); the scrubber (row 1.4) is library code with tests, not wired into a command yet:
 
 ```sh
 python3 -m pytest tests/test_builder.py tests/test_scrub.py
