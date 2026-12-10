@@ -224,3 +224,14 @@ def test_main_window_fifty_keeps_the_long_chat_whole_and_uses_loglik(capsys):
 def test_main_needs_a_model_or_injected_functions():
     with pytest.raises(SystemExit):
         ec.main(["--no-loglik"])
+
+
+def test_llama_url_needs_the_tokenizer_directory_and_skips_loglik(capsys):
+    # --llama-url without --base is a usage error (the tokenizer comes from --base); no model is loaded here.
+    import pytest
+
+    from tools import eval_conversation as ec
+
+    with pytest.raises(SystemExit):
+        ec.main(["--llama-url", "http://127.0.0.1:1"])
+    assert "--base" in capsys.readouterr().err

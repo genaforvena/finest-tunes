@@ -241,13 +241,25 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
     p.add_argument("--memory-window", type=int, default=DEFAULT_CONTEXT_MESSAGES,
                    help="verbatim messages in the bot's window (8 = ChatContext(max_messages=8))")
     p.add_argument("--dialogues", type=Path, help="private dialogues file (load_dialogues shape), optional")
+    p.add_argument("--llama-url", help="URL of a llama.cpp server with the adapter loaded (the bot's --llama-url "
+                                       "path); replies come from it. Needs --base for the tokenizer; no loglik then")
     p.add_argument("--no-loglik", action="store_true", help="skip the context-sensitivity check")
     p.add_argument("--out", type=Path, help="also write the summary JSON here")
     args = p.parse_args(argv)
 
-    if reply_fn is None or (loglik is None and not args.no_loglik):
+    if args.llama_url:
+        # The same HTTP reply path the clone bot uses; the server owns the weights, this process needs no GPU.
+        if args.base is None:
+            p.error("--base (the tokenizer directory) is required with --llama-url")
+        from transformers import AutoTokenizer
+
+        from finest_tunes.bot import make_llama_reply
+        tok =AutoTokenizer.from_pretrained(args.base, trust_remote_code=True, use_fast=False)
+        reply_fn = reply_fn or make_llama_reply(tok, args.llama_url)
+        args.no_loglik = True  # the llama.cpp path returns no per-token likelihood of the real context
+    elif reply_fn is None or (loglik is None and not args.no_loglik):
         if args.base is None or args.adapter is None:
-            p.error("--base and --adapter are required unless reply_fn and loglik are injected")
+            p.error("--base and --adapter are required unless --llama-url or injected reply_fn and loglik are given")
         from finest_tunes.bot import load_model, make_reply
         tok, model = load_model(args.base, args.adapter)
         reply_fn = reply_fn or make_reply(tok, model)
