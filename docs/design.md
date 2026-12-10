@@ -47,6 +47,17 @@ repeat it for themselves without reading anything but these pages.
   `$FT_HOME`. `recipes/` holds a systemd user unit template and an optional sandbox example for the
   bot, plus a llama.cpp server unit (row 4.3).
 
+## Drafts mode (planned)
+
+A second way to use the clone, specified by rows 7.1 to 7.7 and not started (all `todo`): the clone
+watches an allowlist of chats and writes one draft reply for an incoming message, shown only to you
+with buttons send, edit and skip. The allowlist starts empty and changes only through your bot
+commands. Exactly one function may send from your account, and only after your approval of that
+draft; the listener itself only reads and never marks a chat read, reacts, types or sends. A draft
+expires unsent once you have replied in that chat. Metrics are counts only (drafts made, sent
+unchanged, edit distance, skips), and the first run of the listener against the real account needs
+your approval (row 7.7).
+
 ## Evaluation
 
 A lower loss does not mean a better clone: a previous experiment with another model scored well on held-out

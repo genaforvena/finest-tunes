@@ -9,6 +9,7 @@ What is where:
 | Your Telegram export, prepared examples | `$FT_HOME/data/` | never |
 | Adapters trained on your chats | `$FT_HOME/runs/` | only through the publish step |
 | Bot token, allow-list | `$FT_HOME/bot/` | never |
+| Drafts allowlist and draft log (planned, rows 7.1-7.6) | `$FT_HOME` | never |
 | Evaluation numbers | docs and walls | yes (numbers only, no text) |
 | Mirror-probe texts (your messages, the clone's replies) | `$FT_HOME/probe/` | never |
 
