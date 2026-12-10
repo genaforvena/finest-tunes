@@ -406,7 +406,8 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
     return reply
 
 
-def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_NEW_TOKENS) -> ReplyFn:
+def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_NEW_TOKENS,
+                     seed: int | None = None) -> ReplyFn:
     """A reply function that asks a llama.cpp server (base plus LoRA, row 4.3 serving) for the reply.
 
     The prompt is the same token ids make_reply feeds the model, so both paths see identical input. The server
@@ -423,6 +424,8 @@ def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_
         body = {"prompt": ids, "stream": True, "n_predict": max_new_tokens, "cache_prompt": True,
                 "temperature": SAMPLE_TEMPERATURE, "top_p": SAMPLE_TOP_P, "top_k": SAMPLE_TOP_K,
                 "repeat_penalty": SAMPLE_REPETITION_PENALTY, "stop": [CHAT_END]}
+        if seed is not None:  # the evaluator's fixed seed, so two eval runs compare; the bot passes none and samples
+            body["seed"] = seed
         req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),  # noqa: S310 -- the server URL is the operator's own, given on the command line
                                      headers={"Content-Type": "application/json"}, method="POST")
         pieces: list[str] = []

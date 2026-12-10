@@ -125,6 +125,10 @@ def dominant_script(text: str) -> str | None:
     return max(counts, key=lambda k: counts[k])
 
 
+# Fixed llama.cpp sampling seed for eval replies: two runs with the same adapter and window compare, not sampling noise.
+EVAL_LLAMA_SEED = 0
+
+
 def shuffled_context(messages: list[dict[str, str]], seed: int) -> list[dict[str, str]] | None:
     """A deterministic permutation of the turns, keeping the last turn last. None if it cannot differ."""
     if len(messages) < 3 or len({m["content"] for m in messages[:-1]}) < 2:
@@ -255,7 +259,7 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
 
         from finest_tunes.bot import make_llama_reply
         tok = AutoTokenizer.from_pretrained(args.base, trust_remote_code=True, use_fast=False)
-        reply_fn = reply_fn or make_llama_reply(tok, args.llama_url)
+        reply_fn = reply_fn or make_llama_reply(tok, args.llama_url, seed=EVAL_LLAMA_SEED)
         args.no_loglik = True  # the llama.cpp path returns no per-token likelihood of the real context
     elif reply_fn is None or (loglik is None and not args.no_loglik):
         if args.base is None or args.adapter is None:

@@ -235,3 +235,40 @@ def test_llama_url_needs_the_tokenizer_directory_and_skips_loglik(capsys):
     with pytest.raises(SystemExit):
         ec.main(["--llama-url", "http://127.0.0.1:1"])
     assert "--base" in capsys.readouterr().err
+
+
+def test_llama_reply_sends_the_eval_seed_and_the_bot_sends_none(monkeypatch):
+    import finest_tunes.bot as bot
+
+    sent = []
+
+    class _Body:
+        def __init__(self, data):
+            self._lines = [data]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def __iter__(self):
+            return iter(self._lines)
+
+    class _Tok:
+        def apply_chat_template(self, messages, **kwargs):
+            return "prompt"
+
+        def encode(self, text, **kwargs):
+            return [1, 2, 3]
+
+    def fake_urlopen(req, *a, **k):
+        sent.append(json.loads(req.data.decode("utf-8")))
+        return _Body(b'data: {"content": "ok", "stop": true, "tokens_predicted": 1}\n')
+
+    monkeypatch.setattr(bot.urllib.request, "urlopen", fake_urlopen)
+    msgs = [{"role": "user", "content": "hi"}]
+    bot.make_llama_reply(_Tok(), "http://x", seed=0)(1, msgs)
+    bot.make_llama_reply(_Tok(), "http://x")(1, msgs)
+    assert sent[0]["seed"] == 0
+    assert "seed" not in sent[1]
