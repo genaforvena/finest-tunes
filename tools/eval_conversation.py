@@ -75,6 +75,15 @@ SCRIPTS: list[dict[str, Any]] = [
         "Какой фильм стоит посмотреть на выходных?"]},
 ]
 
+# One long chat: fifty turns of about sixty words each, the window the bot keeps in full. Its prompt is about
+# 3.1k tokens, under the reply room (MAX_POSITIONS - MAX_NEW_TOKENS), so the wall and the chat template head
+# must survive; a reply that loses its last turns or its template is what this chat catches. Synthetic.
+_LONG_WORDS = ("the bike chain slipped again after the ride to the lake and we checked gears wheels brakes "
+               "tyres valve pump oil cable bolt spring").split()
+LONG_SCRIPT: dict[str, Any] = {"name": "s13-long-bike", "kind": "hold", "turns": [
+    f"Message {i}: " + " ".join(_LONG_WORDS[(i + k) % len(_LONG_WORDS)] for k in range(60)) + "."
+    for i in range(50)]}
+
 
 def load_dialogues(path: Path) -> list[dict[str, Any]]:
     """Read dialogues of the same shape as SCRIPTS from a JSON file (the private variant, held-out owner chats)."""

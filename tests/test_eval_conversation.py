@@ -168,3 +168,19 @@ def test_load_dialogues_accepts_the_shape_and_rejects_others(tmp_path):
     bad.write_text(json.dumps([{"name": "x", "turns": [1, 2]}]), encoding="utf-8")
     with pytest.raises(ValueError):
         ec.load_dialogues(bad)
+
+
+def test_long_chat_is_fifty_turns_of_about_sixty_words_and_keeps_its_last_turn():
+    turns = ec.LONG_SCRIPT["turns"]
+    assert len(turns) == 50
+    assert all(55 <= len(t.split()) <= 65 for t in turns)
+    seen = []
+
+    def reply(chat_id, messages):
+        seen.append((len(messages), messages[-1]["content"], messages[-1]["role"]))
+        return "the valve and the pump are fine"
+
+    ec.run_dialogues([ec.LONG_SCRIPT], reply, memory_window=50)
+    assert len(seen) == 50
+    assert seen[-1][0] == 50  # the bot's full window: nothing older than fifty messages is sent
+    assert seen[-1][1] == turns[-1] and seen[-1][2] == "user"  # the newest user turn is the last one in the prompt
