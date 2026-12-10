@@ -206,6 +206,10 @@ python3 -m finest_tunes.publish --adapter <adapter directory> --run-json <run.js
     --confirm <confirmation file> --out <a directory under $FT_HOME> (--canary <text> | --no-canary)
 ```
 
+By default the gate allows at most 0 shared 8-grams per reply, a rare-word rate of 0.05, at least 20
+judged replies, n at most 8, a rare-word threshold of at least 2 and a corpus of at least 100
+messages; `--max-shared`, `--max-rare-rate`, `--min-count`, `--max-n`, `--min-rare-max` and
+`--min-corpus` loosen or tighten each (`python3 -m finest_tunes.publish --help` lists them).
 The confirmation file is yours and must name the adapter's sha256. When the gate passes it writes
 `model-card.md` with identities, thresholds and counts, never text, and uploads nothing. Publishing
 an adapter is row 5.2, the owner's decision, and is not available yet.
