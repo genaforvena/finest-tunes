@@ -221,11 +221,13 @@ Your text messages in a private chat get a reply; anything else (other senders, 
 group or channel, non-text) gets nothing. It keeps the last `--context-messages` turns per chat
 verbatim (50 by default): when older turns fall out, every 10 of them are folded into a short
 conversation wall (at most 250 words, written by the base model with the adapter off, so it does
-not need a second copy of the weights), which is put in the prompt as a system turn. The prompt
-is bounded to 8192 positions minus the reply cap: when it is too long, the oldest whole turns are
-dropped first, and the wall and the template head stay; only a single turn that alone is too long
-loses its start. `/reset` or `/clear` wipes one chat (its turns and its wall) and answers
-`context cleared`; `/wall` shows the wall. The per-chat state is saved after every change under
+not need a second copy of the weights), which is put in the prompt as a system turn. With
+`--llama-url` there is no wall: the bot keeps the last turns only, because the server has no
+adapter-off switch here. The prompt is bounded to 8192 positions minus the reply cap: when it is
+too long, the oldest whole turns are dropped first, and the wall and the template head stay; only
+a single turn that alone is too long loses its start. `/reset` or `/clear` wipes one chat (its
+turns and its wall) and answers `context cleared`; `/wall` shows the wall. The per-chat state is
+saved after every change under
 `--state-dir` (default `$FT_HOME/bot/state/conversation.json`, mode 600: it holds message text, so
 keep it private), so a restart keeps the thread. A failed generation sends nothing and logs only
 the exception's type; a failed summary keeps the turns for the next try. It needs `torch`,

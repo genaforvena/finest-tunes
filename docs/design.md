@@ -38,7 +38,9 @@ repeat it for themselves without reading anything but these pages.
   prompt ids, sampling settings and stop string. It keeps a bounded context per chat (the
   last 50 turns verbatim by default) plus a conversation wall: older turns are folded into a short
   summary written by the base model with the adapter off, and the whole per-chat state is saved
-  under `$FT_HOME/bot/state` (mode 600, it holds message text) so a restart keeps the thread.
+  under `$FT_HOME/bot/state` (mode 600, it holds message text) so a restart keeps the thread. The
+  `--llama-url` path keeps the turns only: the llama.cpp server has no adapter-off switch, so it
+  writes no wall.
   `/reset` or `/clear` clears one chat, `/wall` shows its wall, it sends nothing when generation fails,
   shows `typing` while generating, stops a reply at 150 s of wall clock, logs only counts and
   exception types and never message text, and reads its token from `FT_BOT_TOKEN` or a file under
