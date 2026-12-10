@@ -1,0 +1,167 @@
+"""Owner-versus-clone closeness for the mirror probe (acceptance row 3.8).
+
+Stdlib only. Reports counts and distances; never prints message text.
+
+The question: are the clone's replies closer to the owner's style than the owner is to himself
+or herself? Every distance is measured against a null built from the owner's own messages: the
+owner's set is split at random into two halves (seeded, repeated), and the same distance is taken
+between the halves. The clone is close enough only if its distance sits inside the owner-versus-owner
+spread. No verdict is given below --min-n texts on each side.
+
+Usage: python tools/eval_mirror.py OWNER.json CLONE.json [--seed N] [--splits K] [--min-n N]
+  OWNER.json and CLONE.json are JSON lists of strings. Keep both files under $FT_HOME/probe/, mode 600.
+"""
+
+import argparse
+import json
+import random
+import re
+import statistics
+import sys
+import unicodedata
+from collections import Counter
+
+_TERMINAL = set(".!?…")
+_PUNCT_RE = re.compile(r"[.,!?;:…\-—–\"'«»()]")
+
+
+def _is_emoji(ch):
+    cp = ord(ch)
+    return 0x1F300 <= cp <= 0x1FAFF or 0x2600 <= cp <= 0x27BF or 0x1F000 <= cp <= 0x1F2FF
+
+
+def _script_of(ch):
+    try:
+        name = unicodedata.name(ch)
+    except ValueError:
+        return "other"
+    for prefix in ("LATIN", "CYRILLIC"):
+        if name.startswith(prefix):
+            return prefix.lower()
+    return "other"
+
+
+def scalars(text):
+    """Counts-level features of one message. Returns a dict of floats."""
+    n = len(text)
+    letters = [c for c in text if c.isalpha()]
+    scripts = Counter(_script_of(c) for c in letters)
+    n_letters = max(1, len(letters))
+    return {
+        "length": float(n),
+        "cyrillic": scripts["cyrillic"] / n_letters,
+        "latin": scripts["latin"] / n_letters,
+        "punct_per_100": 100.0 * len(_PUNCT_RE.findall(text)) / max(1, n),
+        "emoji_per_100": 100.0 * sum(1 for c in text if _is_emoji(c)) / max(1, n),
+        "terminal": 1.0 if text.rstrip()[-1:] in _TERMINAL else 0.0,
+    }
+
+
+def trigrams(text):
+    """Normalised character trigram profile (lower-cased, whitespace collapsed)."""
+    s = " " + re.sub(r"\s+", " ", text.lower()).strip() + " "
+    grams = Counter(s[i:i + 3] for i in range(len(s) - 2))
+    total = sum(grams.values()) or 1
+    return {g: c / total for g, c in grams.items()}
+
+
+def trigram_distance(p, q):
+    """Total variation distance between two trigram profiles, 0 (same) to 1 (disjoint)."""
+    keys = set(p) | set(q)
+    return 0.5 * sum(abs(p.get(k, 0.0) - q.get(k, 0.0)) for k in keys)
+
+
+def set_profile(texts):
+    """Aggregate profile of a set: mean of the scalar features and the pooled trigram profile."""
+    feats = [scalars(t) for t in texts]
+    means = {k: statistics.fmean(f[k] for f in feats) for k in feats[0]} if feats else {}
+    pooled = Counter()
+    for t in texts:
+        pooled.update(trigrams(t))
+    total = sum(pooled.values()) or 1
+    return {"means": means, "tri": {g: c / total for g, c in pooled.items()}}
+
+
+def set_distance(a, b):
+    """Closeness of two set profiles: trigram total variation plus scaled scalar gaps.
+
+    The scalar gaps are each divided by the larger of the two means (or 1), so no feature dominates
+    by its units. The result is the sum of the trigram distance and the mean scaled gap.
+    """
+    tri = trigram_distance(a["tri"], b["tri"])
+    gaps = []
+    for k in a["means"]:
+        scale = max(abs(a["means"][k]), abs(b["means"][k]), 1.0)
+        gaps.append(abs(a["means"][k] - b["means"][k]) / scale)
+    return tri + (statistics.fmean(gaps) if gaps else 0.0)
+
+
+def null_spread(owner, seed, splits):
+    """Owner-versus-owner distances over random half splits of the owner's own messages."""
+    rng = random.Random(seed)  # noqa: S311 -- a fixed shuffle for an evaluation, not security
+    half = len(owner) // 2
+    out = []
+    for _ in range(splits):
+        idx = list(range(len(owner)))
+        rng.shuffle(idx)
+        left = [owner[i] for i in idx[:half]]
+        right = [owner[i] for i in idx[half:2 * half]]
+        out.append(set_distance(set_profile(left), set_profile(right)))
+    return sorted(out)
+
+
+def evaluate(owner, clone, seed=0, splits=200, min_n=30):
+    """Return a report dict of counts and distances. Never includes text."""
+    report = {"owner_n": len(owner), "clone_n": len(clone), "min_n": min_n}
+    if len(owner) < 4 or not clone:
+        report["verdict"] = "INSUFFICIENT"
+        return report
+    spread = null_spread(owner, seed, splits)
+    o_prof = set_profile(owner)
+    c_prof = set_profile(clone)
+    d_clone = set_distance(o_prof, c_prof)
+    lo = spread[int(0.05 * (len(spread) - 1))]
+    hi = spread[int(0.95 * (len(spread) - 1))]
+    report.update({
+        "owner_vs_owner_p05": round(lo, 4),
+        "owner_vs_owner_median": round(statistics.median(spread), 4),
+        "owner_vs_owner_p95": round(hi, 4),
+        "owner_vs_clone": round(d_clone, 4),
+        # One-sided on purpose: a clone closer to the owner than the null is not a failure (too-close
+        # copying is row 3.4's job). The null uses halves of the owner's set, so its sample noise is
+        # larger than the clone-vs-owner comparison; the one-sided bar is the conservative direction.
+        "clone_within_spread": d_clone <= hi,
+        "owner_means": {k: round(v, 3) for k, v in o_prof["means"].items()},
+        "clone_means": {k: round(v, 3) for k, v in c_prof["means"].items()},
+    })
+    if min(len(owner), len(clone)) < min_n:
+        report["verdict"] = "INSUFFICIENT"
+    else:
+        report["verdict"] = "CLOSE" if report["clone_within_spread"] else "FAR"
+    return report
+
+
+def _load(path):
+    with open(path, encoding="utf-8") as fh:
+        data = json.load(fh)
+    if not isinstance(data, list) or not all(isinstance(x, str) for x in data):
+        raise SystemExit(f"{path}: expected a JSON list of strings")
+    return data
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("owner")
+    ap.add_argument("clone")
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--splits", type=int, default=200)
+    ap.add_argument("--min-n", type=int, default=30)
+    args = ap.parse_args(argv)
+    report = evaluate(_load(args.owner), _load(args.clone), args.seed, args.splits, args.min_n)
+    json.dump(report, sys.stdout, indent=2, ensure_ascii=False)
+    print()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

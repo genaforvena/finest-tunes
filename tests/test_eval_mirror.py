@@ -1,0 +1,125 @@
+"""Tests for tools/eval_mirror.py (acceptance row 3.8). Synthetic text only."""
+
+import json
+import random
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+import eval_mirror as em  # noqa: E402
+
+TOOL = Path(__file__).resolve().parents[1] / "tools" / "eval_mirror.py"
+
+WORDS_A = ["ok", "sure", "see", "you", "tomorrow", "maybe", "later", "fine", "thanks", "hmm"]
+WORDS_B = ["zebra", "quantum", "harbour", "kettle", "lantern", "velvet", "orbit", "cactus"]
+
+
+def _messages(rng, n, words, emoji=False, cyr=False):
+    out = []
+    for _ in range(n):
+        k = rng.randint(3, 9)
+        text = " ".join(rng.choice(words) for _ in range(k))
+        if cyr:
+            text = "Привет " + text
+        if emoji:
+            text += " 🙂"
+        out.append(text + rng.choice(["", ".", "!", "?"]))
+    return out
+
+
+def test_scalars_counts_script_emoji_and_terminal():
+    s = em.scalars("Привет 🙂!")
+    assert s["cyrillic"] == pytest.approx(1.0)
+    assert s["latin"] == 0.0
+    assert s["emoji_per_100"] > 0
+    assert s["terminal"] == 1.0
+    s2 = em.scalars("hello there")
+    assert s2["latin"] == pytest.approx(1.0)
+    assert s2["terminal"] == 0.0
+
+
+def test_scalars_empty_message_does_not_divide_by_zero():
+    s = em.scalars("")
+    assert s["length"] == 0.0 and s["terminal"] == 0.0
+
+
+def test_identical_sets_have_zero_distance():
+    rng = random.Random(1)  # noqa: S311 -- seeded evaluation data
+    msgs = _messages(rng, 40, WORDS_A)
+    p = em.set_profile(msgs)
+    assert em.set_distance(p, p) == pytest.approx(0.0)
+
+
+def test_disjoint_profiles_have_large_distance():
+    assert em.trigram_distance({"abc": 1.0}, {"xyz": 1.0}) == pytest.approx(1.0)
+
+
+def test_clone_drawn_from_owner_style_is_close():
+    rng = random.Random(2)  # noqa: S311 -- seeded evaluation data
+    owner = _messages(rng, 60, WORDS_A)
+    clone = _messages(random.Random(3), 60, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, clone, seed=0, splits=100, min_n=30)
+    assert rep["verdict"] == "CLOSE"
+    assert rep["clone_within_spread"] is True
+
+
+def test_clone_in_another_style_is_far():
+    rng = random.Random(4)  # noqa: S311 -- seeded evaluation data
+    owner = _messages(rng, 60, WORDS_A)
+    clone = _messages(random.Random(5), 60, WORDS_B, emoji=True, cyr=True)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, clone, seed=0, splits=100, min_n=30)
+    assert rep["verdict"] == "FAR"
+    assert rep["owner_vs_clone"] > rep["owner_vs_owner_p95"]
+
+
+def test_below_min_n_gives_no_verdict():
+    rng = random.Random(6)  # noqa: S311 -- seeded evaluation data
+    owner = _messages(rng, 60, WORDS_A)
+    clone = _messages(rng, 10, WORDS_A)
+    rep = em.evaluate(owner, clone, splits=50, min_n=30)
+    assert rep["verdict"] == "INSUFFICIENT"
+
+
+def test_empty_clone_is_insufficient():
+    rep = em.evaluate(["a b c d e"] * 40, [], splits=10, min_n=30)
+    assert rep["verdict"] == "INSUFFICIENT"
+
+
+def test_report_never_contains_input_text():
+    rng = random.Random(7)  # noqa: S311 -- seeded evaluation data
+    owner = _messages(rng, 40, WORDS_A)
+    clone = _messages(rng, 40, WORDS_B)
+    rep = em.evaluate(owner, clone, splits=20, min_n=30)
+    blob = json.dumps(rep, ensure_ascii=False)
+    for text in owner[:5] + clone[:5]:
+        assert text not in blob
+
+
+def test_cli_reads_json_lists_and_prints_report(tmp_path):
+    rng = random.Random(8)  # noqa: S311 -- seeded evaluation data
+    o = tmp_path / "owner.json"
+    c = tmp_path / "clone.json"
+    o.write_text(json.dumps(_messages(rng, 40, WORDS_A)), encoding="utf-8")
+    c.write_text(json.dumps(_messages(rng, 40, WORDS_A)), encoding="utf-8")
+    res = subprocess.run(
+        [sys.executable, "-I", str(TOOL), str(o), str(c), "--splits", "20"],
+        capture_output=True, text=True, check=True,
+    )
+    rep = json.loads(res.stdout)
+    assert rep["owner_n"] == 40 and rep["clone_n"] == 40
+    assert rep["verdict"] in {"CLOSE", "FAR"}
+
+
+def test_cli_rejects_non_list(tmp_path):
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"a": 1}), encoding="utf-8")
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps(["x"]), encoding="utf-8")
+    res = subprocess.run(
+        [sys.executable, "-I", str(TOOL), str(bad), str(good)],
+        capture_output=True, text=True,
+    )
+    assert res.returncode != 0
