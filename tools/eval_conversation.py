@@ -254,7 +254,7 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
         from transformers import AutoTokenizer
 
         from finest_tunes.bot import make_llama_reply
-        tok =AutoTokenizer.from_pretrained(args.base, trust_remote_code=True, use_fast=False)
+        tok = AutoTokenizer.from_pretrained(args.base, trust_remote_code=True, use_fast=False)
         reply_fn = reply_fn or make_llama_reply(tok, args.llama_url)
         args.no_loglik = True  # the llama.cpp path returns no per-token likelihood of the real context
     elif reply_fn is None or (loglik is None and not args.no_loglik):
