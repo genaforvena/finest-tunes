@@ -167,16 +167,22 @@ way it sends your account a fixed ready message once a warm-up reply worked (sup
 
 ```sh
 python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model directory> \
-    --adapter <adapter directory> [--context-messages 16]
+    --adapter <adapter directory> [--context-messages 50] [--state-dir <dir>]
 # or with the weights in a llama.cpp server that has the adapter loaded (row 4.3):
 python3 -m finest_tunes.bot --owner-id <your numeric id> --base <base model directory> \
     --llama-url http://127.0.0.1:8080
 ```
 
 Your text messages in a private chat get a reply; anything else (other senders, messages from a
-group or channel, non-text) gets nothing. It keeps the last `--context-messages` messages per chat
-in memory, `/reset` clears one chat and answers `context cleared`, and a failed generation sends
-nothing and logs only the exception's type. It needs `torch`, `transformers` and `peft` (the
+group or channel, non-text) gets nothing. It keeps the last `--context-messages` turns per chat
+verbatim (50 by default): when older turns fall out, every 10 of them are folded into a short
+conversation wall (at most 250 words, written by the base model with the adapter off, so it does
+not need a second copy of the weights), which is put in the prompt as a system turn. `/reset` or
+`/clear` wipes one chat (its turns and its wall) and answers `context cleared`; `/wall` shows the
+wall. The per-chat state is saved after every change under `--state-dir` (default
+`$FT_HOME/bot/state/conversation.json`, mode 600: it holds message text, so keep it private), so
+a restart keeps the thread. A failed generation sends nothing and logs only the exception's type;
+a failed summary keeps the turns for the next try. It needs `torch`, `transformers` and `peft` (the
 `--llama-url` path needs only `transformers` for the tokenizer). While it generates, the chat shows
 `typing`, and a reply stops at 150 s of wall clock, sending what exists. Replies are sampled
 (temperature 0.7, top-p 0.9, top-k 40, repetition penalty 1.1, no repeated 3-gram) with a 512-token

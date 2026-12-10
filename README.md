@@ -24,7 +24,9 @@ claims what is `verified` there.
    The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
    test for you to take, and a memorisation probe.
-5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat.
+5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
+   keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones,
+   saved under `$FT_HOME` so a restart keeps the thread; `/clear` forgets a chat.
 6. **Share** (optional): the publish step refuses unless the memorisation probe passed for this
    adapter and you confirmed it yourself.
 

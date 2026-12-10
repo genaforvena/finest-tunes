@@ -34,8 +34,11 @@ repeat it for themselves without reading anything but these pages.
 - **Serving**: a long-polling Telegram bot (`finest_tunes.bot`) that answers only the owner's account;
   every other sender gets nothing. By default it loads base model plus adapter on the GPU; with
   `--llama-url` the weights live in a llama.cpp server and the bot only streams from it with the same
-  prompt ids, sampling settings and stop string. It keeps a bounded context per chat in memory (the
-  last 16 messages by default), clears one chat on `/reset`, sends nothing when generation fails,
+  prompt ids, sampling settings and stop string. It keeps a bounded context per chat (the
+  last 50 turns verbatim by default) plus a conversation wall: older turns are folded into a short
+  summary written by the base model with the adapter off, and the whole per-chat state is saved
+  under `$FT_HOME/bot/state` (mode 600, it holds message text) so a restart keeps the thread.
+  `/reset` or `/clear` clears one chat, `/wall` shows its wall, it sends nothing when generation fails,
   shows `typing` while generating, stops a reply at 150 s of wall clock, logs only counts and
   exception types and never message text, and reads its token from `FT_BOT_TOKEN` or a file under
   `$FT_HOME`. `recipes/` holds a systemd user unit template and an optional sandbox example for the
