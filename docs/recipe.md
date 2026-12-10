@@ -15,8 +15,8 @@ Of the 30 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1),
 three need the owner (3.6, 4.5, 5.2) and two are `landed`: the conversation-coherence scorer (row
 3.7, `tools/eval_conversation.py`) and the mirror-probe scorer (row 3.8, `tools/eval_mirror.py`,
-written and tested; the probe run waits for the bot's `/probe` and `/skip`). Their drivers and
-tests are in, and their numbers wait for a GPU run or for the probe.
+written and tested; the probe run waits for the replies). Their drivers and tests are in, and their
+numbers wait for a GPU run or for the probe.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -189,8 +189,9 @@ replies, on length, script share, punctuation, emoji, terminal punctuation and c
 and prints counts and distances as JSON, never text. It has no absolute bar: it builds a null from
 your own messages split at random into halves, and the clone counts as CLOSE only if its distance to
 you is no farther than the 95th percentile of that owner-versus-owner spread. It gives no verdict
-below 30 texts on either side. The probe that produces the replies (the bot's `/probe`) is the
-evaluator's; keep its files under `$FT_HOME/probe/`, mode 600. The synthetic prompt pool is public
+below 30 texts on either side. The probe that produces the replies is the evaluator's; the bot
+itself has no probe command (only `/reset`, `/clear` and `/wall`). Keep its files under
+`$FT_HOME/probe/`, mode 600. The synthetic prompt pool is public
 and lives in the repository (`examples/mirror_prompts/prompts.json`, 72 prompts, no chat text).
 
 ```sh
