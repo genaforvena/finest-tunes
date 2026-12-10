@@ -161,6 +161,11 @@ python3 tools/eval_memorise.py <replies.json> <corpus.json>
 The real adapter was evaluated with the first, second and fourth checks (row 3.5); the numbers are in
 [acceptance.md](acceptance.md), and the blind test on it (row 3.6) is the owner's.
 
+The conversation-coherence scorer is row 3.7 and has no command yet: `tools/eval_conversation.py`
+plays the scripted synthetic chats through the bot's own memory window and scores each reply, but a
+driver that supplies a model's reply and likelihood functions is not written, so its numbers are not
+reported. Its tests run with `python3 -m pytest tests/test_eval_conversation.py`.
+
 ## 6. Serve
 
 A Telegram bot that answers only your account; everyone else gets nothing (rows 4.1, 4.2). With
