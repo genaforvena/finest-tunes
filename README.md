@@ -23,7 +23,8 @@ claims what is `verified` there.
 3. **Train** a (Q)LoRA on [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) on one 12 GB GPU.
    The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
-   test for you to take, and a memorisation probe.
+   test for you to take, a memorisation probe, and scripted multi-turn chats that check the bot stays
+   coherent in context.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones,
    saved under `$FT_HOME` so a restart keeps the thread; `/clear` forgets a chat. A prompt longer
@@ -37,8 +38,8 @@ this repository is maintained.
 ## Try it without any data
 
 `examples/` holds a synthetic chat in the real export format (Telegram Desktop JSON and the simple
-dialogs format), so the whole path can run without anyone's history: the steps run end to end on
-that data in CI. [docs/recipe.md](docs/recipe.md) has the steps and
+dialogs format), so the whole path, including the scripted evaluation chats, can run without anyone's
+history: the steps run end to end on that data in CI. [docs/recipe.md](docs/recipe.md) has the steps and
 [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
 ## Licence
