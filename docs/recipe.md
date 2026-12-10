@@ -13,9 +13,10 @@ run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
 Of the 30 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1),
-three need the owner (3.6, 4.5, 5.2), and two scorers are `landed`: the conversation-coherence scorer
-(row 3.7, `tools/eval_conversation.py`) and the mirror-probe scorer (row 3.8, `tools/eval_mirror.py`).
-Their drivers and tests are in, and their numbers wait for a GPU run or for the probe.
+three need the owner (3.6, 4.5, 5.2), one scorer is `landed` (the conversation-coherence scorer, row
+3.7, `tools/eval_conversation.py`) and one is `todo` (the mirror-probe scorer, row 3.8,
+`tools/eval_mirror.py`, written and tested but waiting for the probe run). Their drivers and tests
+are in, and their numbers wait for a GPU run or for the probe.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
