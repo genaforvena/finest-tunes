@@ -23,8 +23,9 @@ claims what is `verified` there.
 3. **Train** a (Q)LoRA on [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) on one 12 GB GPU.
    The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
-   test for you to take, a memorisation probe, and scripted multi-turn chats that check the bot stays
-   coherent in context.
+   test for you to take, a memorisation probe, scripted multi-turn chats that check the bot stays
+   coherent in context, and a mirror probe that compares the clone's style with yours against how much
+   your own messages vary.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones,
    saved under `$FT_HOME` so a restart keeps the thread; `/clear` forgets a chat. A prompt longer

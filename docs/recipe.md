@@ -11,10 +11,11 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, the CPU smoke
 run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 29 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
+Of the 30 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1),
-three need the owner (3.6, 4.5, 5.2), and the conversation-coherence scorer (row 3.7,
-`tools/eval_conversation.py`) is `landed`: its driver and tests are in, and the numbers wait for a GPU run.
+three need the owner (3.6, 4.5, 5.2), and two scorers are `landed`: the conversation-coherence scorer
+(row 3.7, `tools/eval_conversation.py`) and the mirror-probe scorer (row 3.8, `tools/eval_mirror.py`).
+Their drivers and tests are in, and their numbers wait for a GPU run or for the probe.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -139,9 +140,9 @@ default). Check free GPU memory first; never kill another process to get room.
 
 ## 5. Evaluate
 
-Five checks: held-out likelihood, style statistics, the blind test you take yourself, the
-memorisation probe and the conversation-coherence scorer (rows 3.1 to 3.7). Each is a separate
-command today, not one `eval` subcommand:
+Six checks: held-out likelihood, style statistics, the blind test you take yourself, the
+memorisation probe, the conversation-coherence scorer and the mirror-probe scorer (rows 3.1 to 3.8).
+Each is a separate command today, not one `eval` subcommand:
 
 ```sh
 # held-out loss of base versus base plus adapter (row 3.1; needs torch and peft)
@@ -177,6 +178,20 @@ python3 tools/eval_conversation.py --base <base model directory> --llama-url htt
 ```
 
 Its tests run with `python3 -m pytest tests/test_eval_conversation.py` and need no GPU.
+
+The mirror-probe scorer (row 3.8) compares two JSON lists of texts, your own messages and the clone's
+replies, on length, script share, punctuation, emoji, terminal punctuation and character trigrams,
+and prints counts and distances as JSON, never text. It has no absolute bar: it builds a null from
+your own messages split at random into halves, and the clone counts as CLOSE only if its distance to
+you is no farther than the 95th percentile of that owner-versus-owner spread. It gives no verdict
+below 30 texts on either side. The probe that produces the replies (the bot's `/probe`) and the
+synthetic prompt pool are the evaluator's; keep both files under `$FT_HOME/probe/`, mode 600.
+
+```sh
+python3 tools/eval_mirror.py <owner.json> <clone.json> [--seed 0] [--splits 200] [--min-n 30]
+```
+
+Its tests run with `python3 -m pytest tests/test_eval_mirror.py`.
 
 ## 6. Serve
 

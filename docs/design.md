@@ -47,7 +47,7 @@ repeat it for themselves without reading anything but these pages.
 ## Evaluation
 
 A lower loss does not mean a better clone: a previous experiment with another model scored well on held-out
-text and failed in real use. So five independent checks, and the model counts only when all agree:
+text and failed in real use. So six independent checks, and the model counts only when all agree:
 
 1. **Likelihood** of your held-out replies under base versus tuned.
 2. **Style statistics**: reply length distribution, emoji and punctuation rates, language mix, how often
@@ -60,6 +60,11 @@ text and failed in real use. So five independent checks, and the model counts on
    through the bot's own memory window, each reply scored for being non-empty, in the script of the
    message it answers, not an echo, on topic and likelier in its real context than in a shuffled one.
    It is the check closest to how the clone is used; its pass bar is provisional until the baseline run.
+6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
+   on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
+   against a null made from your own messages split at random into halves: the clone is CLOSE only if
+   it is no farther from you than you are from yourself (the null's 95th percentile). It asks whether
+   the clone looks like a plausible sample of you, not merely unlike a stranger.
 
 ## Privacy
 

@@ -10,6 +10,7 @@ What is where:
 | Adapters trained on your chats | `$FT_HOME/runs/` | only through the publish step |
 | Bot token, allow-list | `$FT_HOME/bot/` | never |
 | Evaluation numbers | docs and walls | yes (numbers only, no text) |
+| Mirror-probe texts (your messages, the clone's replies) | `$FT_HOME/probe/` | never |
 
 ## Why weights are not harmless
 
