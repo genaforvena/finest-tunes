@@ -14,8 +14,7 @@ memorisation harnesses, the blind-test pair maker, the bot's message handling an
 Of the 29 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1),
 three need the owner (3.6, 4.5, 5.2), and the conversation-coherence scorer (row 3.7,
-`tools/eval_conversation.py`) is still `todo`: it is a library with tests, with no command yet to
-drive a model through it.
+`tools/eval_conversation.py`) is `landed`: its driver and tests are in, and the numbers wait for a GPU run.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -161,10 +160,17 @@ python3 tools/eval_memorise.py <replies.json> <corpus.json>
 The real adapter was evaluated with the first, second and fourth checks (row 3.5); the numbers are in
 [acceptance.md](acceptance.md), and the blind test on it (row 3.6) is the owner's.
 
-The conversation-coherence scorer is row 3.7 and has no command yet: `tools/eval_conversation.py`
-plays the scripted synthetic chats through the bot's own memory window and scores each reply, but a
-driver that supplies a model's reply and likelihood functions is not written, so its numbers are not
-reported. Its tests run with `python3 -m pytest tests/test_eval_conversation.py`.
+The conversation-coherence scorer (row 3.7) plays the thirteen scripted synthetic chats (twelve short, one
+fifty-turn) through the bot's memory window and prints counts and rates as JSON, never text. The window is
+`--memory-window` (default 50, the bot's own; 8 is the window the bot uses with `ChatContext(8)`). With the
+real adapter it needs the GPU; `--no-loglik` skips the context-sensitivity check.
+
+```sh
+python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> \
+    --memory-window 8 [--no-loglik] [--out <summary.json>]
+```
+
+Its tests run with `python3 -m pytest tests/test_eval_conversation.py` and need no GPU.
 
 ## 6. Serve
 
