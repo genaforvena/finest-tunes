@@ -650,3 +650,52 @@ def test_clear_and_reset_wipe_the_wall_and_wall_shows_it(tmp_path):
     assert context.wall(OWNER) == ""
     second = bot.ChatContext(max_messages=1, summarize=_wall_summarizer(calls), state_dir=tmp_path)
     assert second.messages(OWNER) == []
+
+
+def test_a_multi_turn_conversation_keeps_every_turn_in_order_across_folds_and_a_restart(tmp_path):
+    """A conversation is not lost: each prompt holds the wall, then the older turns, then the newest, in order."""
+    folded = []
+
+    def summarize(chat_id, prior, batch):  # noqa: ARG001
+        folded.append([m["content"] for m in batch])
+        return f"wall {len(folded)}"
+
+    prompts = []
+
+    def record(chat_id, messages):  # noqa: ARG001
+        prompts.append([m["content"] for m in messages])
+        return f"r{len(prompts)}"
+
+    class Api:
+        def send_message(self, chat_id, text):  # noqa: ARG001
+            pass
+
+        def send_chat_action(self, chat_id, action="typing"):  # noqa: ARG001
+            pass
+
+    def send(context, i):
+        upd = {"message": {"from": {"id": OWNER}, "chat": {"id": OWNER, "type": "private"}, "text": f"m{i}"}}
+        assert bot.handle_update(upd, OWNER, Api(), record, context) is True
+
+    context = bot.ChatContext(max_messages=4, summarize=summarize, state_dir=tmp_path)
+    for i in range(1, 21):
+        send(context, i)
+    # 20 turns in, 40 messages: 36 evicted, folded 10 at a time, 6 still pending, 4 verbatim.
+    assert [len(b) for b in folded] == [10, 10, 10]
+    assert len(context._chat(OWNER)["pending"]) == 6
+
+    restarted = bot.ChatContext(max_messages=4, summarize=summarize, state_dir=tmp_path)
+    send(restarted, 21)
+    last = prompts[-1]
+    # the wall comes first as a system turn, then pending + verbatim turns oldest first, then the new message
+    assert last[0] == "Summary of the earlier conversation with this person (written by you, for you):\nwall 3"
+    turns = last[1:]
+    assert turns[-1] == "P1: m21"
+    # Every user turn in the prompt appears exactly once, in order, and ends with the new message.
+    users = [t for t in turns if t.startswith("P1: ")]
+    numbers = [int(t.split("m")[-1]) for t in users]
+    assert numbers == list(range(numbers[0], numbers[0] + len(numbers))) and numbers[-1] == 21
+    # No turn is lost: the folded batches plus the prompt's turns are the whole conversation, in order.
+    all_turns = [t for batch in folded for t in batch] + turns
+    expected = [t for i in range(1, 21) for t in (f"P1: m{i}", f"r{i}")]  # r21 exists only after this prompt
+    assert all_turns == expected + ["P1: m21"]
