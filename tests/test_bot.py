@@ -556,3 +556,97 @@ def test_the_llama_url_flag_is_optional_and_the_adapter_is_required_without_it(m
     with pytest.raises(SystemExit):
         bot.main(["--owner-id", "1", "--base", "/nonexistent"])
     assert "--adapter is required" in capsys.readouterr().err
+
+
+def _wall_summarizer(calls):
+    def summarize(chat_id, prior, batch):
+        calls.append((prior, [m["content"] for m in batch]))
+        return f"wall {len(calls)} over {len(batch)} turns"
+
+    return summarize
+
+
+def test_the_wall_folds_every_ten_evicted_turns_and_the_next_prompt_sees_it(tmp_path):
+    calls = []
+    seen = []
+
+    def record(chat_id, messages):
+        seen.append(messages)
+        return "ok"
+
+    context = bot.ChatContext(max_messages=2, summarize=_wall_summarizer(calls), state_dir=tmp_path)
+    updates = [update(i, OWNER, f"m{i}") for i in range(1, 13)]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, record, max_rounds=2, context=context)
+    # 12 turns in, 24 messages (user + bot each): 22 evicted, so one fold of the first 10 evicted turns happened
+    assert len(calls) == 2
+    assert calls[0][0] == ""  # the first wall has no prior wall
+    assert calls[1][0].startswith("wall 1")  # the next fold builds on the wall before it
+    assert len(calls[0][1]) == 10
+    last_prompt = seen[-1]
+    assert last_prompt[0]["role"] == "system" and "wall 2" in last_prompt[0]["content"]
+    assert last_prompt[-1]["content"] == "P1: m12"
+
+
+def test_the_summary_turns_do_not_appear_in_the_prompt_when_there_is_no_summarizer():
+    lengths = []
+
+    def record(chat_id, messages):
+        lengths.append(len(messages))
+        return "ok"
+
+    updates = [update(i, OWNER, f"m{i}") for i in range(1, 30)]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, record, max_rounds=2, context=bot.ChatContext(max_messages=4))
+    assert max(lengths) == 5
+
+
+def test_a_failed_summary_keeps_the_pending_turns_for_the_next_try(tmp_path):
+    attempts = []
+
+    def flaky(chat_id, prior, batch):
+        attempts.append(len(batch))
+        if len(attempts) == 1:
+            raise RuntimeError("summariser down")
+        return "later wall"
+
+    context = bot.ChatContext(max_messages=1, summarize=flaky, state_dir=tmp_path)
+    for i in range(1, 13):
+        context.add(OWNER, "user", f"m{i}")
+    with pytest.raises(RuntimeError):
+        context.fold(OWNER)
+    assert context.fold(OWNER) is True
+    assert attempts == [11, 11]  # the fold takes every pending turn
+    assert context.wall(OWNER) == "later wall"
+
+
+def test_the_conversation_survives_a_restart_and_is_saved_mode_600(tmp_path):
+    summarize = _wall_summarizer([])
+    first = bot.ChatContext(max_messages=3, summarize=summarize, state_dir=tmp_path)
+    for i in range(1, 16):
+        first.add(OWNER, "user", f"m{i}")
+    first.fold(OWNER)
+    second = bot.ChatContext(max_messages=3, summarize=summarize, state_dir=tmp_path)
+    assert second.wall(OWNER) == first.wall(OWNER) != ""
+    assert [m["content"] for m in second.messages(OWNER)][-3:] == ["m13", "m14", "m15"]
+    state = tmp_path / bot.STATE_FILE
+    assert state.stat().st_mode & 0o777 == 0o600
+
+
+def test_clear_and_reset_wipe_the_wall_and_wall_shows_it(tmp_path):
+    calls = []
+    context = bot.ChatContext(max_messages=1, summarize=_wall_summarizer(calls), state_dir=tmp_path)
+    for i in range(1, 13):
+        context.add(OWNER, "user", f"m{i}")
+    context.fold(OWNER)
+    with FakeTelegram([update(1, OWNER, "/wall"), update(2, OWNER, "/clear"), update(3, OWNER, "/wall")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, lambda c, m: "ok", max_rounds=2, context=context)
+    assert fake.sent[0] == (OWNER, "wall 1 over 11 turns")
+    assert (OWNER, "context cleared") in fake.sent
+    assert context.messages(OWNER) == []
+    assert context.wall(OWNER) == ""
+    second = bot.ChatContext(max_messages=1, summarize=_wall_summarizer(calls), state_dir=tmp_path)
+    assert second.messages(OWNER) == []

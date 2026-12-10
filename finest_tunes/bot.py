@@ -23,7 +23,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -84,28 +83,97 @@ def split_for_telegram(text: str, limit: int = TELEGRAM_CHUNK) -> list[str]:
     return chunks
 
 
-RESET_COMMAND = "/reset"
-DEFAULT_CONTEXT_MESSAGES = 16  # the last messages of a chat that the reply sees, owner and bot turns alike
+RESET_COMMANDS = ("/reset", "/clear")  # both wipe one chat: its verbatim turns and its conversation wall
+WALL_COMMAND = "/wall"  # shows the conversation wall of this chat
+DEFAULT_CONTEXT_MESSAGES = 50  # verbatim turns per chat, owner and bot turns alike (operator #146)
+SUMMARY_EVERY = 10  # evicted turns folded into the conversation wall at a time
+SUMMARY_WORDS = 250  # the conversation wall is kept at most this long
+SUMMARY_MAX_TOKENS = 400
+STATE_FILE = "conversation.json"  # under the state dir; mode 600; holds the message text, so never logged
+SUMMARY_HEAD = "Summary of the earlier conversation with this person (written by you, for you):\n"
 
 # A reply function gets the chat id and the messages so far (role/content dicts, the newest last) and returns text.
 ReplyFn = Callable[[int, list[dict[str, str]]], str]
+# A summarize function gets the chat id, the conversation wall so far and the evicted turns; it returns the new wall.
+SummarizeFn = Callable[[int, str, list[dict[str, str]]], str]
 
 
 class ChatContext:
-    """A bounded history per chat. Old turns fall out; `/reset` clears one chat only."""
+    """Per chat: the last `max_messages` turns verbatim, and a conversation wall that holds the older turns.
 
-    def __init__(self, max_messages: int = DEFAULT_CONTEXT_MESSAGES):
+    A turn that falls out of the verbatim window waits in `pending`; every SUMMARY_EVERY of them the summarize
+    function folds them into the wall (a rolling summary, at most SUMMARY_WORDS words). Without a summarize function
+    the evicted turns are dropped, as before. With a state_dir the whole state is saved there (mode 600) after each
+    change, so a restart keeps the thread. `reset` clears one chat.
+    """
+
+    def __init__(self, max_messages: int = DEFAULT_CONTEXT_MESSAGES, *, summarize: SummarizeFn | None = None,
+                 state_dir: Path | None = None):
         self._max = max_messages
-        self._chats: dict[int, deque[dict[str, str]]] = {}
+        self._summarize = summarize
+        self._path = state_dir / STATE_FILE if state_dir is not None else None
+        self._chats: dict[int, dict[str, Any]] = {}
+        self._load()
+
+    def _chat(self, chat_id: int) -> dict[str, Any]:
+        return self._chats.setdefault(chat_id, {"wall": "", "pending": [], "recent": []})
 
     def messages(self, chat_id: int) -> list[dict[str, str]]:
-        return list(self._chats.get(chat_id, ()))
+        """The prompt history: the conversation wall (as a system turn), the pending turns, the verbatim turns."""
+        c = self._chats.get(chat_id)
+        if c is None:
+            return []
+        head = [{"role": "system", "content": SUMMARY_HEAD + c["wall"]}] if c["wall"] else []
+        return head + [dict(m) for m in c["pending"] + c["recent"]]
+
+    def wall(self, chat_id: int) -> str:
+        c = self._chats.get(chat_id)
+        return c["wall"] if c else ""
 
     def add(self, chat_id: int, role: str, text: str) -> None:
-        self._chats.setdefault(chat_id, deque(maxlen=self._max)).append({"role": role, "content": text})
+        c = self._chat(chat_id)
+        c["recent"].append({"role": role, "content": text})
+        while len(c["recent"]) > self._max:
+            evicted = c["recent"].pop(0)
+            if self._summarize is not None:
+                c["pending"].append(evicted)
+        self._save()
+
+    def fold(self, chat_id: int) -> bool:
+        """Fold the pending turns into the conversation wall once SUMMARY_EVERY of them wait. True when it did."""
+        c = self._chats.get(chat_id)
+        if self._summarize is None or c is None or len(c["pending"]) < SUMMARY_EVERY:
+            return False
+        batch = [dict(m) for m in c["pending"]]
+        new_wall = self._summarize(chat_id, c["wall"], batch)  # a failure leaves the pending turns for the next try
+        c["wall"] = new_wall
+        del c["pending"][:len(batch)]
+        self._save()
+        return True
 
     def reset(self, chat_id: int) -> None:
         self._chats.pop(chat_id, None)
+        self._save()
+
+    def _save(self) -> None:
+        if self._path is None:
+            return
+        self._path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = self._path.with_name(self._path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({str(k): v for k, v in self._chats.items()}, f, ensure_ascii=False)
+        os.replace(tmp, self._path)
+
+    def _load(self) -> None:
+        if self._path is None or not self._path.exists():
+            return
+        try:
+            raw = json.loads(self._path.read_text(encoding="utf-8"))
+            self._chats = {int(k): v for k, v in raw.items()}
+        except (OSError, ValueError, TypeError, AttributeError):
+            print("bot: saved conversation state unreadable; starting empty", file=sys.stderr)
+            self._chats = {}
 
 
 def _while_typing(api: TelegramAPI, chat_id: int, work: Callable[[], str]) -> str:
@@ -149,9 +217,12 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
         return False
     if not isinstance(text, str) or not text.strip():
         return False
-    if text.strip() == RESET_COMMAND:
+    if text.strip() in RESET_COMMANDS:
         context.reset(chat_id)
         api.send_message(chat_id, "context cleared")
+        return True
+    if text.strip() == WALL_COMMAND:
+        api.send_message(chat_id, context.wall(chat_id) or "no conversation wall yet")
         return True
     incoming = speaker_content(PRIVATE_PEER_LABEL, text)  # rendered as training renders the other party's turns
     prompt = context.messages(chat_id) + [{"role": "user", "content": incoming}]
@@ -166,6 +237,10 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
     context.add(chat_id, "user", incoming)
     context.add(chat_id, "assistant", answer)
     api.send_message(chat_id, answer)
+    try:  # after the reply is sent, so the owner never waits for the summary
+        context.fold(chat_id)
+    except Exception as exc:  # the thread keeps its pending turns; the failure is reported by type only
+        print(f"bot: conversation wall not updated ({type(exc).__name__})", file=sys.stderr)
     return True
 
 
@@ -369,6 +444,54 @@ def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_
     return reply
 
 
+def summary_messages(prior: str, batch: list[dict[str, str]]) -> list[dict[str, str]]:
+    """The prompt that asks the base model for the new conversation wall. The owner's turns are the other person's."""
+    lines = [f"{'them' if m['role'] == 'user' else 'me'}: {m['content']}" for m in batch]
+    ask = (f"Summarise the conversation above in at most {SUMMARY_WORDS} words, in the language the conversation "
+           "is in. Keep facts, names of things, decisions, plans and open questions; drop greetings. "
+           "Reply with the summary only.")
+    body = "\n".join(lines) + "\n\n" + ask
+    if prior:
+        return [{"role": "system", "content": "Earlier summary: " + prior}, {"role": "user", "content": body}]
+    return [{"role": "user", "content": body}]
+
+
+def make_summarizer(tokenizer: Any, model: Any) -> SummarizeFn:
+    """A summarize function on the loaded model with the adapter switched off (the base model writes the wall).
+
+    It runs in the bot's own process: no second copy of the weights. Only the length of the summary is logged.
+    """
+    import torch
+
+    stop = _stop_ids(tokenizer)
+    pad = getattr(tokenizer, "pad_token_id", None)
+    if pad is None:
+        pad = stop[0]
+
+    def summarize(chat_id: int, prior: str, batch: list[dict[str, str]]) -> str:  # noqa: ARG001 -- one chat per call
+        prompt = tokenizer.apply_chat_template(summary_messages(prior, batch), tokenize=False,
+                                               add_generation_prompt=True, enable_thinking=False)
+        ids = list(tokenizer.encode(prompt, add_special_tokens=False))
+        ids = ids[-(MAX_POSITIONS - SUMMARY_MAX_TOKENS):]
+        device = next(model.parameters()).device
+        x = torch.tensor([ids], dtype=torch.long, device=device)
+        with torch.no_grad(), model.disable_adapter():
+            out = model.generate(input_ids=x, attention_mask=torch.ones_like(x), do_sample=False,
+                                 max_new_tokens=SUMMARY_MAX_TOKENS, eos_token_id=stop, pad_token_id=pad,
+                                 use_cache=False)
+        new = [int(t) for t in out[0, x.shape[1]:].tolist()]
+        for i, t in enumerate(new):
+            if t in stop:
+                new = new[:i]
+                break
+        text = _LEADING_EMPTY_THINK.sub("", tokenizer.decode(new, skip_special_tokens=True)).strip()
+        words = text.split()[:SUMMARY_WORDS]
+        print(f"bot: conversation wall updated, {len(words)} words from {len(batch)} turns", file=sys.stderr)
+        return " ".join(words)
+
+    return summarize
+
+
 def announce_ready(api: TelegramAPI, owner_id: int) -> bool:
     """Tell the owner the clone is loaded and about to poll. Fixed text; a failure logs its HTTP status or type only."""
     try:
@@ -390,6 +513,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--adapter", type=Path, help="adapter directory from a training run (transformers path)")
     p.add_argument("--llama-url", help="URL of a llama.cpp server with the adapter loaded; replies come from it")
     p.add_argument("--context-messages", type=int, default=DEFAULT_CONTEXT_MESSAGES)
+    p.add_argument("--state-dir", type=Path, help="where the conversation state is saved (default FT_HOME/bot/state)")
     p.add_argument("--no-ready-message", action="store_true", help="do not tell the owner the clone is ready")
     p.add_argument("--api-root", default=API_ROOT, help="Telegram API root (a fake server in the smoke run)")
     a = p.parse_args(argv)
@@ -401,6 +525,7 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"no token: set FT_BOT_TOKEN or put it in {token_file} (mode 600)")
     if not a.llama_url and a.adapter is None:
         p.error("--adapter is required unless --llama-url is given")
+    summarize = None  # the llama.cpp path keeps the last turns only: its server has no adapter-off switch here
     if a.llama_url:
         # The llama.cpp path: the tokenizer comes from the base directory, the weights live in the server.
         from transformers import AutoTokenizer
@@ -412,6 +537,7 @@ def main(argv: list[str] | None = None) -> int:
 
         tok, model = load_model(a.base, a.adapter)
         reply = make_reply(tok, model)
+        summarize = make_summarizer(tok, model)
     # One warm-up generation on a fixed prompt, before the owner is told the clone is ready. A failure here stops
     # the bot before it polls, so a broken model never answers anyone.
     reply(0, [{"role": "user", "content": "hi"}])
@@ -424,7 +550,9 @@ def main(argv: list[str] | None = None) -> int:
     api = TelegramAPI(token, api_root=a.api_root)
     if not a.no_ready_message:
         announce_ready(api, a.owner_id)
-    run_polling(api, a.owner_id, reply, context=ChatContext(a.context_messages))
+    state_dir = a.state_dir or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "bot" / "state"
+    context = ChatContext(a.context_messages, summarize=summarize, state_dir=state_dir)
+    run_polling(api, a.owner_id, reply, context=context)
     return 0
 
 
