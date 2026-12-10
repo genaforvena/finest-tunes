@@ -41,8 +41,9 @@ this repository is maintained.
 
 `examples/` holds a synthetic chat in the real export format (Telegram Desktop JSON and the simple
 dialogs format), so the whole path, including the scripted evaluation chats, can run without anyone's
-history: the steps run end to end on that data in CI. [docs/recipe.md](docs/recipe.md) has the steps and
-[docs/acceptance.md](docs/acceptance.md) says what actually works.
+history: `python3 tools/recipe_check.py` runs the reader and preparation steps on that data with the
+standard library only (`--train` also runs the training step), and CI runs both. [docs/recipe.md](docs/recipe.md)
+has the steps and [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
 ## Licence
 
