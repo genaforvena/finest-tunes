@@ -94,6 +94,9 @@ python3 -m finest_tunes prepare --export examples/telegram_desktop/result.json \
     --owner-id user1000 --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
 ```
 
+`--max-lead-seconds N` keeps only the replies that follow a message within N seconds (the pairs
+variant, for the next run); the manifest records it. The default output is unchanged.
+
 The owner id is how the export names you (`user1000` in the synthetic example; in the simple
 dialogs format the export carries `owner_id` itself). It writes `train.jsonl`, `held_out.jsonl` and
 `manifest.json` (counts and lengths only), readable by you only.
