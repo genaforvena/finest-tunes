@@ -47,7 +47,7 @@ repeat it for themselves without reading anything but these pages.
 ## Evaluation
 
 A lower loss does not mean a better clone: a previous experiment with another model scored well on held-out
-text and failed in real use. So four independent checks, and the model counts only when all four agree:
+text and failed in real use. So five independent checks, and the model counts only when all agree:
 
 1. **Likelihood** of your held-out replies under base versus tuned.
 2. **Style statistics**: reply length distribution, emoji and punctuation rates, language mix, how often
@@ -56,6 +56,10 @@ text and failed in real use. So four independent checks, and the model counts on
    kept apart. You guess which is real; near 50% is the goal. This needs you (row `owner`).
 4. **Memorisation probe**: sample many replies from training contexts and measure verbatim overlap with
    *other people's* messages and with rare tokens (numbers, names). It gates every publication.
+5. **Conversation coherence** (`tools/eval_conversation.py`, row 3.7): scripted multi-turn chats played
+   through the bot's own memory window, each reply scored for being non-empty, in the script of the
+   message it answers, not an echo, on topic and likelier in its real context than in a shuffled one.
+   It is the check closest to how the clone is used; its pass bar is provisional until the baseline run.
 
 ## Privacy
 

@@ -139,8 +139,9 @@ default). Check free GPU memory first; never kill another process to get room.
 
 ## 5. Evaluate
 
-Four checks: held-out likelihood, style statistics, the blind test you take yourself, and the
-memorisation probe (rows 3.1 to 3.6). Each is a separate command today, not one `eval` subcommand:
+Five checks: held-out likelihood, style statistics, the blind test you take yourself, the
+memorisation probe and the conversation-coherence scorer (rows 3.1 to 3.7). Each is a separate
+command today, not one `eval` subcommand:
 
 ```sh
 # held-out loss of base versus base plus adapter (row 3.1; needs torch and peft)
