@@ -165,10 +165,15 @@ The conversation-coherence scorer (row 3.7) plays the thirteen scripted syntheti
 fifty-turn) through the bot's memory window and prints counts and rates as JSON, never text. The window is
 `--memory-window` (default 50, the bot's own; 8 is the window the bot uses with `ChatContext(8)`). With the
 real adapter it needs the GPU; `--no-loglik` skips the context-sensitivity check.
+With `--llama-url` the replies come from a llama.cpp server that has the adapter loaded (the bot's
+own reply path), so no GPU is needed in this process: it still needs `--base` for the tokenizer, and
+the context-sensitivity check is skipped because that path returns no per-token likelihood.
 
 ```sh
 python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> \
     --memory-window 8 [--no-loglik] [--out <summary.json>]
+# or through a llama.cpp server with the adapter loaded (no GPU here; context sensitivity skipped):
+python3 tools/eval_conversation.py --base <base model directory> --llama-url http://127.0.0.1:8080
 ```
 
 Its tests run with `python3 -m pytest tests/test_eval_conversation.py` and need no GPU.
