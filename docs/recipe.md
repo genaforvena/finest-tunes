@@ -77,7 +77,7 @@ When many messages share one timestamp at the cut, the held-out share can come o
 requested fraction (never larger): the cut moves past the tie.
 
 ```sh
-python3 -m finest_tunes prepare --export <path to result.json> --out <a directory under $FT_HOME>
+python3 -m finest_tunes.prepare --export <path to result.json> --owner-id <your id> --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
 ```
 
 With a real tokenizer this needs `transformers` and a tokenizer directory. On a bare checkout the
@@ -94,7 +94,7 @@ synthetic export the held-out split can be empty; the check does not assert on i
 
 ```sh
 python3 -m pip install transformers
-python3 -m finest_tunes prepare --export examples/telegram_desktop/result.json \
+python3 -m finest_tunes.prepare --export examples/telegram_desktop/result.json \
     --owner-id user1000 --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
 ```
 
