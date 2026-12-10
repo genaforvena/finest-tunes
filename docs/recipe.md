@@ -169,6 +169,7 @@ real adapter it needs the GPU; `--no-loglik` skips the context-sensitivity check
 With `--llama-url` the replies come from a llama.cpp server that has the adapter loaded (the bot's
 own reply path), so no GPU is needed in this process: it still needs `--base` for the tokenizer, and
 the context-sensitivity check is skipped because that path returns no per-token likelihood.
+On that path the probe uses a fixed sampling seed (0), so two runs with the same adapter and window compare rather than sample noise; the bot itself keeps sampling (no seed).
 
 ```sh
 python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> \
