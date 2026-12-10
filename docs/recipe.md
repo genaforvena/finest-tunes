@@ -184,8 +184,8 @@ loses its start. `/reset` or `/clear` wipes one chat (its turns and its wall) an
 `context cleared`; `/wall` shows the wall. The per-chat state is saved after every change under
 `--state-dir` (default `$FT_HOME/bot/state/conversation.json`, mode 600: it holds message text, so
 keep it private), so a restart keeps the thread. A failed generation sends nothing and logs only
-the exception's type; a failed summary keeps the turns for the next try. It needs `torch`, `transformers` and `peft` (the
-`--llama-url` path needs only `transformers` for the tokenizer). While it generates, the chat shows
+the exception's type; a failed summary keeps the turns for the next try. It needs `torch`,
+`transformers` and `peft` (the `--llama-url` path needs only `transformers` for the tokenizer). While it generates, the chat shows
 `typing`, and a reply stops at 150 s of wall clock, sending what exists. Replies are sampled
 (temperature 0.7, top-p 0.9, top-k 40, repetition penalty 1.1, no repeated 3-gram) with a 512-token
 safety cap: a reply normally ends at the chat-end token, and only one that reaches the cap or the
