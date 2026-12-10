@@ -308,6 +308,25 @@ def clean_reply(answer: str, incoming: str) -> str:
     return text.strip()
 
 
+def prompt_ids(tokenizer: Any, messages: list[dict[str, str]], room: int) -> list[int]:
+    """The prompt token ids within `room` positions. Too long: the oldest whole turns go first, the wall (system
+    turn) and the chat template head stay. Only when one turn alone is still too long is the head cut, as before."""
+    def render(turns: list[dict[str, str]]) -> list[int]:
+        prompt = tokenizer.apply_chat_template(turns, tokenize=False, add_generation_prompt=True,
+                                               enable_thinking=False)
+        return list(tokenizer.encode(prompt, add_special_tokens=False))
+
+    kept = list(messages)
+    ids = render(kept)
+    while len(ids) > room and len(kept) > 1:
+        drop = next((i for i, m in enumerate(kept) if m.get("role") != "system"), None)
+        if drop is None:
+            break
+        del kept[drop]
+        ids = render(kept)
+    return ids[-room:]  # last resort: a single turn longer than the window loses its start
+
+
 def load_model(base: Path, adapter: Path) -> tuple[Any, Any]:
     """Load the tokenizer, the 4-bit base on cuda and the adapter on top, as train_qlora.run does."""
     import torch
@@ -357,11 +376,7 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
             return torch.full((input_ids.shape[0],), time.monotonic() > deadline, dtype=torch.bool,
                               device=input_ids.device)
 
-        prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
-                                               enable_thinking=False)
-        ids = list(tokenizer.encode(prompt, add_special_tokens=False))
-        room = MAX_POSITIONS - max_new_tokens
-        ids = ids[-room:]  # the oldest tokens go first when the context is too long for the position table
+        ids = prompt_ids(tokenizer, messages, MAX_POSITIONS - max_new_tokens)  # oldest whole turns go first
         device = next(model.parameters()).device
         x = torch.tensor([ids], dtype=torch.long, device=device)
         started = time.monotonic()
@@ -404,10 +419,7 @@ def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_
 
     def reply(chat_id: int, messages: list[dict[str, str]]) -> str:  # noqa: ARG001 -- the context is per chat
         deadline = time.monotonic() + REPLY_WALL_SECONDS
-        prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True,
-                                               enable_thinking=False)
-        ids = list(tokenizer.encode(prompt, add_special_tokens=False))
-        ids = ids[-(MAX_POSITIONS - max_new_tokens):]  # the same bound as make_reply
+        ids = prompt_ids(tokenizer, messages, MAX_POSITIONS - max_new_tokens)  # the same bound as make_reply
         body = {"prompt": ids, "stream": True, "n_predict": max_new_tokens, "cache_prompt": True,
                 "temperature": SAMPLE_TEMPERATURE, "top_p": SAMPLE_TOP_P, "top_k": SAMPLE_TOP_K,
                 "repeat_penalty": SAMPLE_REPETITION_PENALTY, "stop": [CHAT_END]}

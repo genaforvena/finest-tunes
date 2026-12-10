@@ -699,3 +699,43 @@ def test_a_multi_turn_conversation_keeps_every_turn_in_order_across_folds_and_a_
     all_turns = [t for batch in folded for t in batch] + turns
     expected = [t for i in range(1, 21) for t in (f"P1: m{i}", f"r{i}")]  # r21 exists only after this prompt
     assert all_turns == expected + ["P1: m21"]
+
+
+class _Words:
+    """Each message renders as its words, one token per word; the template adds no tokens. Tokens are word codes."""
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):  # noqa: ARG002
+        return " ".join(m["content"] for m in messages)
+
+    def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+        return [_code(w) for w in text.split()]
+
+
+def _code(word: str) -> int:
+    if word == "wall" or word == "w":
+        return 1 if word == "wall" else 2
+    if word[:1] == "t" and word[1:].isdigit():
+        return 100 + int(word[1:])
+    return 3
+
+
+def test_a_long_chat_drops_the_oldest_whole_turns_and_keeps_the_wall_and_the_last_turns():
+    # 50 turns of 60 words and a wall: about 3000 tokens, the window is 1000.
+    turns = [{"role": "user" if i % 2 == 0 else "assistant", "content": f"t{i} " + "w " * 59} for i in range(50)]
+    messages = [{"role": "system", "content": "wall " + "w " * 20}] + turns
+    ids = bot.prompt_ids(_Words(), messages, 1000)
+    assert len(ids) <= 1000
+    assert ids[0] == _code("wall")  # the wall head is kept
+    assert ids[-60:] == [_code("t49")] + [_code("w")] * 59  # the newest turn is whole at the end
+    assert _code("t49") in ids and _code("t0") not in ids  # newest kept, oldest dropped
+
+
+def test_a_prompt_that_fits_is_not_changed():
+    messages = [{"role": "user", "content": "hello there"}, {"role": "assistant", "content": "hi"}]
+    assert bot.prompt_ids(_Words(), messages, 100) == [_code("hello"), _code("there"), _code("hi")]
+
+
+def test_a_single_turn_longer_than_the_window_loses_its_start_only_as_a_last_resort():
+    messages = [{"role": "user", "content": " ".join(f"t{i}" for i in range(30))}]
+    ids = bot.prompt_ids(_Words(), messages, 10)
+    assert len(ids) == 10 and ids[-1] == _code("t29")
