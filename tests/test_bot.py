@@ -493,7 +493,7 @@ class _FakeLlama:
 
     def __init__(self, pieces, *, final=None):
         self.pieces = pieces
-        self.final = final or {"stop": True, "stopped_eos": True, "tokens_predicted": len(pieces)}
+        self.final = final or {"stop": True, "stop_type": "eos", "tokens_predicted": len(pieces)}
         self.bodies = []
         outer = self
 
@@ -540,6 +540,16 @@ def test_the_llama_reply_cuts_at_the_chat_end_text_if_the_server_returns_it():
     with _FakeLlama(["answer", bot.CHAT_END, " after"]) as fake:
         reply = bot.make_llama_reply(_Tok(), fake.url)
         assert reply(OWNER, [{"role": "user", "content": "x"}]) == "answer"
+
+
+def test_the_llama_reply_reads_stop_type_so_an_end_of_turn_is_not_logged_as_a_cap(capsys):
+    # llama-server b12723+ sends stop_type (eos | word | limit), not stopped_eos / stopped_word.
+    with _FakeLlama(["hi"], final={"stop": True, "stop_type": "word", "tokens_predicted": 1}) as fake:
+        bot.make_llama_reply(_Tok(), fake.url)(OWNER, [{"role": "user", "content": "x"}])
+    assert "ended by stop" in capsys.readouterr().err
+    with _FakeLlama(["hi"], final={"stop": True, "stop_type": "limit", "tokens_predicted": 1}) as fake:
+        bot.make_llama_reply(_Tok(), fake.url)(OWNER, [{"role": "user", "content": "x"}])
+    assert "ended by cap" in capsys.readouterr().err
 
 
 def test_the_llama_reply_stops_at_the_wall_clock_and_says_so(monkeypatch, capsys):

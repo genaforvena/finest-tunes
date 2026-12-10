@@ -438,7 +438,8 @@ def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_
                 pieces.append(str(event.get("content", "")))
                 if event.get("stop"):
                     predicted = event.get("tokens_predicted")
-                    ended = "stop" if (event.get("stopped_eos") or event.get("stopped_word")) else "cap"
+                    # llama-server b12723+ reports stop_type: eos | word | limit (older builds sent stopped_eos/stopped_word).
+                    ended = "stop" if event.get("stop_type") in ("eos", "word") else "cap"
                     break
                 if time.monotonic() > deadline:
                     ended = "time"
