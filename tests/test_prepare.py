@@ -207,3 +207,14 @@ def test_a_control_string_in_other_speakers_context_is_dropped_too():
     bad = builder.Example(base.chat_id, (poisoned,) + base.context[1:], base.target, base.first, base.last)
     kept, dropped = prepare.drop_control([bad], ControlAwareStandIn())
     assert dropped == 1 and kept == []
+
+
+def test_max_lead_seconds_keeps_only_close_replies_and_is_recorded(tmp_path):
+    full = prepare.run(EXPORT, tmp_path / "full", OWNER_ID, ChatMLStandIn(), seed=1)
+    pairs = prepare.run(EXPORT, tmp_path / "pairs", OWNER_ID, ChatMLStandIn(), seed=1, max_lead_seconds=3000)
+    assert full["max_lead_seconds"] is None
+    assert pairs["max_lead_seconds"] == 3000
+    assert 0 < pairs["examples_built"] < full["examples_built"]
+    chats, examples = _examples()
+    expected = builder.build_examples(chats, OWNER_ID, max_lead_seconds=3000)
+    assert pairs["examples_built"] == len(expected)

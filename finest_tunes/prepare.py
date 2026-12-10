@@ -195,10 +195,16 @@ def run(
     max_gap_seconds: float = 6 * 3600,
     held_out_fraction: float = 0.1,
     held_out_chat_fraction: float = 0.1,
+    max_lead_seconds: float | None = None,
 ) -> dict[str, Any]:
-    """Build, split and render the export; write the files to `out_dir` and return the manifest."""
+    """Build, split and render the export; write the files to `out_dir` and return the manifest.
+
+    `max_lead_seconds` keeps only replies that follow the message before them within that many seconds (the
+    pairs variant of the data); None keeps every reply.
+    """
     chats = reader.read_export_file(export_path)
-    examples = builder.build_examples(chats, owner_id, context_turns=context_turns, max_gap_seconds=max_gap_seconds)
+    examples = builder.build_examples(chats, owner_id, context_turns=context_turns, max_gap_seconds=max_gap_seconds,
+                                      max_lead_seconds=max_lead_seconds)
     s = split.split_examples(
         chats, examples, seed=seed, held_out_fraction=held_out_fraction, held_out_chat_fraction=held_out_chat_fraction
     )
@@ -217,6 +223,7 @@ def run(
         "max_gap_seconds": max_gap_seconds,
         "held_out_fraction": held_out_fraction,
         "held_out_chat_fraction": held_out_chat_fraction,
+        "max_lead_seconds": max_lead_seconds,
         "chats": len(chats),
         "examples_built": len(examples),
         "dropped_straddling": s.dropped_straddling,
@@ -245,6 +252,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--max-gap-hours", type=float, default=6.0)
     p.add_argument("--held-out-fraction", type=float, default=0.1)
     p.add_argument("--held-out-chat-fraction", type=float, default=0.1)
+    p.add_argument("--max-lead-seconds", type=float, default=None,
+                   help="keep only replies sent within this many seconds of the message before them (pairs variant)")
     a = p.parse_args(argv)
     tok = load_tokenizer(a.tokenizer)
     m = run(
@@ -257,6 +266,7 @@ def main(argv: list[str] | None = None) -> int:
         max_gap_seconds=a.max_gap_hours * 3600,
         held_out_fraction=a.held_out_fraction,
         held_out_chat_fraction=a.held_out_chat_fraction,
+        max_lead_seconds=a.max_lead_seconds,
     )
     print(json.dumps(m, indent=2, sort_keys=True))  # counts and lengths only
     return 0
