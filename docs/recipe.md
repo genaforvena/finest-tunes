@@ -184,8 +184,9 @@ replies, on length, script share, punctuation, emoji, terminal punctuation and c
 and prints counts and distances as JSON, never text. It has no absolute bar: it builds a null from
 your own messages split at random into halves, and the clone counts as CLOSE only if its distance to
 you is no farther than the 95th percentile of that owner-versus-owner spread. It gives no verdict
-below 30 texts on either side. The probe that produces the replies (the bot's `/probe`) and the
-synthetic prompt pool are the evaluator's; keep both files under `$FT_HOME/probe/`, mode 600.
+below 30 texts on either side. The probe that produces the replies (the bot's `/probe`) is the
+evaluator's; keep its files under `$FT_HOME/probe/`, mode 600. The synthetic prompt pool is public
+and lives in the repository (`examples/mirror_prompts/prompts.json`, 72 prompts, no chat text).
 
 ```sh
 python3 tools/eval_mirror.py <owner.json> <clone.json> [--seed 0] [--splits 200] [--min-n 30]
