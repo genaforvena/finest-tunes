@@ -11,9 +11,11 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, the CPU smoke
 run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 28 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
+Of the 29 rows in the acceptance table, twenty-five are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1),
-and three need the owner (3.6, 4.5, 5.2).
+three need the owner (3.6, 4.5, 5.2), and the conversation-coherence scorer (row 3.7,
+`tools/eval_conversation.py`) is still `todo`: it is a library with tests, with no command yet to
+drive a model through it.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
