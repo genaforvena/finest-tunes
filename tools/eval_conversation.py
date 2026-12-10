@@ -171,6 +171,17 @@ def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str,
     return real_lp / real_n - fake_lp / fake_n
 
 
+def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
+    """Seed torch before each transformers reply, from the chat and the context length, so two runs with the same
+    adapter and window sample the same tokens (the transformers path is otherwise unseeded). Imports torch lazily."""
+    def call(chat_id: int, history: list[dict[str, str]]) -> str:
+        import torch
+
+        torch.manual_seed(seed * 1_000_003 + chat_id * 1000 + len(history))
+        return reply_fn(chat_id, history)
+    return call
+
+
 def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: LogLikFn | None = None,
                   memory_window: int = 50) -> list[dict[str, Any]]:
     """Play every dialogue through the bot's ChatContext and score each reply. Returns one record per turn."""
@@ -266,7 +277,7 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
             p.error("--base and --adapter are required unless --llama-url or injected reply_fn and loglik are given")
         from finest_tunes.bot import load_model, make_reply
         tok, model = load_model(args.base, args.adapter)
-        reply_fn = reply_fn or make_reply(tok, model)
+        reply_fn = reply_fn or seeded_reply(make_reply(tok, model), EVAL_LLAMA_SEED)
         if loglik is None and not args.no_loglik:
             loglik = make_loglik(tok, model)
 

@@ -272,3 +272,21 @@ def test_llama_reply_sends_the_eval_seed_and_the_bot_sends_none(monkeypatch):
     bot.make_llama_reply(_Tok(), "http://x")(1, msgs)
     assert sent[0]["seed"] == 0
     assert "seed" not in sent[1]
+
+
+def test_seeded_reply_sets_torch_seed_per_turn(monkeypatch):
+    # A fake torch module: the wrapper must seed from (chat, context length) and pass the reply through unchanged.
+    import sys
+    import types
+
+    seeds = []
+    fake = types.ModuleType("torch")
+    fake.manual_seed = seeds.append
+    monkeypatch.setitem(sys.modules, "torch", fake)
+
+    reply = ec.seeded_reply(lambda chat_id, history: f"r{chat_id}-{len(history)}", seed=0)
+    assert reply(2, [{"role": "user", "content": "x"}] * 3) == "r2-3"
+    assert reply(2, [{"role": "user", "content": "x"}] * 3) == "r2-3"
+    assert seeds[0] == seeds[1] == 2 * 1000 + 3
+    assert reply(0, [{"role": "user", "content": "x"}]) == "r0-1"
+    assert seeds[2] == 1
