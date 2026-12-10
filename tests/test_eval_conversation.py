@@ -1,0 +1,170 @@
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+spec = importlib.util.spec_from_file_location(
+    "eval_conversation", Path(__file__).parent.parent / "tools" / "eval_conversation.py"
+)
+ec = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ec)
+
+
+def test_synthetic_scripts_are_twelve_and_cover_every_kind():
+    assert len(ec.SCRIPTS) == 12
+    assert {s["kind"] for s in ec.SCRIPTS} == {"question", "follow_up", "hold", "short"}
+    assert all(len(s["turns"]) >= 3 for s in ec.SCRIPTS)
+
+
+def test_empty_reply_fails_non_empty():
+    assert ec.check_reply("   ", "Hello there friend", [])["non_empty"] is False
+
+
+def test_echo_of_the_incoming_message_fails_not_echo():
+    checks = ec.check_reply("Can you make it at seven instead?", "Can you make it at seven instead?", [])
+    assert checks["not_echo"] is False
+
+
+def test_echo_with_different_punctuation_still_fails():
+    checks = ec.check_reply("can you make it at seven instead", "Can you make it at seven instead?!", [])
+    assert checks["not_echo"] is False
+
+
+def test_reply_that_contains_a_long_message_fails_not_echo():
+    incoming = "Would you read the second part of the sea book?"
+    assert ec.check_reply("Sure: would you read the second part of the sea book? yes", incoming, [])["not_echo"] is False
+
+
+def test_short_distinct_reply_passes_not_echo():
+    assert ec.check_reply("Seven works.", "Can you make it at seven?", [])["not_echo"] is True
+
+
+def test_script_mismatch_is_flagged():
+    checks = ec.check_reply("Да, в семь.", "Can you make it at seven?", [])
+    assert checks["same_script"] is False
+
+
+def test_same_script_passes_and_non_letter_reply_is_not_applicable():
+    assert ec.check_reply("Yes, seven.", "Can you make it?", [])["same_script"] is True
+    assert ec.check_reply("...", "Can you make it?", [])["same_script"] is None
+
+
+def test_topic_floor_fails_a_reply_with_no_shared_words_and_passes_one_with_shared_words():
+    recent = ["My bike chain keeps slipping badly.", "I cleaned it yesterday after work."]
+    off = ec.check_reply("Pancakes need flour and warm milk always.", "Maybe?", recent)
+    on = ec.check_reply("The bike chain probably needs cleaning again.", "Maybe?", recent)
+    assert off["on_topic"] is False
+    assert on["on_topic"] is True
+
+
+def test_short_reply_is_not_judged_on_topic():
+    assert ec.check_reply("Yes, sure.", "Really?", ["My bike chain keeps slipping."])["on_topic"] is None
+
+
+def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
+    msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
+    s1 = ec.shuffled_context(msgs, seed=7)
+    s2 = ec.shuffled_context(msgs, seed=7)
+    assert s1 == s2
+    assert s1[-1]["content"] == "last"
+    assert [m["content"] for m in s1] != [m["content"] for m in msgs]
+
+
+def test_shuffled_context_is_none_when_it_cannot_differ():
+    assert ec.shuffled_context([{"role": "user", "content": "x"}] * 2, seed=1) is None
+    assert ec.shuffled_context([{"role": "user", "content": "x"}, {"role": "user", "content": "x"},
+                                {"role": "user", "content": "x"}], seed=1) is None
+
+
+def test_margin_is_positive_when_the_reply_likes_the_real_context_more():
+    # a fake model that only reads the last two turns (recency): it is order-sensitive, as a real LM is
+    def loglik(messages, reply):
+        ctx_words = set(" ".join(m["content"] for m in messages[-2:]).lower().split())
+        words = reply.lower().split()
+        lp = sum(-0.5 if w in ctx_words else -3.0 for w in words)
+        return lp, len(words)
+
+    msgs = [{"role": "user", "content": "pancakes syrup"}, {"role": "assistant", "content": "ok"},
+            {"role": "user", "content": "chain oil"}, {"role": "user", "content": "chain"}]
+    margin = ec.context_margin(loglik, msgs, "chain oil later", seed=3)
+    assert margin is not None and margin > ec.MARGIN
+
+
+def test_margin_is_zero_for_a_context_blind_model_and_not_applicable_for_short_history():
+    def blind(messages, reply):
+        return -1.0 * len(reply.split()), len(reply.split())
+
+    msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "last"]]
+    assert ec.context_margin(blind, msgs, "some reply here", seed=1) == pytest.approx(0.0)
+    assert ec.context_margin(blind, msgs[:2], "some reply here", seed=1) is None
+
+
+def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
+    seen = []
+
+    def reply(chat_id, messages):
+        seen.append((chat_id, [m["role"] for m in messages]))
+        return "Seven works for me."
+
+    dialogues = [{"name": "t", "turns": ["Can you make it at seven?", "What about eight?", "Or nine?"]}]
+    records = ec.run_dialogues(dialogues, reply, loglik=None, memory_window=50)
+    assert len(records) == 3
+    assert all(r["checks"]["non_empty"] for r in records)
+    # the history grows as the bot keeps it: user, then assistant, turn by turn
+    assert seen[0][1] == ["user"]
+    assert seen[1][1] == ["user", "assistant", "user"]
+    assert seen[2][1] == ["user", "assistant", "user", "assistant", "user"]
+
+
+def test_run_dialogues_keeps_only_the_memory_window_of_turns():
+    lens = []
+
+    def reply(chat_id, messages):
+        lens.append(len(messages))
+        return "ok then"
+
+    dialogues = [{"name": "long", "turns": [f"message number {i} about bikes" for i in range(40)]}]
+    ec.run_dialogues(dialogues, reply, memory_window=6)
+    assert max(lens) == 6  # the verbatim window only: no summarizer, so evicted turns are dropped
+
+
+def test_run_dialogues_adds_context_sensitivity_when_loglik_given():
+    def reply(chat_id, messages):
+        return "chain oil later"
+
+    def loglik(messages, reply_text):
+        ctx = " ".join(m["content"] for m in messages).lower()
+        words = reply_text.lower().split()
+        return sum(-0.5 if w in ctx else -3.0 for w in words), len(words)
+
+    dialogues = [{"name": "d", "turns": ["oil for the chain", "and the chain itself", "the chain again"]}]
+    records = ec.run_dialogues(dialogues, reply, loglik=loglik)
+    assert all(r["checks"]["context_sensitive"] is not None for r in records[1:])
+
+
+def test_summarise_reports_counts_and_rates_without_text():
+    records = [
+        {"checks": {"non_empty": True, "not_echo": False, "same_script": None}, "margin": 0.1},
+        {"checks": {"non_empty": True, "not_echo": True, "same_script": True}, "margin": -0.02},
+    ]
+    s = ec.summarise(records)
+    assert s["replies"] == 2
+    assert s["non_empty"] == {"applicable": 2, "passed": 2, "rate": 1.0}
+    assert s["not_echo"] == {"applicable": 2, "passed": 1, "rate": 0.5}
+    assert s["same_script"] == {"applicable": 1, "passed": 1, "rate": 1.0}
+    assert s["mean_margin_nats_per_token"] == 0.04
+    assert "Seven" not in json.dumps(s)
+
+
+def test_load_dialogues_accepts_the_shape_and_rejects_others(tmp_path):
+    good = tmp_path / "good.json"
+    good.write_text(json.dumps([{"name": "x", "turns": ["hi there", "again"]}]), encoding="utf-8")
+    assert ec.load_dialogues(good)[0]["name"] == "x"
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"name": "x"}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        ec.load_dialogues(bad)
+    bad.write_text(json.dumps([{"name": "x", "turns": [1, 2]}]), encoding="utf-8")
+    with pytest.raises(ValueError):
+        ec.load_dialogues(bad)
