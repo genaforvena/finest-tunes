@@ -1,8 +1,8 @@
 # systemd user unit template for the reply bot (row 4.3).
 # Install: copy to ~/.config/systemd/user/tgft-bot.service, fill the <PLACEHOLDERS>, then
 #   systemctl --user daemon-reload && systemctl --user enable --now tgft-bot.service
-# The token is read from FT_BOT_TOKEN (set it in an EnvironmentFile that only you can read) or from
-# FT_HOME/bot-token; it never goes on the command line. Message text is never logged.
+# The bot token is read from the environment (set it in an EnvironmentFile only you can read) or from
+# FT_HOME/bot/token; it never goes on the command line. Message text is never logged.
 
 [Unit]
 Description=finest-tunes reply bot (owner only, private chats)
@@ -12,12 +12,13 @@ Wants=network-online.target
 [Service]
 Type=simple
 Environment=FT_HOME=%h/finest-tunes-private
-# EnvironmentFile=%h/finest-tunes-private/bot.env   (optional: holds FT_BOT_TOKEN=...)
+# EnvironmentFile=%h/finest-tunes-private/bot.env   (optional: holds the bot token)
 WorkingDirectory=<CHECKOUT_DIR>
 ExecStart=/usr/bin/env python3 -m finest_tunes.bot --owner-id <OWNER_ID> --base <BASE_MODEL_DIR> --adapter <ADAPTER_DIR>
 Restart=on-failure
 RestartSec=10
-# The bot keeps no state on disk; a restart drops the bounded per-chat context, which is intended.
+# Per-chat context is saved under FT_HOME/bot/state (mode 600, it holds message text), so a restart keeps
+# the thread; keep that directory private.
 NoNewPrivileges=true
 PrivateTmp=true
 
