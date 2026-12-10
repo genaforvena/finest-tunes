@@ -99,3 +99,31 @@ def test_a_peer_named_me_is_not_the_owner():
     [ex] = builder.build_examples([chat], OWNER_ID)
     assert ex.target == ("owner reply",)
     assert ex.context == (builder.Turn("P1", "peer says hi"),)
+
+
+def test_max_lead_keeps_only_replies_that_follow_a_message_closely():
+    chat = Chat(id=1, name="c", kind="personal_chat", messages=(
+        _msg(1, T0, "P", "user2", "q1"),
+        _msg(2, T0 + timedelta(seconds=60), "me", OWNER_ID, "a1"),       # 60 s after q1: kept
+        _msg(3, T0 + timedelta(hours=2), "P", "user2", "q2"),
+        _msg(4, T0 + timedelta(hours=2, minutes=20), "me", OWNER_ID, "a2"),  # 20 min after q2: dropped at 5 min
+        _msg(5, T0 + timedelta(hours=2, minutes=21), "P", "user2", "q3"),
+        _msg(6, T0 + timedelta(hours=2, minutes=22), "me", OWNER_ID, "a3"),  # 1 min after q3: kept
+    ))
+    kept = builder.build_examples([chat], OWNER_ID, max_lead_seconds=300)
+    assert [e.target for e in kept] == [("a1",), ("a3",)]
+    assert all(e.context and e.context[-1].speaker != "me" for e in kept)
+    assert [e.lead_seconds for e in kept] == [60.0, 60.0]
+
+
+def test_max_lead_drops_a_reply_with_no_message_before_it():
+    chat = Chat(id=1, name="c", kind="personal_chat", messages=(
+        _msg(1, T0, "me", OWNER_ID, "opening"),
+    ))
+    assert builder.build_examples([chat], OWNER_ID) != []
+    assert builder.build_examples([chat], OWNER_ID, max_lead_seconds=300) == []
+
+
+def test_max_lead_must_be_positive():
+    with pytest.raises(ValueError):
+        builder.build_examples(_chats(), OWNER_ID, max_lead_seconds=0)

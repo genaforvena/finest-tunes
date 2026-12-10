@@ -29,6 +29,7 @@ class Example:
     target: tuple[str, ...]
     first: datetime  # when the context starts (or the target, if there is no context)
     last: datetime  # when the last target message was sent
+    lead_seconds: float | None = None  # gap from the message just before the target to its first message; None without one
 
 
 def _when(message: Message) -> datetime:
@@ -66,10 +67,18 @@ def build_examples(
     owner_id: str,
     context_turns: int = 8,
     max_gap_seconds: float = 6 * 3600,
+    max_lead_seconds: float | None = None,
 ) -> list[Example]:
-    """Return every example from every chat, in chat order and then time order. Deterministic."""
+    """Return every example from every chat, in chat order and then time order. Deterministic.
+
+    With `max_lead_seconds` only the replies that follow a message from someone else within that many seconds are
+    kept: the pairs the bot is asked to produce (a question or remark, then the owner's answer). Without it every
+    target is kept, as before.
+    """
     if context_turns < 1:
         raise ValueError("context_turns must be at least 1")
+    if max_lead_seconds is not None and max_lead_seconds <= 0:
+        raise ValueError("max_lead_seconds must be positive")
     examples: list[Example] = []
     for chat in chats:
         texted = [m for m in chat.messages if m.text.strip()]
@@ -85,6 +94,10 @@ def build_examples(
                 while j < len(conv) and _is_owner(conv[j], owner_id):
                     j += 1
                 before = conv[max(0, i - context_turns) : i]
+                lead = (_when(conv[i]) - _when(conv[i - 1])).total_seconds() if i > 0 else None
+                if max_lead_seconds is not None and (lead is None or lead > max_lead_seconds):
+                    i = j
+                    continue
                 examples.append(
                     Example(
                         chat_id=chat.id,
@@ -92,6 +105,7 @@ def build_examples(
                         target=tuple(m.text for m in conv[i:j]),
                         first=_when(before[0] if before else conv[i]),
                         last=_when(conv[j - 1]),
+                        lead_seconds=lead,
                     )
                 )
                 i = j
