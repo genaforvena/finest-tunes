@@ -184,3 +184,43 @@ def test_long_chat_is_fifty_turns_of_about_sixty_words_and_keeps_its_last_turn()
     assert len(seen) == 50
     assert seen[-1][0] == 50  # the bot's full window: nothing older than fifty messages is sent
     assert seen[-1][1] == turns[-1] and seen[-1][2] == "user"  # the newest user turn is the last one in the prompt
+
+
+def test_main_plays_thirteen_chats_and_prints_counts_only(tmp_path, capsys):
+    seen_max = []
+
+    def reply(chat_id, messages):
+        seen_max.append(len(messages))
+        return "the valve and the pump are fine"
+
+    out = tmp_path / "summary.json"
+    assert ec.main(["--memory-window", "8", "--no-loglik", "--out", str(out)], reply_fn=reply) == 0
+    printed = capsys.readouterr().out
+    summary = json.loads(printed)
+    assert summary == json.loads(out.read_text(encoding="utf-8"))
+    assert summary["chats"] == 13 and summary["memory_window"] == 8
+    assert summary["replies"] == sum(len(s["turns"]) for s in ec.SCRIPTS) + 50
+    assert max(seen_max) == 8  # the window-8 run keeps eight verbatim messages, the bot's ChatContext(8)
+    assert "valve" not in printed and "Message 0" not in printed  # no reply or message text in the output
+
+
+def test_main_window_fifty_keeps_the_long_chat_whole_and_uses_loglik(capsys):
+    seen_max = []
+
+    def reply(chat_id, messages):
+        seen_max.append(len(messages))
+        return "the valve and the pump are fine"
+
+    def loglik(messages, text):
+        return (-1.0 * len(text.split()), len(text.split()))
+
+    assert ec.main(["--memory-window", "50"], reply_fn=reply, loglik=loglik) == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert max(seen_max) == 50
+    assert summary["context_sensitive"]["applicable"] >= 0
+    assert "mean_margin_nats_per_token" in summary
+
+
+def test_main_needs_a_model_or_injected_functions():
+    with pytest.raises(SystemExit):
+        ec.main(["--no-loglik"])

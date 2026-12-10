@@ -200,3 +200,74 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
     return out
+
+
+def make_loglik(tokenizer: Any, model: Any) -> LogLikFn:
+    """loglik(messages, reply) -> (sum of reply-token logprobs, reply tokens) for a loaded transformers model.
+
+    The prompt is rendered the way the bot renders it (finest_tunes.bot.prompt_ids), the reply is appended, and
+    only the reply positions are scored. Needs torch; the driver imports it only when no loglik is injected."""
+    import torch
+
+    from finest_tunes.bot import MAX_POSITIONS, prompt_ids
+
+    def loglik(messages: list[dict[str, str]], reply: str) -> tuple[float, int]:
+        reply_ids = list(tokenizer.encode(reply, add_special_tokens=False))
+        if not reply_ids:
+            return 0.0, 0
+        prompt = prompt_ids(tokenizer, messages, MAX_POSITIONS - len(reply_ids))
+        ids = torch.tensor([prompt + reply_ids], device=next(model.parameters()).device)
+        with torch.no_grad():
+            logits = model(ids).logits[0].float()
+        logp = torch.log_softmax(logits[len(prompt) - 1: -1], dim=-1)
+        picked = logp.gather(1, torch.tensor(reply_ids, device=logp.device).unsqueeze(1)).squeeze(1)
+        return float(picked.sum()), len(reply_ids)
+
+    return loglik
+
+
+def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
+         loglik: LogLikFn | None = None) -> int:
+    """Driver: play the synthetic chats (and any --dialogues file) through the bot's memory window and print the
+    counts and rates as JSON. Never prints message or reply text. reply_fn and loglik may be injected (tests);
+    otherwise they come from the adapter at --base/--adapter (needs torch and a GPU)."""
+    import argparse
+
+    from finest_tunes.bot import DEFAULT_CONTEXT_MESSAGES
+
+    p = argparse.ArgumentParser(description=(__doc__ or "").strip().split("\n")[0])
+    p.add_argument("--base", type=Path, help="base model directory (with --adapter, for the real model)")
+    p.add_argument("--adapter", type=Path, help="adapter directory from a training run")
+    p.add_argument("--memory-window", type=int, default=DEFAULT_CONTEXT_MESSAGES,
+                   help="verbatim messages in the bot's window (8 = ChatContext(max_messages=8))")
+    p.add_argument("--dialogues", type=Path, help="private dialogues file (load_dialogues shape), optional")
+    p.add_argument("--no-loglik", action="store_true", help="skip the context-sensitivity check")
+    p.add_argument("--out", type=Path, help="also write the summary JSON here")
+    args = p.parse_args(argv)
+
+    if reply_fn is None or (loglik is None and not args.no_loglik):
+        if args.base is None or args.adapter is None:
+            p.error("--base and --adapter are required unless reply_fn and loglik are injected")
+        from finest_tunes.bot import load_model, make_reply
+        tok, model = load_model(args.base, args.adapter)
+        reply_fn = reply_fn or make_reply(tok, model)
+        if loglik is None and not args.no_loglik:
+            loglik = make_loglik(tok, model)
+
+    dialogues = list(SCRIPTS) + [LONG_SCRIPT]
+    if args.dialogues is not None:
+        dialogues += load_dialogues(args.dialogues)
+    records = run_dialogues(dialogues, reply_fn, None if args.no_loglik else loglik,
+                            memory_window=args.memory_window)
+    summary = summarise(records)
+    summary["chats"] = len(dialogues)
+    summary["memory_window"] = args.memory_window
+    text = json.dumps(summary, indent=2, sort_keys=True)
+    print(text)
+    if args.out is not None:
+        args.out.write_text(text + "\n", encoding="utf-8")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
