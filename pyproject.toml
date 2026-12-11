@@ -7,9 +7,9 @@ license = { text = "CC0-1.0" }
 dependencies = []
 
 [project.optional-dependencies]
-prepare = ["transformers"]
-train = ["torch", "transformers", "peft", "accelerate"]
-serve = ["torch", "transformers", "peft"]
+prepare = ["transformers", "jinja2"]
+train = ["torch", "transformers", "peft", "accelerate", "jinja2"]
+serve = ["torch", "transformers", "peft", "jinja2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

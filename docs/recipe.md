@@ -93,10 +93,22 @@ The stand-in is not Nanbeige's tokenizer, so these numbers check the pipeline, n
 synthetic export the held-out split can be empty; the check does not assert on it.
 
 ```sh
-python3 -m pip install transformers
+python3 -m pip install transformers jinja2
 python3 -m finest_tunes.prepare --export examples/telegram_desktop/result.json \
     --owner-id user1000 --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
 ```
+
+`jinja2` is needed by the chat template; `transformers` alone is not enough.
+
+The tokenizer directory must be one `transformers` loads with `AutoTokenizer.from_pretrained` and that
+carries a `chat_template` (in `tokenizer_config.json` or `chat_template.jinja`). Without one, prepare stops with
+`ValueError: Cannot use chat template functions because tokenizer.chat_template is not set`. The template must
+also honour `enable_thinking`: rendered with `add_generation_prompt=True` and `enable_thinking=False`, the
+prompt must end with the empty think block `<think>\n\n</think>\n\n`. If it does not, prepare stops with
+`PrepareError: chat template: the prompt does not end with the empty think block of non-thinking mode`.
+The base model's own tokenizer directory (see `$FT_HOME/README`) is the intended input; no command here
+writes a stand-in tokenizer directory. `tools/recipe_check.py` uses an in-memory stand-in and prints counts
+only, not a data file.
 
 `--max-lead-seconds N` keeps only the replies that follow a message within N seconds (the pairs
 variant, for the next run); the manifest records it. The default output is unchanged.
