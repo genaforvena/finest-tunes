@@ -47,16 +47,22 @@ repeat it for themselves without reading anything but these pages.
   `$FT_HOME`. `recipes/` holds a systemd user unit template and an optional sandbox example for the
   bot, plus a llama.cpp server unit (row 4.3).
 
-## Drafts mode (planned)
+## Replies from your account (planned)
 
-A second way to use the clone, specified by rows 7.1 to 7.7 and not started (all `todo`): the clone
-watches an allowlist of chats and writes one draft reply for an incoming message, shown only to you
-with buttons send, edit and skip. The allowlist starts empty and changes only through your bot
-commands. Exactly one function may send from your account, and only after your approval of that
-draft; the listener itself only reads and never marks a chat read, reacts, types or sends. A draft
-expires unsent once you have replied in that chat. Metrics are counts only (drafts made, sent
-unchanged, edit distance, skips), and the first run of the listener against the real account needs
-your approval (row 7.7).
+A second way to use the clone, specified by rows 7.1 to 7.7: instead of you messaging the clone
+bot, the clone answers your contacts from your own account, and only in chats you opened. The
+allowlist of chats starts empty and changes only through your bot commands (`/drafts` add, remove,
+list); it is stored under `$FT_HOME` (mode 600) and holds chat ids, never message text. A chat is
+open only when you enabled it and a fixed disclosure was delivered there and confirmed, and the
+disclosure comes before any clone reply. Exactly one function may send from your account
+(`finest_tunes.account.send_from_owner_account`), and it checks both gates again; there is no
+per-reply approval, no timeout and no auto-enable. The listener only reads: it never marks a chat
+read, reacts, types or sends. A contact who writes stop or стоп silences the clone in that chat for
+good, your own hand reply pauses it there for six hours, and `/clone off` stops everything; the
+metrics are counts only (replies sent, times the contact noticed or asked, opt-outs, pauses).
+Row 7.1 (the allowlist) and 7.3 (the single gated send) are verified; 7.2 (the clone replying on
+its own), 7.4 (the read-only listener), 7.5 (silencing) and 7.6 (metrics) are still to do, and the
+first real run against your account needs your go-ahead (row 7.7).
 
 ## Evaluation
 
