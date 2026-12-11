@@ -105,7 +105,15 @@ The tokenizer directory must be one `transformers` loads with `AutoTokenizer.fro
 carries a `chat_template` (in `tokenizer_config.json` or `chat_template.jinja`). Without one, prepare stops with
 `ValueError: Cannot use chat template functions because tokenizer.chat_template is not set`. The template must
 also honour `enable_thinking`: rendered with `add_generation_prompt=True` and `enable_thinking=False`, the
-prompt must end with the empty think block `<think>\n\n</think>\n\n`. If it does not, prepare stops with
+prompt must end with the empty think block, so that block sits directly before the assistant's reply:
+
+````text
+<think>
+
+</think>
+````
+
+That is the literal string `\n\n` at the end of the prompt. If it is missing, prepare stops with
 `PrepareError: chat template: the prompt does not end with the empty think block of non-thinking mode`.
 The base model's own tokenizer directory (see `$FT_HOME/README`) is the intended input; no command here
 writes a stand-in tokenizer directory. `tools/recipe_check.py` uses an in-memory stand-in and prints counts
