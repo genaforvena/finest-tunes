@@ -28,11 +28,15 @@ claims what is `verified` there.
    your own messages vary.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones,
-   saved under `$FT_HOME` so a restart keeps the thread; `/reset` or `/clear` forgets a chat and
-   `/wall` shows its summary.
+   saved under `$FT_HOME` so a restart keeps the thread; `/reset` or `/clear` forgets a chat,
+   `/wall` shows its summary, and the owner-only `/drafts add|remove|list` keeps the list of chats
+   where it may draft replies (row 7.1).
    A prompt longer than the model's window drops its oldest whole turns first, keeping the summary.
 6. **Share** (optional): the publish step refuses unless the memorisation probe passed for this
    adapter and you confirmed it yourself.
+7. **Reply from your account** (optional, rows 7.x): one send function is the only path, and it sends
+   only to chats you enabled and where a fixed disclosure is already on record (row 7.3). Letting the
+   clone reply on its own is still to do (rows 7.2, 7.4, 7.5).
 
 [docs/design.md](docs/design.md) explains the choices; [docs/operations.md](docs/operations.md) says how
 this repository is maintained.
