@@ -30,7 +30,10 @@ claims what is `verified` there.
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones,
    saved under `$FT_HOME` so a restart keeps the thread; `/reset` or `/clear` forgets a chat,
    `/wall` shows its summary, and the owner-only `/drafts add|remove|list` keeps the list of chats
-   where it may draft replies (row 7.1).
+   where it may draft replies (row 7.1). Started with `--probe-prompts <pool.json>`, it also runs the
+   owner-only mirror probe (row 3.8): `/probe` sends the next pool prompt, your next message makes the
+   clone answer that prompt alone, `/skip` drops it and `/probe done` ends the run; records stay under
+   `$FT_HOME/probe/`.
    A prompt longer than the model's window drops its oldest whole turns first, keeping the summary.
 6. **Share** (optional): the publish step refuses unless the memorisation probe passed for this
    adapter and you confirmed it yourself.

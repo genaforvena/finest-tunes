@@ -180,8 +180,12 @@ python3 tools/eval_style.py <replies.json>
 python3 -m finest_tunes.eval_blind make --real <real.jsonl> --model <model.jsonl> --seed 1 \
     --pairs <pairs.json> --key <key.json>
 python3 -m finest_tunes.eval_blind score --guesses <guesses.json> --key <key.json>
+# conversation coherence over the scripted chats (row 3.7; --llama-url for the bot's own reply path)
+python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> --out <summary.json>
 # memorisation probe over sampled replies (row 3.4; standard library only)
 python3 tools/eval_memorise.py <replies.json> <corpus.json>
+# mirror probe: your messages versus the clone's replies (row 3.8; standard library, counts only)
+python3 tools/eval_mirror.py <owner.json> <clone.json>
 ```
 
 The real adapter was evaluated with the first, second and fourth checks (row 3.5); the numbers are in
