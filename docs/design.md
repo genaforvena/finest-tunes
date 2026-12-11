@@ -47,7 +47,7 @@ repeat it for themselves without reading anything but these pages.
   `$FT_HOME`. `recipes/` holds a systemd user unit template and an optional sandbox example for the
   bot, plus a llama.cpp server unit (row 4.3).
 
-## Replies from your account (planned)
+## Replies from your account
 
 A second way to use the clone, specified by rows 7.1 to 7.7: instead of you messaging the clone
 bot, the clone answers your contacts from your own account, and only in chats you opened. The
@@ -61,8 +61,8 @@ read, reacts, types or sends. A contact who writes stop or стоп silences the
 good, your own hand reply pauses it there for six hours, and `/clone off` stops everything; the
 metrics are counts only (replies sent, times the contact noticed or asked, opt-outs, pauses).
 Row 7.1 (the allowlist), 7.3 (the single gated send) and 7.6 (counts-only metrics) are verified;
-7.2 (the clone replying on its own), 7.4 (the read-only listener) and 7.5 (silencing) are still to
-do, and the first real run against your account needs your go-ahead (row 7.7).
+7.4 (the read-only listener) and 7.5 (silencing) are landed, 7.2 (the clone replying on its own)
+is still to do, and the first real run against your account needs your go-ahead (row 7.7).
 
 ## Evaluation
 
