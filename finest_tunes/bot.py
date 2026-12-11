@@ -91,6 +91,9 @@ SUMMARY_WORDS = 250  # the conversation wall is kept at most this long
 SUMMARY_MAX_TOKENS = 400
 STATE_FILE = "conversation.json"  # under the state dir; mode 600; holds the message text, so never logged
 SUMMARY_HEAD = "Summary of the earlier conversation with this person (written by you, for you):\n"
+PROBE_COMMAND = "/probe"  # start or resume the mirror probe (row 3.8); "/probe done" ends it
+SKIP_COMMAND = "/skip"  # skip the pending probe prompt without generating
+PROBE_FILE = "probe.json"  # under the probe dir; mode 600; holds pool prompts and clone replies, so never logged
 
 # A reply function gets the chat id and the messages so far (role/content dicts, the newest last) and returns text.
 ReplyFn = Callable[[int, list[dict[str, str]]], str]
@@ -176,6 +179,126 @@ class ChatContext:
             self._chats = {}
 
 
+class ProbeSession:
+    """Mirror probe (row 3.8): pool prompts sent one at a time to the owner, clone replies recorded.
+
+    Opt-in: a session exists only when the bot is started with a prompt pool. `/probe` sends the next pending
+    prompt; the owner's next message (its text is only the trigger) generates a clone reply to that prompt
+    alone, with no ChatContext read or write, so a probe run cannot pollute the real conversation. `/skip`
+    records the pending prompt as skipped without generating. `/probe done` ends the run. Records are saved
+    under the probe dir (mode 600) after each step, so a restart resumes at the pending prompt.
+    """
+
+    def __init__(self, prompts: list[str], state_dir: Path | None = None):
+        self._prompts = [p for p in prompts if isinstance(p, str) and p.strip()]
+        self._path = state_dir / PROBE_FILE if state_dir is not None else None
+        self._index = 0  # prompts before this index are recorded (answered or skipped)
+        self._pending: str | None = None
+        self._active = False
+        self._records: list[dict[str, Any]] = []
+        self._load()
+
+    @property
+    def active(self) -> bool:
+        return self._active
+
+    @property
+    def pending(self) -> str | None:
+        return self._pending
+
+    @property
+    def records(self) -> list[dict[str, Any]]:
+        return [dict(r) for r in self._records]
+
+    @property
+    def total(self) -> int:
+        return len(self._prompts)
+
+    @property
+    def answered(self) -> int:
+        return sum(1 for r in self._records if not r["skipped"])
+
+    @property
+    def skipped(self) -> int:
+        return sum(1 for r in self._records if r["skipped"])
+
+    def _ensure_pending(self) -> None:
+        if self._pending is None and self._index < len(self._prompts):
+            self._pending = self._prompts[self._index]
+
+    def start(self) -> str | None:
+        """Activate the probe and return the pending prompt, or None when the pool is exhausted."""
+        self._active = True
+        self._ensure_pending()
+        self._save()
+        return self._pending
+
+    def finish(self) -> None:
+        self._active = False
+        self._save()
+
+    def _advance(self, reply: str | None) -> str | None:
+        prompt = self._pending
+        if prompt is None:
+            return None
+        self._records.append({"prompt": prompt, "reply": reply, "skipped": reply is None})
+        self._index += 1
+        self._pending = None
+        self._ensure_pending()
+        self._save()
+        return self._pending
+
+    def record_reply(self, reply: str) -> str | None:
+        """Record the clone reply to the pending prompt; return the next prompt, or None at the end."""
+        return self._advance(reply)
+
+    def record_skip(self) -> str | None:
+        """Record the pending prompt as skipped (no generation); return the next prompt, or None at the end."""
+        return self._advance(None)
+
+    def summary(self) -> str:
+        return f"probe finished: {self.answered} answered, {self.skipped} skipped of {self.total}"
+
+    def _save(self) -> None:
+        if self._path is None:
+            return
+        self._path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = self._path.with_name(self._path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"index": self._index, "pending": self._pending, "active": self._active,
+                       "records": self._records}, f, ensure_ascii=False)
+        os.replace(tmp, self._path)
+
+    def _load(self) -> None:
+        if self._path is None or not self._path.exists():
+            return
+        try:
+            raw = json.loads(self._path.read_text(encoding="utf-8"))
+            index = int(raw["index"])
+            pending = raw["pending"]
+            records = list(raw["records"])
+            if not (0 <= index <= len(self._prompts)) or len(records) != index:
+                raise ValueError("probe records do not match its index")
+            if pending is not None and (not isinstance(pending, str) or index >= len(self._prompts)
+                                         or pending != self._prompts[index]):
+                raise ValueError("probe pending prompt is not the next pool prompt")
+            for record in records:
+                if not isinstance(record, dict) or not isinstance(record.get("prompt"), str):
+                    raise ValueError("probe record has no prompt")
+                if bool(record.get("skipped")) != (record.get("reply") is None):
+                    raise ValueError("probe record does not agree on skipped")
+                if record.get("reply") is not None and not isinstance(record["reply"], str):
+                    raise ValueError("probe reply is not text")
+            self._index = index
+            self._pending = pending
+            self._active = bool(raw["active"])
+            self._records = records
+        except (OSError, ValueError, TypeError, AttributeError, KeyError):
+            print("bot: saved probe state unreadable; starting empty", file=sys.stderr)
+            self._index, self._pending, self._active, self._records = 0, None, False, []
+
+
 def _while_typing(api: TelegramAPI, chat_id: int, work: Callable[[], str]) -> str:
     """Run work() while the chat shows 'typing' every few seconds, so the owner sees the bot is alive.
 
@@ -199,8 +322,31 @@ def _while_typing(api: TelegramAPI, chat_id: int, work: Callable[[], str]) -> st
         thread.join(timeout=5)
 
 
+def _probe_reply(api: TelegramAPI, chat_id: int, probe: ProbeSession, reply: ReplyFn, prompt: str) -> bool:
+    """Generate the clone reply to one probe prompt, record it, send it and the next prompt. Never touches
+    ChatContext. A failed or empty generation leaves the prompt pending, so the owner's next message retries it.
+    The pending prompt (public pool text) is the only input: the trigger message text is never used."""
+    incoming = speaker_content(PRIVATE_PEER_LABEL, prompt)
+    try:
+        answer = _while_typing(api, chat_id, lambda: reply(chat_id, [{"role": "user", "content": incoming}]))
+    except Exception as exc:  # the bot keeps running; the failure is reported by type only
+        print(f"bot: probe generation failed ({type(exc).__name__})", file=sys.stderr)
+        return False
+    answer = clean_reply(answer, prompt)
+    if not answer:
+        return False
+    nxt = probe.record_reply(answer)
+    api.send_message(chat_id, answer)
+    if nxt is None:
+        probe.finish()
+        api.send_message(chat_id, probe.summary())
+    else:
+        api.send_message(chat_id, nxt)
+    return True
+
+
 def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply: ReplyFn,
-                  context: ChatContext | None = None) -> bool:
+                  context: ChatContext | None = None, probe: ProbeSession | None = None) -> bool:
     """Answer one update if it is a text message from the owner. Returns True when a reply was sent.
 
     A failed generation sends nothing and stores nothing, so the next message starts from the same context. Only
@@ -224,6 +370,29 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
     if text.strip() == WALL_COMMAND:
         api.send_message(chat_id, context.wall(chat_id) or "no conversation wall yet")
         return True
+    if probe is not None:
+        stripped = text.strip()
+        if stripped == SKIP_COMMAND:
+            if not probe.active or probe.pending is None:
+                api.send_message(chat_id, "no probe prompt pending")
+                return True
+            nxt = probe.record_skip()
+            if nxt is None:
+                probe.finish()
+                api.send_message(chat_id, probe.summary())
+            else:
+                api.send_message(chat_id, nxt)
+            return True
+        if stripped == PROBE_COMMAND or stripped == f"{PROBE_COMMAND} done":
+            if stripped.endswith(" done"):
+                probe.finish()
+                api.send_message(chat_id, probe.summary())
+                return True
+            nxt = probe.start()
+            api.send_message(chat_id, nxt if nxt is not None else probe.summary())
+            return True
+        if probe.active and probe.pending is not None:
+            return _probe_reply(api, chat_id, probe, reply, probe.pending)
     incoming = speaker_content(PRIVATE_PEER_LABEL, text)  # rendered as training renders the other party's turns
     prompt = context.messages(chat_id) + [{"role": "user", "content": incoming}]
     try:
@@ -245,7 +414,7 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
 
 
 def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: int | None = None,
-                context: ChatContext | None = None) -> int:
+                context: ChatContext | None = None, probe: ProbeSession | None = None) -> int:
     """Poll for updates and answer the owner. Returns the number of replies sent. A failed round is retried."""
     context = context if context is not None else ChatContext()
     offset = 0
@@ -264,7 +433,7 @@ def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: 
                 continue  # a malformed update is skipped, never allowed to stop the poller
             offset = max(offset, update_id + 1)
             try:
-                if handle_update(update, owner_id, api, reply, context):
+                if handle_update(update, owner_id, api, reply, context, probe):
                     sent += 1
             except (OSError, RuntimeError, KeyError, ValueError, TypeError, AttributeError):
                 continue
@@ -532,6 +701,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--state-dir", type=Path, help="where the conversation state is saved (default FT_HOME/bot/state)")
     p.add_argument("--no-ready-message", action="store_true", help="do not tell the owner the clone is ready")
     p.add_argument("--api-root", default=API_ROOT, help="Telegram API root (a fake server in the smoke run)")
+    p.add_argument("--probe-prompts", type=Path, help="synthetic prompt pool JSON; enables /probe and /skip (row 3.8)")
+    p.add_argument("--probe-dir", type=Path, help="where probe records are saved (default FT_HOME/probe)")
     a = p.parse_args(argv)
     token_file = a.token_file or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "bot" / "token"
     token = os.environ.get("FT_BOT_TOKEN", "").strip()
@@ -568,7 +739,14 @@ def main(argv: list[str] | None = None) -> int:
         announce_ready(api, a.owner_id)
     state_dir = a.state_dir or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "bot" / "state"
     context = ChatContext(a.context_messages, summarize=summarize, state_dir=state_dir)
-    run_polling(api, a.owner_id, reply, context=context)
+    probe = None
+    if a.probe_prompts is not None:
+        prompts = json.loads(a.probe_prompts.read_text(encoding="utf-8"))
+        if not isinstance(prompts, list):
+            p.error("--probe-prompts must hold a JSON list of prompt strings")
+        probe_dir = a.probe_dir or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "probe"
+        probe = ProbeSession(prompts, state_dir=probe_dir)
+    run_polling(api, a.owner_id, reply, context=context, probe=probe)
     return 0
 
 

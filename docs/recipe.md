@@ -190,10 +190,17 @@ replies, on length, script share, punctuation, emoji, terminal punctuation and c
 and prints counts and distances as JSON, never text. It has no absolute bar: it builds a null from
 your own messages split at random into halves, and the clone counts as CLOSE only if its distance to
 you is no farther than the 95th percentile of that owner-versus-owner spread. It gives no verdict
-below 30 texts on either side. The probe that produces the replies is the evaluator's; the bot
-itself has no probe command (only `/reset`, `/clear` and `/wall`). Keep its files under
-`$FT_HOME/probe/`, mode 600. The synthetic prompt pool is public
-and lives in the repository (`examples/mirror_prompts/prompts.json`, 72 prompts, no chat text).
+below 30 texts on either side. The probe that produces the replies is the bot's `/probe` and `/skip`
+(row 3.8), enabled by starting the bot with `--probe-prompts <pool.json>` (the pool in
+`examples/mirror_prompts/prompts.json` is the synthetic default; `--probe-dir` defaults to
+`$FT_HOME/probe/`). `/probe` sends the next pool prompt; your next message (its text is only the trigger)
+generates a clone reply to that prompt alone, with no conversation context read or written, and records
+prompt and reply; `/skip` records the pending prompt as skipped without generating; `/probe done` ends
+the run. A failed generation leaves the prompt pending for your next message. Records are saved after
+each step (`probe.json`, mode 600, directory mode 700), so a restart resumes at the pending prompt.
+Confirmations carry counts only. Keep its files under `$FT_HOME/probe/`. The synthetic prompt pool is
+public and lives in the repository (`examples/mirror_prompts/prompts.json`, 72 prompts, no chat text).
+Its bot tests are in `tests/test_bot.py`; the scored run is the evaluator's.
 
 ```sh
 python3 tools/eval_mirror.py <owner.json> <clone.json> [--seed 0] [--splits 200] [--min-n 30]

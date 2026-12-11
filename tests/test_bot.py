@@ -749,3 +749,110 @@ def test_a_single_turn_longer_than_the_window_loses_its_start_only_as_a_last_res
     messages = [{"role": "user", "content": " ".join(f"t{i}" for i in range(30))}]
     ids = bot.prompt_ids(_Words(), messages, 10)
     assert len(ids) == 10 and ids[-1] == _code("t29")
+
+
+# Row 3.8: the mirror probe. /probe sends pool prompts one at a time; the owner's next message triggers a
+# clone reply to that prompt alone, isolated from the real conversation; /skip records without generating.
+def _probe_reply_fn(seen, answers):
+    def reply(chat_id, messages):
+        seen.append((chat_id, [dict(m) for m in messages]))
+        return next(answers)
+    return reply
+
+
+def test_probe_sends_prompts_records_replies_and_never_touches_the_chat_context(tmp_path):
+    seen = []
+    reply = _probe_reply_fn(seen, iter(["first reply", "second reply"]))
+    context = bot.ChatContext(state_dir=tmp_path / "state")
+    context.add(OWNER, "user", "P1: real chat turn")
+    probe = bot.ProbeSession(["pool one?", "pool two?"], state_dir=tmp_path / "probe")
+    updates = [update(1, OWNER, "/probe"), update(2, OWNER, "go"), update(3, OWNER, "again")]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, reply, max_rounds=2, context=context, probe=probe)
+    assert fake.sent == [(OWNER, "pool one?"), (OWNER, "first reply"), (OWNER, "pool two?"),
+                         (OWNER, "second reply"), (OWNER, "probe finished: 2 answered, 0 skipped of 2")]
+    # each generation saw only its pool prompt (labelled as training renders it), never the real context
+    assert seen == [(OWNER, [{"role": "user", "content": "P1: pool one?"}]),
+                    (OWNER, [{"role": "user", "content": "P1: pool two?"}])]
+    assert context.messages(OWNER) == [{"role": "user", "content": "P1: real chat turn"}]
+    assert (tmp_path / "probe" / "probe.json").stat().st_mode & 0o777 == 0o600
+    assert (tmp_path / "probe").stat().st_mode & 0o777 == 0o700
+
+
+def test_probe_skip_records_without_generating_and_done_ends_the_run(tmp_path):
+    seen = []
+    reply = _probe_reply_fn(seen, iter(["unused"]))
+    probe = bot.ProbeSession(["pool one?", "pool two?"], state_dir=tmp_path / "probe")
+    updates = [update(1, OWNER, "/probe"), update(2, OWNER, "/skip"), update(3, OWNER, "/probe done")]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, reply, max_rounds=2, probe=probe)
+    assert fake.sent == [(OWNER, "pool one?"), (OWNER, "pool two?"),
+                         (OWNER, "probe finished: 0 answered, 1 skipped of 2")]
+    assert seen == []  # skipping and ending never generate
+    assert probe.records == [{"prompt": "pool one?", "reply": None, "skipped": True}]
+    assert not probe.active
+
+
+def test_probe_without_a_pending_prompt_tells_the_owner_and_generates_nothing():
+    seen = []
+    reply = _probe_reply_fn(seen, iter(["unused"]))
+    probe = bot.ProbeSession([])
+    with FakeTelegram([update(1, OWNER, "/probe"), update(2, OWNER, "/skip")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, reply, max_rounds=2, probe=probe)
+    assert fake.sent == [(OWNER, "probe finished: 0 answered, 0 skipped of 0"),
+                         (OWNER, "no probe prompt pending")]
+    assert seen == []
+
+
+def test_a_stranger_gets_no_probe_prompt_or_reply():
+    seen = []
+    reply = _probe_reply_fn(seen, iter(["unused"]))
+    probe = bot.ProbeSession(["pool one?"])
+    with FakeTelegram([update(1, OTHER, "/probe"), update(2, OTHER, "go")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, reply, max_rounds=2, probe=probe)
+    assert fake.sent == []
+    assert seen == []
+    assert probe.records == [] and not probe.active
+
+
+def test_a_failed_probe_generation_leaves_the_prompt_pending_for_the_next_message():
+    calls = []
+
+    def flaky(chat_id, messages):
+        calls.append(messages)
+        if len(calls) == 1:
+            raise RuntimeError("synthetic boom")
+        return "recovered reply"
+
+    probe = bot.ProbeSession(["pool one?"])
+    updates = [update(1, OWNER, "/probe"), update(2, OWNER, "go"), update(3, OWNER, "again")]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, flaky, max_rounds=2, probe=probe)
+    assert fake.sent == [(OWNER, "pool one?"), (OWNER, "recovered reply"),
+                         (OWNER, "probe finished: 1 answered, 0 skipped of 1")]
+    assert probe.records == [{"prompt": "pool one?", "reply": "recovered reply", "skipped": False}]
+
+
+def test_the_probe_resumes_after_a_restart_and_a_corrupt_state_starts_empty(tmp_path):
+    probe_dir = tmp_path / "probe"
+    first = bot.ProbeSession(["pool one?", "pool two?"], state_dir=probe_dir)
+    assert first.start() == "pool one?"
+    assert first.record_reply("first reply") == "pool two?"
+    resumed = bot.ProbeSession(["pool one?", "pool two?"], state_dir=probe_dir)
+    assert resumed.active and resumed.pending == "pool two?"
+    assert resumed.records == [{"prompt": "pool one?", "reply": "first reply", "skipped": False}]
+    (probe_dir / "probe.json").write_text('{"index": 9}', encoding="utf-8")
+    corrupt = bot.ProbeSession(["pool one?"], state_dir=probe_dir)
+    assert corrupt.records == [] and corrupt.pending is None and not corrupt.active
+
+
+def test_probe_commands_stay_inert_without_a_probe_session():
+    with FakeTelegram([update(1, OWNER, "/probe"), update(2, OWNER, "/skip")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, stand_in, max_rounds=2)
+    assert fake.sent == [(OWNER, "answer to 10 characters"), (OWNER, "answer to 9 characters")]
