@@ -60,3 +60,7 @@ class Silence:
             return False
         until = self._paused_until.get(chat_id)
         return until is None or self._now() >= until
+
+    def silenced(self, chat_id: int) -> bool:
+        """The send-path form of `allowed`: True when a stop, pause or global off applies. The send gate asks this."""
+        return not self.allowed(chat_id)

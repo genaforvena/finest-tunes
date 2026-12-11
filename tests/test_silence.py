@@ -7,7 +7,9 @@ decides. Synthetic chat ids and texts only.
 import asyncio
 from datetime import datetime, timedelta, timezone
 
-from finest_tunes.account import reply_to_incoming
+import pytest
+
+from finest_tunes.account import SendRefused, reply_to_incoming, send_from_owner_account
 from finest_tunes.silence import HAND_REPLY_PAUSE, Silence, is_stop_text
 
 T0 = datetime(2026, 12, 11, 9, 0, tzinfo=timezone.utc)
@@ -29,6 +31,9 @@ class OpenGate:
 
     def disclosed(self, chat_id):
         return True
+
+    def silenced(self, chat_id):
+        return False
 
 
 class FakeAccount:
@@ -129,3 +134,19 @@ def test_clone_on_does_not_lift_a_contact_stop():
     silence.clone_on()
     assert not silence.allowed(4)
     assert silence.allowed(7)
+
+
+def test_direct_send_is_refused_while_paused_or_stopped():
+    # The send itself checks the silence gate, so a caller that skips reply_to_incoming still sends nothing.
+    clock = Clock(T0)
+    silence, client = Silence(clock), FakeAccount()
+    gate = _SilencedGate(silence)
+    silence.owner_hand_reply(3)
+    silence.contact_wrote(4, "stop")
+    for chat_id in (3, 4):
+        with pytest.raises(SendRefused):
+            asyncio.run(send_from_owner_account(client, gate, chat_id, "synthetic reply"))
+    assert client.sent == []
+    clock.t = T0 + HAND_REPLY_PAUSE
+    asyncio.run(send_from_owner_account(client, gate, 3, "after the pause"))
+    assert client.sent == [(3, "after the pause")]

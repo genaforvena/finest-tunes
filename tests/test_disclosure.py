@@ -38,6 +38,9 @@ class Gate:
     def disclosed(self, chat_id):
         return self._record.disclosed(chat_id)
 
+    def silenced(self, chat_id):
+        return False
+
 
 def run(coro):
     return asyncio.run(coro)

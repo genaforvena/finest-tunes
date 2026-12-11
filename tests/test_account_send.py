@@ -36,15 +36,19 @@ class FakeAccount:
 class FakeGate:
     """Enabled and disclosed are sets of chat ids, set by the test."""
 
-    def __init__(self, enabled=(), disclosed=()):
+    def __init__(self, enabled=(), disclosed=(), silenced=()):
         self._enabled = set(enabled)
         self._disclosed = set(disclosed)
+        self._silenced = set(silenced)
 
     def enabled(self, chat_id):
         return chat_id in self._enabled
 
     def disclosed(self, chat_id):
         return chat_id in self._disclosed
+
+    def silenced(self, chat_id):
+        return chat_id in self._silenced
 
 
 def run(coro):
@@ -106,6 +110,14 @@ def test_empty_text_is_refused_even_when_both_gates_are_open():
     assert client.sent == []
 
 
+def test_silenced_chat_is_refused_even_when_enabled_and_disclosed():
+    client = FakeAccount()
+    gate = FakeGate(enabled={77}, disclosed={77}, silenced={77})
+    with pytest.raises(SendRefused):
+        run(send_from_owner_account(client, gate, 77, "synthetic reply"))
+    assert client.sent == []
+
+
 def test_real_allowlist_from_row_7_1_is_the_enabled_gate():
     # The owner's allowlist (bot.DraftAllowlist, in memory here) is the enabled half of the gate.
     allowlist = bot.DraftAllowlist()
@@ -119,6 +131,9 @@ def test_real_allowlist_from_row_7_1_is_the_enabled_gate():
 
         def disclosed(self, chat_id):
             return disclosed.disclosed(chat_id)
+
+        def silenced(self, chat_id):
+            return False
 
     run(send_from_owner_account(client, Combined(), 77, "enabled and disclosed"))
     with pytest.raises(SendRefused):
@@ -187,12 +202,12 @@ def test_both_gates_are_checked_before_the_send_in_the_function():
     gate_lines = sorted(
         n.lineno
         for n in ast.walk(fn)
-        if isinstance(n, ast.Attribute) and n.attr in {"enabled", "disclosed"}
+        if isinstance(n, ast.Attribute) and n.attr in {"enabled", "disclosed", "silenced"}
     )
     send_line = next(
         n.lineno for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr == "send_message"
     )
-    assert len(gate_lines) == 2, "the function must consult exactly the enabled and disclosed gates"
+    assert len(gate_lines) == 3, "the function must consult exactly the enabled, disclosed and silenced gates"
     assert all(line < send_line for line in gate_lines)
     # The send is the last statement: nothing can run between the gates and the send.
     assert isinstance(fn.body[-1], ast.Expr) and isinstance(fn.body[-1].value, ast.Await)
