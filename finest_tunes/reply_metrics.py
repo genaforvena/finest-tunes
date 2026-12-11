@@ -37,7 +37,7 @@ def count_send_log(lines: Iterable[str]) -> dict[str, int]:
             counts["skipped"] += 1
             continue
         kind = record.get("kind") if isinstance(record, dict) else None
-        if kind in COUNTED_KINDS:
+        if isinstance(kind, str) and kind in COUNTED_KINDS:
             counts[COUNTED_KINDS[kind]] += 1
         else:
             counts["skipped"] += 1
@@ -46,5 +46,14 @@ def count_send_log(lines: Iterable[str]) -> dict[str, int]:
 
 def read_send_log(path: str) -> dict[str, int]:
     """Count the metrics from a send-log file on disk. The caller passes the path under $FT_HOME."""
-    with open(path, encoding="utf-8") as handle:
-        return count_send_log(handle)
+    with open(path, "rb") as handle:
+        return count_send_log(_decode_lines(handle))
+
+
+def _decode_lines(handle) -> Iterable[str]:
+    """Yield decoded lines; a line that is not valid UTF-8 is yielded as a marker that counts as skipped."""
+    for raw in handle:
+        try:
+            yield raw.decode("utf-8")
+        except UnicodeDecodeError:
+            yield "\x00undecodable"

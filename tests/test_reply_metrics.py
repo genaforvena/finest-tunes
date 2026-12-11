@@ -85,3 +85,34 @@ def test_module_never_reads_a_text_field():
     for forbidden in ("text", "chat", "user", "name", "message", "body"):
         assert forbidden not in string_constants, f"reply_metrics reads field {forbidden!r}"
     assert reply_metrics.COUNTED_KINDS  # module loaded and defines its kinds
+
+
+def test_non_string_kind_is_skipped_not_a_crash():
+    lines = [
+        json.dumps({"kind": ["reply_sent"], "text": MARKER}),
+        json.dumps({"kind": {"reply_sent": 1}, "text": MARKER}),
+        json.dumps({"kind": 7}),
+        json.dumps({"kind": "reply_sent"}),
+    ]
+    counts = count_send_log(lines)
+    assert counts["replies_sent"] == 1
+    assert counts["skipped"] == 3
+    assert MARKER not in json.dumps(counts)
+
+
+def test_non_object_json_is_skipped():
+    counts = count_send_log(['["reply_sent"]', "3", '"reply_sent"', "null"])
+    assert counts["replies_sent"] == 0
+    assert counts["skipped"] == 4
+
+
+def test_invalid_utf8_line_is_skipped_and_file_is_read(tmp_path):
+    path = tmp_path / "send-log.jsonl"
+    good = json.dumps({"kind": "opt_out", "text": MARKER}).encode("utf-8")
+    bad = b'{"kind": "reply_sent", "text": "\xff\xfe broken"}'
+    path.write_bytes(good + b"\n" + bad + b"\n" + good + b"\n")
+    counts = read_send_log(str(path))
+    assert counts["opt_outs"] == 2
+    assert counts["replies_sent"] == 0
+    assert counts["skipped"] == 1
+    assert MARKER not in json.dumps(counts)
