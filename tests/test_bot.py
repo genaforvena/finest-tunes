@@ -856,3 +856,82 @@ def test_probe_commands_stay_inert_without_a_probe_session():
         api = bot.TelegramAPI(TOKEN, api_root=fake.root)
         bot.run_polling(api, OWNER, stand_in, max_rounds=2)
     assert fake.sent == [(OWNER, "answer to 10 characters"), (OWNER, "answer to 9 characters")]
+
+
+# Row 7.1: drafts allowlist starts empty, owner-only commands change it, stored mode 600 with ids
+# only; an unlisted chat never produces a draft (reply fn never called), a listed one does.
+def _synthetic_peer_ids():
+    import pathlib
+
+    path = pathlib.Path(__file__).parent.parent / "examples" / "simple_dialogs" / "export.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return [c["peer_id"] for c in data["chats"]]
+
+
+def test_drafts_allowlist_starts_empty_and_owner_commands_change_it(tmp_path):
+    unlisted, listed = _synthetic_peer_ids()[0], _synthetic_peer_ids()[-1]
+    drafts = bot.DraftAllowlist(state_dir=tmp_path / "drafts")
+    assert drafts.list() == []
+    assert unlisted not in drafts and listed not in drafts
+    updates = [update(1, OWNER, f"/drafts add {listed}"), update(2, OWNER, "/drafts list"),
+               update(3, OWNER, f"/drafts add {listed}"), update(4, OWNER, f"/drafts remove {listed}")]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, stand_in, max_rounds=2, drafts=drafts)
+    assert fake.sent == [(OWNER, f"drafts: {listed} added"), (OWNER, f"drafts allowlist: {listed}"),
+                         (OWNER, f"drafts: {listed} already listed"), (OWNER, f"drafts: {listed} removed")]
+    assert drafts.list() == []
+
+
+def test_a_stranger_cannot_change_or_list_the_drafts_allowlist(tmp_path):
+    target = _synthetic_peer_ids()[0]
+    drafts = bot.DraftAllowlist(state_dir=tmp_path / "drafts")
+    updates = [update(1, OTHER, f"/drafts add {target}"), update(2, OTHER, "/drafts list")]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        sent = bot.run_polling(api, OWNER, stand_in, max_rounds=2, drafts=drafts)
+    assert sent == 0
+    assert fake.sent == []
+    assert drafts.list() == []
+
+
+def test_the_drafts_allowlist_is_saved_mode_600_as_ids_only_and_survives_a_restart(tmp_path):
+    target = _synthetic_peer_ids()[0]
+    drafts = bot.DraftAllowlist(state_dir=tmp_path / "drafts")
+    assert drafts.add(target) is True
+    assert drafts.add(target) is False
+    state = tmp_path / "drafts" / bot.DRAFTS_FILE
+    assert state.stat().st_mode & 0o777 == 0o600
+    raw = json.loads(state.read_text(encoding="utf-8"))
+    assert raw == {"chat_ids": [target]}  # ids only: no message text, names or tokens
+    assert bot.DraftAllowlist(state_dir=tmp_path / "drafts").list() == [target]
+    assert drafts.remove(target) is True
+    assert drafts.remove(target) is False
+    assert bot.DraftAllowlist(state_dir=tmp_path / "drafts").list() == []
+
+
+def test_a_corrupt_drafts_allowlist_starts_empty(tmp_path):
+    drafts_dir = tmp_path / "drafts"
+    drafts_dir.mkdir()
+    (drafts_dir / bot.DRAFTS_FILE).write_text("not json", encoding="utf-8")
+    assert bot.DraftAllowlist(state_dir=drafts_dir).list() == []
+
+
+def test_an_unlisted_chat_never_produces_a_draft_and_a_listed_one_does(tmp_path):
+    unlisted, listed = _synthetic_peer_ids()[0], _synthetic_peer_ids()[-1]
+    calls = []
+
+    def reply(chat_id, messages):
+        calls.append(chat_id)
+        return "a draft reply"
+
+    drafts = bot.DraftAllowlist(state_dir=tmp_path / "drafts")
+    messages = [{"role": "user", "content": "hello there"}]
+    assert bot.maybe_draft(drafts, unlisted, messages, reply) is None
+    assert calls == []  # generation is never invoked for an unlisted chat
+    drafts.add(listed)
+    assert bot.maybe_draft(drafts, listed, messages, reply) == "a draft reply"
+    assert calls == [listed]
+    drafts.remove(listed)
+    assert bot.maybe_draft(drafts, listed, messages, reply) is None
+    assert calls == [listed]

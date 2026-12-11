@@ -94,6 +94,82 @@ SUMMARY_HEAD = "Summary of the earlier conversation with this person (written by
 PROBE_COMMAND = "/probe"  # start or resume the mirror probe (row 3.8); "/probe done" ends it
 SKIP_COMMAND = "/skip"  # skip the pending probe prompt without generating
 PROBE_FILE = "probe.json"  # under the probe dir; mode 600; holds pool prompts and clone replies, so never logged
+DRAFTS_COMMAND = "/drafts"  # owner-only allowlist commands (row 7.1): /drafts add|remove|list <chat id>
+DRAFTS_FILE = "drafts-allowlist.json"  # under the drafts dir; mode 600; chat ids only, never message text
+
+
+class DraftAllowlist:
+    """Drafts allowlist (row 7.1): chat ids the owner opted in for draft generation.
+
+    Starts empty. Changed only by `add`/`remove`, which the bot calls only for the owner's `/drafts`
+    commands (handle_update rejects every other sender before reaching them). Stored as chat ids only
+    under the drafts dir (mode 600): no message text, names or tokens are ever written. With no
+    state_dir the set is in memory only. A corrupt file starts empty rather than trusting its contents.
+    """
+
+    def __init__(self, state_dir: Path | None = None):
+        self._path = state_dir / DRAFTS_FILE if state_dir is not None else None
+        self._chat_ids: set[int] = set()
+        self._load()
+
+    def __contains__(self, chat_id: int) -> bool:
+        return chat_id in self._chat_ids
+
+    def list(self) -> list[int]:
+        return sorted(self._chat_ids)
+
+    def add(self, chat_id: int) -> bool:
+        """Allowlist one chat id. True when newly added, False when already listed."""
+        if chat_id in self._chat_ids:
+            return False
+        self._chat_ids.add(chat_id)
+        self._save()
+        return True
+
+    def remove(self, chat_id: int) -> bool:
+        """Drop one chat id. True when it was listed."""
+        if chat_id not in self._chat_ids:
+            return False
+        self._chat_ids.discard(chat_id)
+        self._save()
+        return True
+
+    def _save(self) -> None:
+        if self._path is None:
+            return
+        self._path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        tmp = self._path.with_name(self._path.name + ".tmp")
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump({"chat_ids": sorted(self._chat_ids)}, f)
+        os.replace(tmp, self._path)
+
+    def _load(self) -> None:
+        if self._path is None or not self._path.exists():
+            return
+        try:
+            raw = json.loads(self._path.read_text(encoding="utf-8"))
+            ids = raw["chat_ids"]
+            if not isinstance(ids, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in ids):
+                raise ValueError("allowlist is not a list of chat ids")
+            self._chat_ids = set(ids)
+        except (OSError, ValueError, TypeError, AttributeError, KeyError):
+            print("bot: saved drafts allowlist unreadable; starting empty", file=sys.stderr)
+            self._chat_ids = set()
+
+
+def maybe_draft(allowlist: DraftAllowlist, chat_id: int, messages: list[dict[str, str]],
+                reply: ReplyFn) -> str | None:
+    """The row 7.1 gate: one draft from `reply` for a listed chat, else None without calling `reply`.
+
+    Unlisted chats never produce a draft (and never invoke generation). The listener and draft UI
+    (rows 7.2/7.4) call this; nothing sends the result from here.
+    """
+    if chat_id not in allowlist:
+        return None
+    incoming = messages[-1]["content"] if messages else ""
+    return clean_reply(reply(chat_id, messages), incoming)
+
 
 # A reply function gets the chat id and the messages so far (role/content dicts, the newest last) and returns text.
 ReplyFn = Callable[[int, list[dict[str, str]]], str]
@@ -345,8 +421,35 @@ def _probe_reply(api: TelegramAPI, chat_id: int, probe: ProbeSession, reply: Rep
     return True
 
 
+def _handle_drafts_command(api: TelegramAPI, chat_id: int, drafts: DraftAllowlist, stripped: str) -> None:
+    """Owner-only `/drafts` (row 7.1): add/remove/list chat ids on the allowlist.
+
+    Only reachable past handle_update's owner check, so non-owners can never change (or list) it.
+    Replies carry chat ids only, never message text.
+    """
+    parts = stripped.split()
+    usage = "usage: /drafts add|remove <chat id>, /drafts list"
+    if len(parts) == 2 and parts[1] == "list":
+        ids = drafts.list()
+        api.send_message(chat_id, "drafts allowlist: " + (", ".join(str(i) for i in ids) if ids else "(empty)"))
+        return
+    if len(parts) == 3 and parts[1] in ("add", "remove"):
+        try:
+            target = int(parts[2])
+        except ValueError:
+            api.send_message(chat_id, usage)
+            return
+        if parts[1] == "add":
+            api.send_message(chat_id, f"drafts: {target} added" if drafts.add(target) else f"drafts: {target} already listed")
+        else:
+            api.send_message(chat_id, f"drafts: {target} removed" if drafts.remove(target) else f"drafts: {target} not listed")
+        return
+    api.send_message(chat_id, usage)
+
+
 def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply: ReplyFn,
-                  context: ChatContext | None = None, probe: ProbeSession | None = None) -> bool:
+                  context: ChatContext | None = None, probe: ProbeSession | None = None,
+                  drafts: DraftAllowlist | None = None) -> bool:
     """Answer one update if it is a text message from the owner. Returns True when a reply was sent.
 
     A failed generation sends nothing and stores nothing, so the next message starts from the same context. Only
@@ -370,6 +473,11 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
     if text.strip() == WALL_COMMAND:
         api.send_message(chat_id, context.wall(chat_id) or "no conversation wall yet")
         return True
+    if drafts is not None:
+        stripped = text.strip()
+        if stripped == DRAFTS_COMMAND or stripped.startswith(f"{DRAFTS_COMMAND} "):
+            _handle_drafts_command(api, chat_id, drafts, stripped)
+            return True
     if probe is not None:
         stripped = text.strip()
         if stripped == SKIP_COMMAND:
@@ -414,7 +522,8 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
 
 
 def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: int | None = None,
-                context: ChatContext | None = None, probe: ProbeSession | None = None) -> int:
+                context: ChatContext | None = None, probe: ProbeSession | None = None,
+                drafts: DraftAllowlist | None = None) -> int:
     """Poll for updates and answer the owner. Returns the number of replies sent. A failed round is retried."""
     context = context if context is not None else ChatContext()
     offset = 0
@@ -433,7 +542,7 @@ def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: 
                 continue  # a malformed update is skipped, never allowed to stop the poller
             offset = max(offset, update_id + 1)
             try:
-                if handle_update(update, owner_id, api, reply, context, probe):
+                if handle_update(update, owner_id, api, reply, context, probe, drafts):
                     sent += 1
             except (OSError, RuntimeError, KeyError, ValueError, TypeError, AttributeError):
                 continue
@@ -703,6 +812,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--api-root", default=API_ROOT, help="Telegram API root (a fake server in the smoke run)")
     p.add_argument("--probe-prompts", type=Path, help="synthetic prompt pool JSON; enables /probe and /skip (row 3.8)")
     p.add_argument("--probe-dir", type=Path, help="where probe records are saved (default FT_HOME/probe)")
+    p.add_argument("--drafts-dir", type=Path, help="where the drafts allowlist is saved (default FT_HOME/drafts)")
     a = p.parse_args(argv)
     token_file = a.token_file or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "bot" / "token"
     token = os.environ.get("FT_BOT_TOKEN", "").strip()
@@ -746,7 +856,9 @@ def main(argv: list[str] | None = None) -> int:
             p.error("--probe-prompts must hold a JSON list of prompt strings")
         probe_dir = a.probe_dir or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "probe"
         probe = ProbeSession(prompts, state_dir=probe_dir)
-    run_polling(api, a.owner_id, reply, context=context, probe=probe)
+    drafts_dir = a.drafts_dir or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "drafts"
+    drafts = DraftAllowlist(state_dir=drafts_dir)
+    run_polling(api, a.owner_id, reply, context=context, probe=probe, drafts=drafts)
     return 0
 
 
