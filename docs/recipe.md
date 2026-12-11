@@ -11,14 +11,14 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, the CPU smoke
 run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 37 rows in the acceptance table, twenty-eight are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
+Of the 37 rows in the acceptance table, thirty are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1,
-7.1, 7.3, 7.6), four need the owner (3.6, 4.5, 5.2, 7.7) and four are `landed`: the conversation-coherence
-scorer (row 3.7, `tools/eval_conversation.py`), the mirror-probe scorer (row 3.8,
-`tools/eval_mirror.py`, written and tested; the probe run waits for the replies; their drivers and
-tests are in, and their numbers wait for a GPU run or for the probe), the read-only account listener
-(row 7.4) and the silence state (row 7.5). One is `todo`: the clone replying on its own from your
-account (row 7.2), which waits for the owner's go-ahead before any real run (row 7.7).
+7.1, 7.3, 7.4, 7.5, 7.6), four need the owner (3.6, 4.5, 5.2, 7.7) and two are `landed`: the
+conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`) and the mirror-probe scorer
+(row 3.8, `tools/eval_mirror.py`, written and tested; the probe run waits for the replies; their
+drivers and tests are in, and their numbers wait for a GPU run or for the probe). One is `todo`:
+the clone replying on its own from your account (row 7.2), which waits for the owner's go-ahead
+before any real run (row 7.7).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
