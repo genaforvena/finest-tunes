@@ -176,8 +176,11 @@ def test_every_prompt_ends_with_the_empty_think_block_and_the_reply_follows_it()
 
 def test_a_template_without_the_empty_think_block_is_refused():
     _, examples = _examples()
-    with pytest.raises(prepare.PrepareError, match="think block"):
+    with pytest.raises(prepare.PrepareError, match="think block") as info:
         prepare.render_row(examples[0], NoThinkBlockTokenizer())
+    message = str(info.value)
+    assert repr(prepare.NON_THINKING_OPEN) in message
+    assert "letters masked" in message
 
 
 class ControlAwareStandIn(ChatMLStandIn):

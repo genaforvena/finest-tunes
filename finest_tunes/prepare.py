@@ -141,9 +141,14 @@ def render_row(example: Example, tokenizer: ChatTokenizer) -> Row:
     full = tokenizer.apply_chat_template(context + [{"role": OWNER_ROLE, "content": target}], tokenize=False)
     prompt = _prompt(context, full, target, tokenizer, example.chat_id)
     if not prompt.endswith(NON_THINKING_OPEN):
+        # Show the expected suffix and the prompt's tail with letters masked: the markup shape is
+        # enough to see the difference, and message text never reaches an error or a log.
+        tail = prompt[-len(NON_THINKING_OPEN):]
+        shape = "".join(c if not c.isalnum() else "x" for c in tail)
         raise PrepareError(
             f"chat template: the prompt does not end with the empty think block of non-thinking mode "
-            f"(chat {example.chat_id})"
+            f"(chat {example.chat_id}); expected suffix {NON_THINKING_OPEN!r}, "
+            f"prompt ends with shape {shape!r} (letters masked, length {len(prompt)})"
         )
     prompt_ids = tokenizer.encode(prompt, add_special_tokens=False)
     full_ids = tokenizer.encode(full, add_special_tokens=False)
