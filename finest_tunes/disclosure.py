@@ -73,3 +73,46 @@ class DisclosureRecord:
 
 def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
+
+
+# Row 7.2: the fixed disclosure text, one per language. The text is a constant; nothing else can be sent under it.
+DISCLOSURE_TEXTS = {
+    "ru": "Некоторые ответы здесь может писать ИИ-клон меня. Напиши «стоп», и он перестанет.",
+    "en": 'Some replies here may be written by an AI clone of me. Write "stop" and it will stop.',
+}
+
+_ENABLE_TOKEN = object()  # held only by `enable_chat`; a notice cannot be built without it
+
+
+class DisclosureNotice:
+    """Permission to send one fixed disclosure to one chat from the owner's account. Built only by `enable_chat`.
+
+    It carries the chat id and the constant text for that chat's language. It covers nothing else: a notice for
+    chat 77 does not cover chat 78 or any other text.
+    """
+
+    def __init__(self, token: object, chat_id: int, language: str):
+        if token is not _ENABLE_TOKEN:
+            raise PermissionError("a disclosure notice is issued only by the owner's enable command")
+        if not _is_int(chat_id):
+            raise ValueError("chat id must be an integer")
+        if language not in DISCLOSURE_TEXTS:
+            raise ValueError(f"no disclosure text for language {language!r}")
+        self._chat_id = chat_id
+        self._text = DISCLOSURE_TEXTS[language]
+
+    @property
+    def chat_id(self) -> int:
+        return self._chat_id
+
+    @property
+    def text(self) -> str:
+        return self._text
+
+    def covers(self, chat_id: int, text: str) -> bool:
+        return chat_id == self._chat_id and text == self._text
+
+
+def enable_chat(chat_id: int, language: str) -> DisclosureNotice:
+    """The owner's enable command for one chat: issue the notice that lets the disclosure go out there."""
+    return DisclosureNotice(_ENABLE_TOKEN, chat_id, language)

@@ -210,7 +210,8 @@ def test_both_gates_are_checked_before_the_send_in_the_function():
     assert len(gate_lines) == 3, "the function must consult exactly the enabled, disclosed and silenced gates"
     assert all(line < send_line for line in gate_lines)
     # The send is the last statement: nothing can run between the gates and the send.
-    assert isinstance(fn.body[-1], ast.Expr) and isinstance(fn.body[-1].value, ast.Await)
+    last = fn.body[-1]
+    assert isinstance(last, (ast.Expr, ast.Return)) and isinstance(last.value, ast.Await)  # row 7.2 returns the message
 
 
 def test_no_other_file_reaches_a_send_verb():
