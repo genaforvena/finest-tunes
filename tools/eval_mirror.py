@@ -134,8 +134,14 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
         "owner_means": {k: round(v, 3) for k, v in o_prof["means"].items()},
         "clone_means": {k: round(v, 3) for k, v in c_prof["means"].items()},
     })
+    # A blank clone reply is not a mirror of anything: the profile of an empty string is zero, so
+    # without this guard a clone that emits nothing would score as identical to the owner.
+    blank = sum(1 for x in clone if not x.strip())
+    report["clone_blank"] = blank
     if min(len(owner), len(clone)) < min_n:
         report["verdict"] = "INSUFFICIENT"
+    elif blank:
+        report["verdict"] = "FAR"
     else:
         report["verdict"] = "CLOSE" if report["clone_within_spread"] else "FAR"
     return report

@@ -88,6 +88,15 @@ def test_empty_clone_is_insufficient():
     assert rep["verdict"] == "INSUFFICIENT"
 
 
+def test_blank_clone_replies_are_far_not_close():
+    # A clone that emits blank replies must not score as identical to the owner (found by evaluator).
+    owner = ["a b c d e"] * 40
+    clone = ["", " "] * 20
+    rep = em.evaluate(owner, clone, splits=10, min_n=30)
+    assert rep["clone_blank"] == 40
+    assert rep["verdict"] == "FAR"
+
+
 def test_report_never_contains_input_text():
     rng = random.Random(7)  # noqa: S311 -- seeded evaluation data
     owner = _messages(rng, 40, WORDS_A)
