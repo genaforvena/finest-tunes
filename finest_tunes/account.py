@@ -12,6 +12,7 @@ Nothing calls this function yet. Wiring the account listener to it is row 7.7, w
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from typing import Any, Protocol
 
 
@@ -38,3 +39,16 @@ async def send_from_owner_account(client: Any, gate: ChatGate, chat_id: int, tex
     if not text.strip():
         raise ValueError("refusing to send empty text")
     await client.send_message(chat_id, text)
+
+
+async def reply_to_incoming(client: Any, gate: ChatGate, chat_id: int, make_reply: Callable[[], str]) -> bool:
+    """Row 7.2: answer one incoming message from the owner's account, only in an open chat.
+
+    A closed gate returns False before `make_reply` runs, so no model work and no send happen for an unenabled chat
+    or a chat with no disclosure on record. An open gate generates one reply and sends it through
+    `send_from_owner_account`, which checks the gates again. Returns True only when a send happened.
+    """
+    if not (gate.enabled(chat_id) and gate.disclosed(chat_id)):
+        return False
+    await send_from_owner_account(client, gate, chat_id, make_reply())
+    return True
