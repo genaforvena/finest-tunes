@@ -21,6 +21,9 @@ class FakeTelegram:
     def __init__(self, updates):
         self.pending = list(updates)
         self.sent = []  # (chat_id, text) pairs
+        self.markups = []
+        self.callback_answers = []  # (callback_query_id, text) pairs
+        self.edits = []  # (chat_id, message_id, text)
         self.calls = []  # method names seen, in order
         self.offsets = []  # the offset sent with each getUpdates
         fake = self
@@ -47,8 +50,16 @@ class FakeTelegram:
                     result, fake.pending = fake.pending, []
                     self._reply(result)
                 elif method == "sendMessage":
+                    markup = params.get("reply_markup")
+                    fake.markups.append(json.loads(markup) if markup is not None else None)
                     fake.sent.append((int(params["chat_id"]), params["text"]))
                     self._reply({"message_id": 1})
+                elif method == "answerCallbackQuery":
+                    fake.callback_answers.append((params.get("callback_query_id", ""), params.get("text", "")))
+                    self._reply(True)
+                elif method == "editMessageText":
+                    fake.edits.append((int(params["chat_id"]), int(params["message_id"]), params["text"]))
+                    self._reply({"message_id": int(params["message_id"])})
                 else:
                     self.send_response(404)
                     self.end_headers()
@@ -935,3 +946,103 @@ def test_an_unlisted_chat_never_produces_a_draft_and_a_listed_one_does(tmp_path)
     drafts.remove(listed)
     assert bot.maybe_draft(drafts, listed, messages, reply) is None
     assert calls == [listed]
+
+
+
+# Row 7.2: an incoming message from an allowlisted chat produces one draft, shown only to the
+# owner in the clone bot with send/edit/skip buttons; no other recipient gets it.
+def _callback(update_id, sender, data, chat=None, callback_id="cb1"):
+    return {"update_id": update_id,
+            "callback_query": {"id": callback_id, "from": {"id": sender},
+                               "message": {"message_id": update_id, "chat": {"id": chat or OWNER, "type": "private"}},
+                               "data": data}}
+
+
+def test_a_listed_incoming_produces_one_draft_shown_only_to_the_owner_with_buttons(tmp_path):
+    listed = _synthetic_peer_ids()[-1]
+    calls = []
+
+    def reply(chat_id, messages):
+        calls.append(chat_id)
+        return "sounds good"
+
+    drafts = bot.DraftAllowlist(state_dir=tmp_path / "drafts")
+    drafts.add(listed)
+    book = bot.DraftBook()
+    with FakeTelegram([]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        draft_id = bot.present_draft_for_incoming(api, OWNER, book, drafts, listed,
+                                                  [{"role": "user", "content": "are you in?"}], reply)
+    assert draft_id == 1 and calls == [listed]
+    assert fake.sent == [(OWNER, f"draft for chat {listed}:\nsounds good")]  # owner only, never the source chat
+    buttons = fake.markups[0]["inline_keyboard"][0]
+    assert [b["text"] for b in buttons] == ["send", "edit", "skip"]
+    assert [b["callback_data"] for b in buttons] == ["draft:send:1", "draft:edit:1", "draft:skip:1"]
+    assert book.get(1) == {"chat_id": listed, "text": "sounds good", "state": "pending"}
+
+
+def test_an_unlisted_incoming_produces_no_draft_no_generation_and_nothing_sent(tmp_path):
+    unlisted = _synthetic_peer_ids()[0]
+    calls = []
+    drafts = bot.DraftAllowlist(state_dir=tmp_path / "drafts")
+    book = bot.DraftBook()
+    with FakeTelegram([]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        assert bot.present_draft_for_incoming(api, OWNER, book, drafts, unlisted,
+                                              [{"role": "user", "content": "hi"}],
+                                              lambda c, m: calls.append(c) or "x") is None
+    assert calls == [] and fake.sent == [] and len(book) == 0
+
+
+def test_a_stranger_callback_gets_nothing_and_changes_nothing(tmp_path):
+    listed = _synthetic_peer_ids()[-1]
+    drafts = bot.DraftAllowlist(state_dir=tmp_path / "drafts")
+    drafts.add(listed)
+    book = bot.DraftBook()
+    updates = [_callback(1, OTHER, "draft:skip:1"), _callback(2, OTHER, "draft:send:1")]
+    with FakeTelegram([]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        draft_id = bot.present_draft(api, OWNER, book, listed, "private draft")
+        fake.sent.clear()
+        fake.markups.clear()
+        for upd in updates:
+            assert bot.handle_callback_query(upd, OWNER, api, book) is False
+    assert draft_id == 1
+    assert book.get(1) == {"chat_id": listed, "text": "private draft", "state": "pending"}
+    assert fake.sent == [] and fake.callback_answers == []
+
+
+def test_owner_skip_drops_the_draft_and_send_only_records_approval(tmp_path):
+    listed = _synthetic_peer_ids()[-1]
+    book = bot.DraftBook()
+    with FakeTelegram([]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        first = bot.present_draft(api, OWNER, book, listed, "first draft")
+        second = bot.present_draft(api, OWNER, book, listed, "second draft")
+        fake.sent.clear()
+        assert bot.handle_callback_query(_callback(1, OWNER, f"draft:skip:{first}"), OWNER, api, book) is True
+        assert bot.handle_callback_query(_callback(2, OWNER, f"draft:send:{second}"), OWNER, api, book) is True
+    assert book.get(first) is None
+    assert book.get(second) == {"chat_id": listed, "text": "second draft", "state": "approved"}
+    assert fake.sent == []  # approval sends nothing anywhere: row 7.3 owns the account send
+    assert fake.callback_answers == [("cb1", "draft skipped"), ("cb1", "draft approved")]
+
+
+def test_owner_edit_replaces_the_draft_text_and_represents_it(tmp_path):
+    listed = _synthetic_peer_ids()[-1]
+    book = bot.DraftBook()
+    context = bot.ChatContext()
+    updates = [_callback(1, OWNER, "draft:edit:1"), update(2, OWNER, "my edited wording")]
+    with FakeTelegram(updates) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        draft_id = bot.present_draft(api, OWNER, book, listed, "original draft")
+        fake.sent.clear()
+        fake.markups.clear()
+        bot.run_polling(api, OWNER, stand_in, max_rounds=2, context=context, draft_book=book)
+    assert draft_id == 1
+    draft = book.get(1)
+    assert draft is not None and draft["text"] == "my edited wording" and draft["state"] == "pending"
+    assert (OWNER, f"draft for chat {listed}:\nmy edited wording") in fake.sent
+    assert fake.markups[-1]["inline_keyboard"][0][1]["callback_data"] == "draft:edit:1"
+
+

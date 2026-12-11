@@ -57,9 +57,22 @@ class TelegramAPI:
             raise RuntimeError("telegram getUpdates sent a result that is not a list")
         return updates
 
-    def send_message(self, chat_id: int, text: str) -> None:
-        for chunk in split_for_telegram(text):
-            self._call("sendMessage", {"chat_id": chat_id, "text": chunk})
+    def send_message(self, chat_id: int, text: str, reply_markup: dict[str, Any] | None = None) -> None:
+        chunks = split_for_telegram(text)
+        for i, chunk in enumerate(chunks):
+            params: dict[str, Any] = {"chat_id": chat_id, "text": chunk}
+            if reply_markup is not None and i == len(chunks) - 1:  # buttons ride the last chunk only
+                params["reply_markup"] = json.dumps(reply_markup)
+            self._call("sendMessage", params)
+
+    def edit_message_text(self, chat_id: int, message_id: int, text: str) -> None:
+        self._call("editMessageText", {"chat_id": chat_id, "message_id": message_id, "text": text})
+
+    def answer_callback_query(self, callback_id: str, text: str = "") -> None:
+        params: dict[str, Any] = {"callback_query_id": callback_id}
+        if text:
+            params["text"] = text
+        self._call("answerCallbackQuery", params)
 
     def send_chat_action(self, chat_id: int, action: str = "typing") -> None:
         self._call("sendChatAction", {"chat_id": chat_id, "action": action})
@@ -169,6 +182,95 @@ def maybe_draft(allowlist: DraftAllowlist, chat_id: int, messages: list[dict[str
         return None
     incoming = messages[-1]["content"] if messages else ""
     return clean_reply(reply(chat_id, messages), incoming)
+
+
+DRAFT_CALLBACK_PREFIX = "draft:"  # inline-button callback data: draft:<send|edit|skip>:<id>
+
+
+
+class DraftBook:
+    """Pending drafts awaiting the owner's tap (row 7.2).
+
+    In-memory only: a draft is shown to the owner in the clone bot and, until the owner taps
+    send/edit/skip, nothing leaves this process. Tapping send records the owner's approval
+    for that exact draft text (row 7.3 consumes it; nothing sends from the owner's account
+    here). Edit marks the draft awaiting the owner's next message, whose text replaces the
+    draft. Skip drops it. Draft text is never logged.
+    """
+
+    def __init__(self):
+        self._next = 1
+        self._drafts: dict[int, dict[str, Any]] = {}
+
+    def add(self, chat_id: int, text: str) -> int:
+        draft_id = self._next
+        self._next += 1
+        self._drafts[draft_id] = {"chat_id": chat_id, "text": text, "state": "pending"}
+        return draft_id
+
+    def get(self, draft_id: int) -> dict[str, Any] | None:
+        return self._drafts.get(draft_id)
+
+    def awaiting_edit(self, chat_id: int = 0) -> int | None:
+        """The draft awaiting the owner's edited text, if any.
+
+        The editing state is set only by the owner-only callback handler, and handle_update
+        reaches this only in the owner's private chat. The draft's own chat_id is the source
+        chat, not the owner chat the edited text arrives in, so matching is by state.
+        """
+        for draft_id, draft in self._drafts.items():
+            if draft["state"] == "editing":
+                return draft_id
+        return None
+
+    def apply_edit(self, draft_id: int, text: str) -> bool:
+        draft = self._drafts.get(draft_id)
+        if draft is None:
+            return False
+        draft["text"] = text
+        draft["state"] = "pending"
+        return True
+
+    def approve(self, draft_id: int) -> dict[str, Any] | None:
+        """Mark send tapped: returns the approved (chat_id, text) for row 7.3, else None."""
+        draft = self._drafts.get(draft_id)
+        if draft is None:
+            return None
+        draft["state"] = "approved"
+        return draft
+
+    def drop(self, draft_id: int) -> bool:
+        return self._drafts.pop(draft_id, None) is not None
+
+    def __len__(self) -> int:
+        return len(self._drafts)
+
+
+def draft_keyboard(draft_id: int) -> dict[str, Any]:
+    """Inline buttons send/edit/skip carrying only the draft id, never draft text."""
+    return {"inline_keyboard": [[
+        {"text": "send", "callback_data": f"{DRAFT_CALLBACK_PREFIX}send:{draft_id}"},
+        {"text": "edit", "callback_data": f"{DRAFT_CALLBACK_PREFIX}edit:{draft_id}"},
+        {"text": "skip", "callback_data": f"{DRAFT_CALLBACK_PREFIX}skip:{draft_id}"},
+    ]]}
+
+
+def present_draft(api: TelegramAPI, owner_id: int, book: DraftBook, chat_id: int, text: str) -> int:
+    """Show one draft to the owner chat only, with send/edit/skip buttons. Returns the draft id."""
+    draft_id = book.add(chat_id, text)
+    shown = f"draft for chat {chat_id}:\n{text}"
+    api.send_message(owner_id, shown, reply_markup=draft_keyboard(draft_id))
+    return draft_id
+
+
+def present_draft_for_incoming(api: TelegramAPI, owner_id: int, book: DraftBook,
+                               allowlist: DraftAllowlist, chat_id: int,
+                               messages: list[dict[str, str]], reply: ReplyFn) -> int | None:
+    """Row 7.2: one draft from `maybe_draft`, shown only to the owner; None (no generation, no send) if unlisted/empty."""
+    text = maybe_draft(allowlist, chat_id, messages, reply)
+    if not text:
+        return None
+    return present_draft(api, owner_id, book, chat_id, text)
 
 
 # A reply function gets the chat id and the messages so far (role/content dicts, the newest last) and returns text.
@@ -447,9 +549,53 @@ def _handle_drafts_command(api: TelegramAPI, chat_id: int, drafts: DraftAllowlis
     api.send_message(chat_id, usage)
 
 
+def handle_callback_query(update: dict[str, Any], owner_id: int, api: TelegramAPI,
+                          draft_book: DraftBook) -> bool:
+    """Row 7.2 buttons: owner-only send/edit/skip for one pending draft.
+
+    Non-owners get nothing (no answer, no state change), so a stranger can neither see nor
+    act on a draft. send only records approval for that exact draft (row 7.3 sends from the
+    owner's account); edit waits for the owner's next message; skip drops the draft.
+    No draft text is logged; the callback answer carries fixed words only.
+    """
+    query = update.get("callback_query") or {}
+    sender = (query.get("from") or {}).get("id")
+    callback_id = query.get("id")
+    data = query.get("data")
+    chat_id = ((query.get("message") or {}).get("chat") or {}).get("id")
+    if sender != owner_id or not isinstance(callback_id, str) or not isinstance(data, str):
+        return False
+    if chat_id != owner_id:  # drafts are presented in the owner's own chat only
+        return False
+    parts = data.split(":")
+    if len(parts) != 3 or parts[0] != "draft" or parts[1] not in ("send", "edit", "skip"):
+        api.answer_callback_query(callback_id, "unknown draft action")
+        return False
+    try:
+        draft_id = int(parts[2])
+    except ValueError:
+        api.answer_callback_query(callback_id, "unknown draft")
+        return False
+    draft = draft_book.get(draft_id)
+    if draft is None:
+        api.answer_callback_query(callback_id, "draft no longer pending")
+        return False
+    if parts[1] == "skip":
+        draft_book.drop(draft_id)
+        api.answer_callback_query(callback_id, "draft skipped")
+    elif parts[1] == "edit":
+        draft["state"] = "editing"
+        api.answer_callback_query(callback_id, "send your edited text next")
+        api.send_message(owner_id, "send the edited text as your next message")
+    else:  # send
+        draft_book.approve(draft_id)
+        api.answer_callback_query(callback_id, "draft approved")
+    return True
+
+
 def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply: ReplyFn,
                   context: ChatContext | None = None, probe: ProbeSession | None = None,
-                  drafts: DraftAllowlist | None = None) -> bool:
+                  drafts: DraftAllowlist | None = None, draft_book: DraftBook | None = None) -> bool:
     """Answer one update if it is a text message from the owner. Returns True when a reply was sent.
 
     A failed generation sends nothing and stores nothing, so the next message starts from the same context. Only
@@ -477,6 +623,14 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
         stripped = text.strip()
         if stripped == DRAFTS_COMMAND or stripped.startswith(f"{DRAFTS_COMMAND} "):
             _handle_drafts_command(api, chat_id, drafts, stripped)
+            return True
+    if draft_book is not None:
+        editing = draft_book.awaiting_edit(chat_id)
+        if editing is not None:
+            draft_book.apply_edit(editing, text.strip())
+            draft = draft_book.get(editing)
+            api.send_message(chat_id, f"draft for chat {draft['chat_id']}:\n{draft['text']}",
+                             reply_markup=draft_keyboard(editing))
             return True
     if probe is not None:
         stripped = text.strip()
@@ -523,7 +677,7 @@ def handle_update(update: dict[str, Any], owner_id: int, api: TelegramAPI, reply
 
 def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: int | None = None,
                 context: ChatContext | None = None, probe: ProbeSession | None = None,
-                drafts: DraftAllowlist | None = None) -> int:
+                drafts: DraftAllowlist | None = None, draft_book: DraftBook | None = None) -> int:
     """Poll for updates and answer the owner. Returns the number of replies sent. A failed round is retried."""
     context = context if context is not None else ChatContext()
     offset = 0
@@ -542,7 +696,11 @@ def run_polling(api: TelegramAPI, owner_id: int, reply: ReplyFn, *, max_rounds: 
                 continue  # a malformed update is skipped, never allowed to stop the poller
             offset = max(offset, update_id + 1)
             try:
-                if handle_update(update, owner_id, api, reply, context, probe, drafts):
+                if draft_book is not None and isinstance(update, dict) and "callback_query" in update:
+                    handled = handle_callback_query(update, owner_id, api, draft_book)
+                else:
+                    handled = handle_update(update, owner_id, api, reply, context, probe, drafts, draft_book)
+                if handled:
                     sent += 1
             except (OSError, RuntimeError, KeyError, ValueError, TypeError, AttributeError):
                 continue
@@ -858,7 +1016,8 @@ def main(argv: list[str] | None = None) -> int:
         probe = ProbeSession(prompts, state_dir=probe_dir)
     drafts_dir = a.drafts_dir or Path(os.environ.get("FT_HOME", "~/finest-tunes-private")).expanduser() / "drafts"
     drafts = DraftAllowlist(state_dir=drafts_dir)
-    run_polling(api, a.owner_id, reply, context=context, probe=probe, drafts=drafts)
+    draft_book = DraftBook()
+    run_polling(api, a.owner_id, reply, context=context, probe=probe, drafts=drafts, draft_book=draft_book)
     return 0
 
 
