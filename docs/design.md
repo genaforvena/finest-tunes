@@ -80,6 +80,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    through the bot's own memory window, each reply scored for being non-empty, in the script of the
    message it answers, not an echo, on topic and likelier in its real context than in a shuffled one.
    It is the check closest to how the clone is used; its pass bar is provisional until the baseline run.
+   Two runs are recorded in [acceptance.md](acceptance.md): the seeded baseline clears the topic and
+   context-sensitivity bars but misses on topic (28.6% against 70%), and the current adapter clears
+   on topic (76.9%) but is below the context-sensitivity bar (19.5% against 60%). A sign check on the
+   same replies shows the margin is real for the base model (+0.159 nats per token) and nearly gone
+   for the adapter (+0.004), so the fine-tune lowered how much the clone uses its context. Row 3.7
+   stays landed until an adapter passes every check.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
