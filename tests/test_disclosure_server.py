@@ -27,6 +27,7 @@ class FakeTelegramServer:
     def __init__(self):
         self.log = []  # (chat_id, text) per POST
         self.mute = False
+        self.on_send = None  # called with (chat_id, text, message_id) after each POST, to echo it back as a read
         self._next_id = 9000
         outer = self
 
@@ -36,6 +37,8 @@ class FakeTelegramServer:
                 outer.log.append((body["chat_id"], body["text"]))
                 outer._next_id += 1
                 result = {} if outer.mute else {"message_id": outer._next_id}
+                if outer.on_send and not outer.mute:
+                    outer.on_send(body["chat_id"], body["text"], outer._next_id)
                 data = json.dumps({"ok": True, "result": result}).encode()
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
@@ -88,7 +91,7 @@ class FakeReadClient:
 
 
 def msg(chat_id, mid, text):
-    return SimpleNamespace(chat_id=chat_id, id=mid, text=text)
+    return SimpleNamespace(chat_id=chat_id, id=mid, text=text, out=False)
 
 
 def run(coro):
@@ -197,3 +200,33 @@ def test_a_contact_stop_word_is_never_answered(tmp_path):
         assert incoming(env, read, 77, ["стоп"]) == 0
         assert incoming(env, read, 77, ["are you there?"]) == 0  # silenced for good
         assert server.log == [(77, DISCLOSURE_TEXTS["ru"])]
+
+
+def test_the_owners_own_messages_are_never_answered_even_when_echoed_back(tmp_path):
+    """The disclosure and each clone reply come back from the listener as out=True messages. They must not be answered."""
+    with FakeTelegramServer() as server:
+        env = build(tmp_path, server.port, enabled={77})
+        read = FakeReadClient()
+
+        def echo(chat_id, text, message_id):
+            read.messages.append(SimpleNamespace(chat_id=chat_id, id=message_id, text=text, out=True))
+
+        server.on_send = echo
+        listener = AccountListener(read, env.loop.on_message)
+
+        async def go():
+            read.messages.append(msg(77, 1, "history"))
+            await listener.poll(77)
+            assert await deliver_disclosure(env.client, env.gate, env.record, enable_chat(77, "en")) is True
+            await listener.poll(77)  # the disclosure comes back as the owner's own message
+            assert await env.loop.drain() == 0
+            read.messages.append(msg(77, 20000, "hello"))
+            await listener.poll(77)
+            assert await env.loop.drain() == 1  # one reply to the contact
+            await listener.poll(77)  # the clone's reply comes back as the owner's own message
+            assert await env.loop.drain() == 0
+            await listener.poll(77)
+            assert await env.loop.drain() == 0
+
+        run(go())
+        assert server.log == [(77, DISCLOSURE_TEXTS["en"]), (77, "synthetic reply to hello")]

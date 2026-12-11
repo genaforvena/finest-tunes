@@ -47,7 +47,13 @@ class ReplyLoop:
         self._queue: list[tuple[int, str]] = []
 
     def on_message(self, chat_id: int, message: Any) -> None:
-        """The listener's callback. Records the text of a contact's message; the reply happens in `drain`."""
+        """The listener's callback. Records the text of a contact's message; the reply happens in `drain`.
+
+        Messages the owner's account sent (`out`), including the disclosure and the clone's own replies, are never
+        queued: answering them would loop the clone against itself.
+        """
+        if getattr(message, "out", False):
+            return
         self._queue.append((chat_id, getattr(message, "text", "") or ""))
 
     async def drain(self) -> int:
