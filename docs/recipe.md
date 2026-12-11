@@ -115,6 +115,8 @@ prompt must end with the empty think block, so that block sits directly before t
 
 That is the literal string `\n\n` at the end of the prompt. If it is missing, prepare stops with
 `PrepareError: chat template: the prompt does not end with the empty think block of non-thinking mode`.
+The message also names the chat id, the expected suffix (`'\n\n'`) and the prompt's tail shape
+(letters masked as `x`, so no message text reaches an error or a log).
 The base model's own tokenizer directory (see `$FT_HOME/README`) is the intended input; no command here
 writes a stand-in tokenizer directory. `tools/recipe_check.py` uses an in-memory stand-in and prints counts
 only, not a data file.
