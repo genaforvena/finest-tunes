@@ -44,7 +44,7 @@ the row itself, not a nearby behaviour that is easier to produce.
 | 7.3 | Exactly one function can send from the owner's account; it sends only when the chat is enabled by the owner and a disclosure is on record for that chat; a test walks the code and proves no other path reaches the send call and that no timeout, auto-enable or per-reply approval exists | verified |
 | 7.4 | The account listener never marks a chat read, never reacts, never types and never calls the helper verbs `mark-read`, `send`, `reply` or `send-file`; a fake client test records every call and shows only read-side calls | todo |
 | 7.5 | A contact who writes stop or стоп, or an owner's hand reply in a chat, silences the clone there (stop is permanent, a hand reply pauses 6 h, `/clone off` stops everything); a test shows no reply is sent during the pause or after stop | todo |
-| 7.6 | Reply metrics (evaluator): counts only: replies sent, times the contact noticed or asked, opt-outs, hand-reply pauses; no message text anywhere in the report; the metrics job reads only the send-log counts | landed |
+| 7.6 | Reply metrics (evaluator): counts only: replies sent, times the contact noticed or asked, opt-outs, hand-reply pauses; no message text anywhere in the report; the metrics job reads only the send-log counts | verified |
 | 7.7 | The owner is told before the first real run of the account listener against the real account; nothing connects to the real account before row 3.7 passes | owner |
 
 ## Row 3.5: real adapter numbers (no text)
