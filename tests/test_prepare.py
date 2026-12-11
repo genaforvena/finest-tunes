@@ -218,3 +218,25 @@ def test_max_lead_seconds_keeps_only_close_replies_and_is_recorded(tmp_path):
     chats, examples = _examples()
     expected = builder.build_examples(chats, OWNER_ID, max_lead_seconds=3000)
     assert pairs["examples_built"] == len(expected)
+
+
+class RecordingStandIn(ChatMLStandIn):
+    """Records each template call, so the test can check the keyword arguments prepare passes to the template."""
+
+    def __init__(self):
+        self.calls = []
+
+    def apply_chat_template(self, messages, tokenize=False, add_generation_prompt=False, enable_thinking=True):
+        self.calls.append({"tokenize": tokenize, "add_generation_prompt": add_generation_prompt,
+                           "enable_thinking": enable_thinking})
+        return super().apply_chat_template(messages, tokenize, add_generation_prompt, enable_thinking)
+
+
+def test_the_prompt_is_rendered_with_the_documented_non_thinking_arguments():
+    # docs/recipe.md: the prompt is rendered with add_generation_prompt=True and enable_thinking=False.
+    _, examples = _examples()
+    tok = RecordingStandIn()
+    prepare.render_row(examples[0], tok)
+    prompt_calls = [c for c in tok.calls if c["add_generation_prompt"]]
+    assert prompt_calls, "no prompt was rendered with a generation prompt"
+    assert all(c["enable_thinking"] is False and c["tokenize"] is False for c in prompt_calls)
