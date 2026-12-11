@@ -111,6 +111,13 @@ prompt must end with the empty think block, so that block sits directly before t
 </think>
 ````
 
+The template's own system turn is part of every prompt. With no system message in the context,
+Nanbeige's template writes its default one: a Chinese sentence introducing the model as 南北阁, made
+by BOSS直聘. The clone is trained with that turn in place, exactly as the bot renders it, and the bot
+replaces it only when it has a conversation wall to send (the wall is a system turn of its own, and the
+template uses the first system message instead of its default). So a stranger's first prompt is the
+base model's introduction, not a description of you; your replies carry the voice.
+
 That is the literal string `\n\n` at the end of the prompt. If it is missing, prepare stops with
 `PrepareError: chat template: the prompt does not end with the empty think block of non-thinking mode`.
 The message also names the chat id, the expected suffix (`'\n\n'`) and the prompt's tail shape
