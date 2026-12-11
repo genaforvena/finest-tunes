@@ -61,7 +61,7 @@ read, reacts, types or sends. A contact who writes stop or стоп silences the
 good, your own hand reply pauses it there for six hours, and `/clone off` stops everything; the
 metrics are counts only (replies sent, times the contact noticed or asked, opt-outs, pauses).
 Row 7.1 (the allowlist), 7.3 (the single gated send), 7.4 (the read-only listener), 7.5 (silencing)
-and 7.6 (counts-only metrics) are verified, 7.2 (the clone replying on its own) is still to do, and
+and 7.6 (counts-only metrics) are verified, 7.2 (the clone replying on its own) is landed, and
 the first real run against your account needs your go-ahead (row 7.7).
 
 ## Evaluation
