@@ -27,7 +27,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from finest_tunes.account import OwnerApproval
 from finest_tunes.prepare import PRIVATE_PEER_LABEL, speaker_content
 
 API_ROOT = "https://api.telegram.org"
@@ -194,9 +193,9 @@ class DraftBook:
 
     In-memory only: a draft is shown to the owner in the clone bot and, until the owner taps
     send/edit/skip, nothing leaves this process. Tapping send records the owner's approval
-    for that exact draft text (row 7.3 consumes it; nothing sends from the owner's account
-    here). Edit marks the draft awaiting the owner's next message, whose text replaces the
-    draft. Skip drops it. Draft text is never logged.
+    for that exact draft text (nothing sends from the owner's account here). Edit marks the
+    draft awaiting the owner's next message, whose text replaces the draft. Skip drops it.
+    Draft text is never logged.
     """
 
     def __init__(self):
@@ -233,24 +232,12 @@ class DraftBook:
         return True
 
     def approve(self, draft_id: int) -> dict[str, Any] | None:
-        """Mark send tapped: returns the approved (chat_id, text) for row 7.3, else None."""
+        """Mark send tapped: returns the draft's (chat_id, text), else None. Sends nothing by itself."""
         draft = self._drafts.get(draft_id)
         if draft is None:
             return None
         draft["state"] = "approved"
         return draft
-
-    def take_approval(self, draft_id: int) -> OwnerApproval | None:
-        """Row 7.3: consume a tapped send and return the owner's approval for `account.send_from_owner_account`.
-
-        Only a draft in the approved state (send was tapped on its current text) yields one. The draft leaves
-        the book, so one tap sends at most once; a second call, or a draft never approved, returns None.
-        """
-        draft = self._drafts.get(draft_id)
-        if draft is None or draft["state"] != "approved":
-            return None
-        del self._drafts[draft_id]
-        return OwnerApproval(draft_id=draft_id, chat_id=draft["chat_id"], text=draft["text"])
 
     def drop(self, draft_id: int) -> bool:
         return self._drafts.pop(draft_id, None) is not None

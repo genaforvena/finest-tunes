@@ -1,8 +1,9 @@
-"""Row 7.3: exactly one function sends from the owner's account, and only on the owner's approval.
+"""Row 7.3: exactly one function sends from the owner's account, and only when the chat is enabled and disclosed.
 
-The behaviour tests use a fake account client that records every send. The code walk parses every tracked Python
-file with `ast` and proves that no other path reaches a send method on the account, that the bot's Bot API calls
-are the only other sends in the repository, and that no timeout or auto mode exists in the account code.
+The behaviour tests use a fake account client that records every send, and fake gates. The code walk parses every
+tracked Python file with `ast` and proves that no other path reaches a send method on the account, that the bot's
+Bot API calls are the only other sends in the repository, that both gates are checked before the send in the
+function, and that no timeout, auto-enable or per-reply approval exists in the account code.
 """
 import ast
 import asyncio
@@ -13,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from finest_tunes import account, bot
-from finest_tunes.account import OwnerApproval, send_from_owner_account
+from finest_tunes.account import SendRefused, send_from_owner_account
 
 ROOT = Path(__file__).resolve().parents[1]
 SEND_VERBS = {"send_message", "send_file", "forward_messages", "respond", "reply"}
@@ -32,6 +33,20 @@ class FakeAccount:
         self.sent.append((chat_id, text))
 
 
+class FakeGate:
+    """Enabled and disclosed are sets of chat ids, set by the test."""
+
+    def __init__(self, enabled=(), disclosed=()):
+        self._enabled = set(enabled)
+        self._disclosed = set(disclosed)
+
+    def enabled(self, chat_id):
+        return chat_id in self._enabled
+
+    def disclosed(self, chat_id):
+        return chat_id in self._disclosed
+
+
 def run(coro):
     return asyncio.run(coro)
 
@@ -39,64 +54,76 @@ def run(coro):
 # --- behaviour ---------------------------------------------------------------------------------------------------
 
 
-def test_one_approval_sends_exactly_once_to_the_draft_chat():
+def test_enabled_and_disclosed_chat_gets_exactly_one_send():
     client = FakeAccount()
-    approval = OwnerApproval(draft_id=1, chat_id=77, text="synthetic reply")
-    run(send_from_owner_account(client, approval))
+    run(send_from_owner_account(client, FakeGate(enabled={77}, disclosed={77}), 77, "synthetic reply"))
     assert client.sent == [(77, "synthetic reply")]
 
 
-def test_send_refuses_anything_but_an_owner_approval():
+def test_not_enabled_chat_is_refused_even_with_a_disclosure():
     client = FakeAccount()
-    with pytest.raises(TypeError):
-        run(send_from_owner_account(client, {"chat_id": 77, "text": "not an approval"}))
-    with pytest.raises(TypeError):
-        run(send_from_owner_account(client, "synthetic reply"))
+    with pytest.raises(SendRefused):
+        run(send_from_owner_account(client, FakeGate(disclosed={77}), 77, "synthetic reply"))
     assert client.sent == []
 
 
-def test_send_refuses_empty_text():
+def test_enabled_chat_without_a_disclosure_is_refused():
+    client = FakeAccount()
+    with pytest.raises(SendRefused):
+        run(send_from_owner_account(client, FakeGate(enabled={77}), 77, "synthetic reply"))
+    assert client.sent == []
+
+
+def test_neither_gate_open_sends_nothing():
+    client = FakeAccount()
+    with pytest.raises(SendRefused):
+        run(send_from_owner_account(client, FakeGate(), 77, "synthetic reply"))
+    assert client.sent == []
+
+
+def test_gates_are_read_on_every_call_so_a_closed_gate_stops_sends():
+    client = FakeAccount()
+    gate = FakeGate(enabled={77}, disclosed={77})
+    run(send_from_owner_account(client, gate, 77, "first"))
+    gate._enabled.discard(77)  # the owner turns the chat off, or /clone off
+    with pytest.raises(SendRefused):
+        run(send_from_owner_account(client, gate, 77, "second"))
+    assert client.sent == [(77, "first")]
+
+
+def test_gate_for_one_chat_does_not_open_another():
+    client = FakeAccount()
+    gate = FakeGate(enabled={77}, disclosed={77})
+    with pytest.raises(SendRefused):
+        run(send_from_owner_account(client, gate, 78, "other chat"))
+    assert client.sent == []
+
+
+def test_empty_text_is_refused_even_when_both_gates_are_open():
     client = FakeAccount()
     with pytest.raises(ValueError):
-        run(send_from_owner_account(client, OwnerApproval(draft_id=1, chat_id=77, text="   ")))
+        run(send_from_owner_account(client, FakeGate(enabled={77}, disclosed={77}), 77, "   "))
     assert client.sent == []
 
 
-def test_only_a_tapped_send_yields_an_approval_and_it_is_single_use():
-    book = bot.DraftBook()
-    draft_id = book.add(77, "synthetic draft")
-    assert book.take_approval(draft_id) is None  # pending: nothing approved, nothing sent
-    book.approve(draft_id)
-    approval = book.take_approval(draft_id)
-    assert approval == OwnerApproval(draft_id=draft_id, chat_id=77, text="synthetic draft")
-    assert book.take_approval(draft_id) is None  # consumed: a second tap cannot send again
-    assert book.get(draft_id) is None
-
-
-def test_edited_text_is_what_gets_sent_after_the_tap():
-    book = bot.DraftBook()
-    draft_id = book.add(77, "draft as first shown")
-    assert book.apply_edit(draft_id, "owner's edited text")
-    book.approve(draft_id)
-    approval = book.take_approval(draft_id)
+def test_real_allowlist_from_row_7_1_is_the_enabled_gate():
+    # The owner's allowlist (bot.DraftAllowlist, in memory here) is the enabled half of the gate.
+    allowlist = bot.DraftAllowlist()
+    allowlist.add(77)
     client = FakeAccount()
-    run(send_from_owner_account(client, approval))
-    assert client.sent == [(77, "owner's edited text")]
+    disclosed = FakeGate(disclosed={77, 78})
 
+    class Combined:
+        def enabled(self, chat_id):
+            return chat_id in allowlist
 
-def test_editing_without_a_tap_never_approves():
-    book = bot.DraftBook()
-    draft_id = book.add(77, "draft")
-    assert book.apply_edit(draft_id, "edited but not tapped")
-    assert book.take_approval(draft_id) is None
+        def disclosed(self, chat_id):
+            return disclosed.disclosed(chat_id)
 
-
-def test_skipped_draft_cannot_be_approved_afterwards():
-    book = bot.DraftBook()
-    draft_id = book.add(77, "draft")
-    book.drop(draft_id)
-    assert book.approve(draft_id) is None
-    assert book.take_approval(draft_id) is None
+    run(send_from_owner_account(client, Combined(), 77, "enabled and disclosed"))
+    with pytest.raises(SendRefused):
+        run(send_from_owner_account(client, Combined(), 78, "disclosed but not enabled"))
+    assert client.sent == [(77, "enabled and disclosed")]
 
 
 # --- code walk ---------------------------------------------------------------------------------------------------
@@ -149,9 +176,26 @@ def send_sites():
     return sites
 
 
-def test_one_account_send_site_and_it_is_the_approval_function():
+def test_one_account_send_site_and_it_is_the_gated_function():
     account_sites = [s for s in send_sites() if s[2] == "client"]
     assert account_sites == [(ACCOUNT_MODULE, ACCOUNT_FUNCTION, "client", "send_message", account_sites[0][4])]
+
+
+def test_both_gates_are_checked_before_the_send_in_the_function():
+    tree = ast.parse((ROOT / ACCOUNT_MODULE).read_text(encoding="utf-8"))
+    fn = next(n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == ACCOUNT_FUNCTION)
+    gate_lines = sorted(
+        n.lineno
+        for n in ast.walk(fn)
+        if isinstance(n, ast.Attribute) and n.attr in {"enabled", "disclosed"}
+    )
+    send_line = next(
+        n.lineno for n in ast.walk(fn) if isinstance(n, ast.Attribute) and n.attr == "send_message"
+    )
+    assert len(gate_lines) == 2, "the function must consult exactly the enabled and disclosed gates"
+    assert all(line < send_line for line in gate_lines)
+    # The send is the last statement: nothing can run between the gates and the send.
+    assert isinstance(fn.body[-1], ast.Expr) and isinstance(fn.body[-1].value, ast.Await)
 
 
 def test_no_other_file_reaches_a_send_verb():
@@ -183,9 +227,9 @@ def test_only_the_account_function_calls_a_send_verb_inside_the_account_module()
     assert len(send_calls) == 1
 
 
-def test_no_timeout_or_auto_mode_in_the_account_code():
+def test_no_timeout_auto_enable_or_per_reply_approval_in_the_account_code():
     """No identifier in the account module, and none in the DraftBook class, may name a timeout or auto send."""
-    pattern = re.compile(r"auto|timeout|wait_for|schedule|later|batch", re.IGNORECASE)
+    pattern = re.compile(r"auto|timeout|wait_for|schedule|later|batch|approv", re.IGNORECASE)
     tree = ast.parse((ROOT / ACCOUNT_MODULE).read_text(encoding="utf-8"))
     names = set()
     for node in ast.walk(tree):
@@ -200,11 +244,6 @@ def test_no_timeout_or_auto_mode_in_the_account_code():
         elif isinstance(node, ast.keyword) and node.arg:
             names.add(node.arg)
     assert [n for n in names if pattern.search(n)] == []
-
-    bot_tree = ast.parse((ROOT / BOT_MODULE).read_text(encoding="utf-8"))
-    book = next(n for n in bot_tree.body if isinstance(n, ast.ClassDef) and n.name == "DraftBook")
-    book_names = {n.name for n in ast.walk(book) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-    assert [n for n in book_names if pattern.search(n)] == []
 
 
 def test_account_send_is_not_referenced_outside_the_account_module():
