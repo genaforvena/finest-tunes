@@ -11,12 +11,11 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, the CPU smoke
 run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
-Of the 37 rows in the acceptance table, thirty-one are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
-1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1,
-7.1, 7.2, 7.3, 7.4, 7.5, 7.6), four need the owner (3.6, 4.5, 5.2, 7.7) and two are `landed`: the
-conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`), the mirror-probe scorer
-(row 3.8, `tools/eval_mirror.py`, written and tested; the probe run waits for the replies; their
-drivers and tests are in, and their numbers wait for a GPU run or for the probe).
+Of the 37 rows in the acceptance table, thirty-two are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
+1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.8, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1,
+7.1, 7.2, 7.3, 7.4, 7.5, 7.6), four need the owner (3.6, 4.5, 5.2, 7.7) and one is `landed`: the
+conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`, driver and tests in, its
+numbers waiting for a GPU run).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
@@ -99,17 +98,26 @@ python3 -m finest_tunes.prepare --export examples/telegram_desktop/result.json \
 
 `jinja2` is needed by the chat template; `transformers` alone is not enough.
 
-The tokenizer directory must be one `transformers` loads with `AutoTokenizer.from_pretrained` and that
-carries a `chat_template` (in `tokenizer_config.json` or `chat_template.jinja`). Without one, prepare stops with
-`ValueError: Cannot use chat template functions because tokenizer.chat_template is not set`. The template must
-also honour `enable_thinking`: rendered with `add_generation_prompt=True` and `enable_thinking=False`, the
-prompt must end with the empty think block, so that block sits directly before the assistant's reply:
+The tokenizer directory must be one `transformers` loads with `AutoTokenizer.from_pretrained` (its tokenizer
+files and config) and that carries a `chat_template` (in `tokenizer_config.json` or `chat_template.jinja`).
+Without one, prepare stops with
+`ValueError: Cannot use chat template functions because tokenizer.chat_template is not set`.
 
-````text
-<think>
+The template must honour `enable_thinking`: rendered with `add_generation_prompt=True` and
+`enable_thinking=False`, the prompt must end with exactly one empty think block, so that block sits directly
+before the assistant's reply. Check any tokenizer directory before running prepare, with the same call prepare
+makes:
 
-</think>
-````
+```sh
+python3 -c "from transformers import AutoTokenizer; t = AutoTokenizer.from_pretrained('<tokenizer directory>'); p = t.apply_chat_template([{'role': 'user', 'content': 'hi'}], tokenize=False, add_generation_prompt=True, enable_thinking=False); print(repr(p[-30:])); assert p.endswith(' thinking\n\n</think>\n\n')"
+```
+
+The expected suffix is that literal 19-character string: opener, two newlines, closer, two newlines. It starts
+with `<`, not a space:
+
+```text
+' thinking\n\n</think>\n\n'
+```
 
 The template's own system turn is part of every prompt. With no system message in the context,
 Nanbeige's template writes its default one: a Chinese sentence introducing the model as 南北阁, made
@@ -118,13 +126,19 @@ replaces it only when it has a conversation wall to send (the wall is a system t
 template uses the first system message instead of its default). So a stranger's first prompt is the
 base model's introduction, not a description of you; your replies carry the voice.
 
-That is the literal string `\n\n` at the end of the prompt. If it is missing, prepare stops with
+If the suffix is missing or doubled, prepare stops with
 `PrepareError: chat template: the prompt does not end with the empty think block of non-thinking mode`.
-The message also names the chat id, the expected suffix (`'\n\n'`) and the prompt's tail shape
-(letters masked as `x`, so no message text reaches an error or a log).
-The base model's own tokenizer directory (see `$FT_HOME/README`) is the intended input; no command here
-writes a stand-in tokenizer directory. `tools/recipe_check.py` uses an in-memory stand-in and prints counts
-only, not a data file.
+The message also names the chat id, the expected suffix and the prompt's tail shape (letters masked as
+`x`, so no message text reaches an error or a log). Common causes: the template ignores `enable_thinking`
+and keeps thinking mode on, it emits the block twice (once for an assistant turn and once for the
+generation prompt), or it ends after the opener without the closer. Encoding and decoding the text again
+proves nothing: the check is on the rendered string.
+
+For the synthetic example without any tokenizer directory, `tools/recipe_check.py` (above) is the
+stand-in path: it runs prepare with an in-memory ChatML tokenizer, the same one the tests use, so no
+packages and no download are needed. The base model's own tokenizer directory (see `$FT_HOME/README`) is
+the intended input; no command here writes a stand-in tokenizer directory. `tools/recipe_check.py`
+prints counts only, not a data file.
 
 `--max-lead-seconds N` keeps only the replies that follow a message within N seconds (the pairs
 variant, for the next run); the manifest records it. The default output is unchanged.
