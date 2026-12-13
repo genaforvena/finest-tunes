@@ -10,7 +10,8 @@ What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the qualit
 (`tools/gate.sh`), the synthetic example export and its generator, the export reader, the
 example builder, the scrubber, the split, the Telethon export fetcher, `prepare`, the CPU smoke
 run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
-memorisation harnesses, the blind-test pair maker, the bot's message handling and these docs.
+memorisation harnesses, the blind-test pair maker, the conversation and mirror scorers, the bot's
+message handling, the account listener and reply loop, and these docs.
 Of the 37 rows in the acceptance table, thirty-two are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.8, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1,
 7.1, 7.2, 7.3, 7.4, 7.5, 7.6), four need the owner (3.6, 4.5, 5.2, 7.7) and one is `landed`: the
