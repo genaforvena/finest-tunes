@@ -103,22 +103,34 @@ files and config) and that carries a `chat_template` (in `tokenizer_config.json`
 Without one, prepare stops with
 `ValueError: Cannot use chat template functions because tokenizer.chat_template is not set`.
 
-The template must honour `enable_thinking`: rendered with `add_generation_prompt=True` and
-`enable_thinking=False`, the prompt must end with exactly one empty think block, so that block sits directly
-before the assistant's reply. Check any tokenizer directory before running prepare, with the same call prepare
-makes. Prepare renders contexts that may end with your own earlier turn, so check both a user turn and an
-assistant turn last:
+The template must honour `enable_thinking` and agree with itself between the generation prompt and a
+full assistant turn. Prepare renders the prompt with `add_generation_prompt=True` and
+`enable_thinking=False`, and the full conversation by appending your reply as an assistant turn to the
+same messages (thinking mode left at its default). Two things must then hold: the prompt ends with
+exactly one empty think block, and the prompt is a prefix of the full conversation. Check any tokenizer
+directory before running prepare, with the same calls prepare makes. Prepare renders contexts that may
+end with your own earlier turn, and can render an empty one (a chat's first reply), so check a user
+turn, an assistant turn and no turn at all:
 
 ```sh
 python3 - <<'EOF'
 from transformers import AutoTokenizer
 t = AutoTokenizer.from_pretrained('<tokenizer directory>')
-suffix = '<think\n\n</think>\n\n'
+suffix = '<think\n\n\n\n'
+reply = {'role': 'assistant', 'content': 'ok'}
 for messages in ([{'role': 'user', 'content': 'hi'}],
-                 [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': 'ok'}]):
-    p = t.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+                 [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': 'ok'}],
+                 []):
+    try:
+        p = t.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    except Exception:
+        assert not messages, 'only the empty conversation may be refused'
+        print('empty conversation refused; prepare falls back to searching the reply in the full rendering')
+        continue
     print(repr(p[-30:]))
-    assert p.endswith(suffix), (messages[-1]['role'], repr(p[-30:]))
+    assert p.endswith(suffix), (messages[-1]['role'] if messages else None, repr(p[-30:]))
+    full = t.apply_chat_template(messages + [reply], tokenize=False)
+    assert full.startswith(p), ('not a prefix', repr(p[-30:]))
 EOF
 ```
 
@@ -138,11 +150,16 @@ base model's introduction, not a description of you; your replies carry the voic
 
 If the suffix is missing or doubled, prepare stops with
 `PrepareError: chat template: the prompt does not end with the empty think block of non-thinking mode`.
-The message also names the chat id, the expected suffix and the prompt's tail shape (letters masked as
+If the suffix is right but the template renders an assistant turn differently from the generation prompt,
+so the prompt is not a prefix of the full conversation, it stops with
+`PrepareError: chat template: prompt tokens are not a prefix of the full conversation`. Prepare checks
+the encoded token ids; the check above compares the text, which is a close approximation. The suffix
+message also names the chat id, the expected suffix and the prompt's tail shape (letters masked as
 `x`, so no message text reaches an error or a log). Common causes: the template ignores `enable_thinking`
 and keeps thinking mode on, it emits the block twice (once for an assistant turn and once for the
-generation prompt), or it ends after the opener without the closer. Encoding and decoding the text again
-proves nothing: the check is on the rendered string.
+generation prompt), it emits the block in only one of those two places, or it ends after the opener
+without the closer. Encoding and decoding the text again proves nothing: the check is on the rendered
+string.
 
 For the synthetic example without any tokenizer directory, `tools/recipe_check.py` (above) is the
 stand-in path: it runs prepare with an in-memory ChatML tokenizer, the same one the tests use, so no
