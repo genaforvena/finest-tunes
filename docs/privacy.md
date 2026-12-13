@@ -41,6 +41,6 @@ share only the recipe.
   a planted fake name passes clean, and the same file is caught (`LEAK ... private name #1`) once the
   name is on the list. Keep the list current if you care about names.
 
-The check reads paths from git, so it needs a git checkout: run on a plain folder it prints
-`UNKNOWN: ...` and exits 3, which is not clean.
+  The check reads paths from git, so it needs a git checkout: run on a plain folder it prints
+  `UNKNOWN: ...` and exits 3, which is not clean.
 - The same check runs in CI and as a detector on the plant that maintains the repository.
