@@ -6,6 +6,8 @@ and evaluates, `docs` keeps the documentation true. The rules they follow are in
 - `tools/gate.sh` is the quality gate (ruff, leak check, tests, shellcheck). The pre-commit hook
   (`tools/pre-commit-gate.sh`) always runs `tools/leakcheck.py --staged` and runs the gate when a
   `.py`, `.sh`, `.toml` or `.yml` file is staged.
+- `tools/leakcheck.py` needs a git checkout (it lists paths with `git ls-files` / `git diff`); on a
+  plain folder it prints `UNKNOWN: ...` and exits 3.
 - Every commit on `main` is pushed automatically (`tools/post-commit-push.sh`).
 - `duties.json` and `checks/` are the detectors: open acceptance rows, the gate, the leak check,
   unpushed commits, CI, documentation lag and disk use.

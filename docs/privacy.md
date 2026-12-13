@@ -33,10 +33,14 @@ share only the recipe.
   shape of a Telegram export, files over 1 MiB and any name on a local private-names list, and it
   never prints the text it matched. The private-names list is read from `$FINEST_TUNES_PRIVATE_NAMES`
   or, by default, from a gitignored file under the site directory (`.mishe-tauftauf/operator/` in a
-  checkout) that is never committed. Its gaps are tracked in `docs/acceptance.md` row 0.1, which
-  names what the guard does and does not catch.
+  checkout) that is never committed. In a fresh clone that directory does not exist: set
+  `FINEST_TUNES_PRIVATE_NAMES=<your file>` or names are not checked. Its gaps are tracked in
+  `docs/acceptance.md` row 0.1, which names what the guard does and does not catch.
 
   Without a private-names list, the check cannot catch a personal name it has never been told about:
   a planted fake name passes clean, and the same file is caught (`LEAK ... private name #1`) once the
   name is on the list. Keep the list current if you care about names.
+
+The check reads paths from git, so it needs a git checkout: run on a plain folder it prints
+`UNKNOWN: ...` and exits 3, which is not clean.
 - The same check runs in CI and as a detector on the plant that maintains the repository.
