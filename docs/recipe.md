@@ -68,7 +68,16 @@ checkout. The reader takes `result.json` (all chats or one chat) or the simple d
 (row 1.7): it reads `telegram.env` under `$FT_HOME`, with the lines `TG_API_ID=...` and
 `TG_API_HASH=...`, keeps only your one-to-one chats with other people (bot chats such as
 BotFather are skipped) and writes the dialogs file readable by you only (mode 0600, also when
-the file already existed). Telethon is only imported when the real client starts.
+the file already existed). Telethon is imported only when the real client starts, so install it
+first: `python3 -m pip install telethon`. It is a library function, not a command:
+
+```sh
+python3 -c "import asyncio; from finest_tunes.export import fetch_to_file; \
+print(asyncio.run(fetch_to_file('<session file under $FT_HOME>', '<$FT_HOME>/telegram.env', '<$FT_HOME>/data/dialogs.json')))"
+```
+
+It prints counts only (chats, messages). The first run asks for your phone number and the login
+code on the terminal and saves a session file; later runs reuse it.
 
 ## 3. Prepare
 
