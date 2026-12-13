@@ -142,7 +142,7 @@ The expected suffix is that literal 19-character string: `<think`, two newlines,
 It starts with `<`, not a space:
 
 ```text
-'<think\n\n</think>\n\n'
+'<think>\n\n</think>\n\n'
 ```
 
 The template's own system turn is part of every prompt. With no system message in the context,
