@@ -354,4 +354,4 @@ an adapter is row 5.2, the owner's decision, and is not available yet.
 
 Read [design.md](design.md) for the choices, [privacy.md](privacy.md) before touching real data, and
 [acceptance.md](acceptance.md) for what actually works. The steps needing the real GPU, the real
-adapter or the owner wait on rows 3.6, 4.5 and 5.2.
+adapter or the owner wait on rows 3.6, 4.5, 5.2 and 7.7, and the conversation scorer (3.7) is still `landed`.
