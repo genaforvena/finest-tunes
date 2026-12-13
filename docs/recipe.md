@@ -117,7 +117,7 @@ turn, an assistant turn and no turn at all:
 python3 - <<'EOF'
 from transformers import AutoTokenizer
 t = AutoTokenizer.from_pretrained('<tokenizer directory>')
-suffix = '<think\n\n\n\n'
+suffix = '<think' + '>' + '\n\n' + '<' + '/think>' + '\n\n'
 reply = {'role': 'assistant', 'content': 'ok'}
 for messages in ([{'role': 'user', 'content': 'hi'}],
                  [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': 'ok'}],
