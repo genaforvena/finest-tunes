@@ -106,17 +106,27 @@ Without one, prepare stops with
 The template must honour `enable_thinking`: rendered with `add_generation_prompt=True` and
 `enable_thinking=False`, the prompt must end with exactly one empty think block, so that block sits directly
 before the assistant's reply. Check any tokenizer directory before running prepare, with the same call prepare
-makes:
+makes. Prepare renders contexts that may end with your own earlier turn, so check both a user turn and an
+assistant turn last:
 
 ```sh
-python3 -c "from transformers import AutoTokenizer; t = AutoTokenizer.from_pretrained('<tokenizer directory>'); p = t.apply_chat_template([{'role': 'user', 'content': 'hi'}], tokenize=False, add_generation_prompt=True, enable_thinking=False); print(repr(p[-30:])); assert p.endswith(' thinking\n\n</think>\n\n')"
+python3 - <<'EOF'
+from transformers import AutoTokenizer
+t = AutoTokenizer.from_pretrained('<tokenizer directory>')
+suffix = '<think\n\n</think>\n\n'
+for messages in ([{'role': 'user', 'content': 'hi'}],
+                 [{'role': 'user', 'content': 'hi'}, {'role': 'assistant', 'content': 'ok'}]):
+    p = t.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, enable_thinking=False)
+    print(repr(p[-30:]))
+    assert p.endswith(suffix), (messages[-1]['role'], repr(p[-30:]))
+EOF
 ```
 
-The expected suffix is that literal 19-character string: opener, two newlines, closer, two newlines. It starts
-with `<`, not a space:
+The expected suffix is that literal 19-character string: `<think`, two newlines, `</think>`, two newlines.
+It starts with `<`, not a space:
 
 ```text
-' thinking\n\n</think>\n\n'
+'<think\n\n</think>\n\n'
 ```
 
 The template's own system turn is part of every prompt. With no system message in the context,
