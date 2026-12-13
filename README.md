@@ -54,6 +54,11 @@ history: `python3 tools/recipe_check.py` runs the reader and preparation steps o
 standard library only (`--train` also runs the training step), and CI runs both. [docs/recipe.md](docs/recipe.md)
 has the steps and [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
+Before you commit anything, check it for private data: `python3 tools/leakcheck.py --tracked` scans every
+tracked file (or `--staged` for what a commit is about to add) for chat exports, weights, tokens and the
+names in your local private-names list, and prints the file and rule but never the matched text. It needs a
+git checkout; exit 0 is clean, 2 a finding, 3 could not run.
+
 ## Licence
 
 This repository is CC0 1.0: no rights reserved. The base model, Nanbeige4.3-3B, is Apache-2.0: keep its

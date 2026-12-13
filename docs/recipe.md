@@ -21,7 +21,10 @@ Nothing here needs the Mishe tooling that maintains this repository: a plain che
 below are enough.
 
 You need Python 3.10 or newer (see `pyproject.toml`), `git`, and (for the GPU steps) one 12 GB CUDA GPU. The data and test
-steps need nothing else; training and serving install their own packages.
+steps need nothing else; training and serving install their own packages. Keep about 12 GB of free disk
+(the 8.3 GB base weights plus a run directory of a few GB: each saved checkpoint is about 0.5 GB, so
+delete old ones when space is tight); a 1,344-step real LoRA run took about five hours on one 12 GB GPU
+(roughly 14 seconds a step), while the CPU smoke run takes minutes.
 
 ```sh
 git clone <this repository>
