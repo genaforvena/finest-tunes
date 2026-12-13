@@ -14,8 +14,8 @@ memorisation harnesses, the blind-test pair maker, the bot's message handling an
 Of the 37 rows in the acceptance table, thirty-two are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
 1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.8, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1,
 7.1, 7.2, 7.3, 7.4, 7.5, 7.6), four need the owner (3.6, 4.5, 5.2, 7.7) and one is `landed`: the
-conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`, driver and tests in, its
-numbers waiting for a GPU run).
+conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`, driver and tests in; its
+baseline and adapter numbers are recorded in acceptance.md, and no adapter passes every check yet).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 
