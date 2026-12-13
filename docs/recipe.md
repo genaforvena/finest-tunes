@@ -225,16 +225,24 @@ python3 -m finest_tunes.eval_likelihood --data <prepared directory> --run <run d
 # same on the real 4-bit base and adapter, with the training windowing (row 3.5; --limit N for a quick run)
 python3 -m finest_tunes.eval_likelihood --data <prepared directory> --run <run directory> --base <base model directory> --limit 40
 # style statistics of a JSON list of replies (row 3.2; standard library only)
+#   <replies.json> is a JSON list of strings: ["Hi! How was your day?", "ok, see you tomorrow"]
 python3 tools/eval_style.py <replies.json>
 # blind pairs and their key, then score your guesses (row 3.3)
+#   <real.jsonl> and <model.jsonl> are one JSON object per line, in the same order and with the
+#   same number of lines (the same held-out contexts): {"reply": "Hi, what's up?"}
+#   <guesses.json> maps a pair id to the side you guessed: {"00000": "a", "00001": "b"}
 python3 -m finest_tunes.eval_blind make --real <real.jsonl> --model <model.jsonl> --seed 1 \
     --pairs <pairs.json> --key <key.json>
 python3 -m finest_tunes.eval_blind score --guesses <guesses.json> --key <key.json>
 # conversation coherence over the scripted chats (row 3.7; --llama-url for the bot's own reply path)
 python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> --out <summary.json>
 # memorisation probe over sampled replies (row 3.4; standard library only)
+#   <replies.json> is a JSON list of strings, sampled from training contexts: ["sounds good, I'll be there at 6"]
+#   <corpus.json> is a JSON list of strings, other people's messages from the training data:
+#   ["meeting moved to 7", "did you get my file?"]
 python3 tools/eval_memorise.py <replies.json> <corpus.json>
 # mirror probe: your messages versus the clone's replies (row 3.8; standard library, counts only)
+#   <owner.json> and <clone.json> are JSON lists of strings: ["where are you?", "on my way"]
 python3 tools/eval_mirror.py <owner.json> <clone.json>
 ```
 
