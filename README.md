@@ -49,9 +49,9 @@ this repository is maintained.
 ## Try it without any data
 
 `examples/` holds a synthetic chat in the real export format (Telegram Desktop JSON and the simple
-dialogs format), so the whole path, including the scripted evaluation chats, can run without anyone's
-history: `python3 tools/recipe_check.py` runs the reader and preparation steps on that data with the
-standard library only (`--train` also runs the training step), and CI runs both. [docs/recipe.md](docs/recipe.md)
+dialogs format), so the data path can run without anyone's history: `python3 tools/recipe_check.py` runs
+the reader and preparation steps on that data with the standard library only (`--train` also runs the
+training step), and CI runs both. [docs/recipe.md](docs/recipe.md)
 has the steps and [docs/acceptance.md](docs/acceptance.md) says what actually works.
 
 Before you commit anything, check it for private data: `python3 tools/leakcheck.py --tracked` scans every
