@@ -89,6 +89,11 @@ split with whole chats held out (rows 1.3 to 1.6). The scrubber (row 1.4) is not
 When many messages share one timestamp at the cut, the held-out share can come out smaller than the
 requested fraction (never larger): the cut moves past the tie.
 
+Contexts are cut at a time gap of `--max-gap-hours` (default 6): messages on either side of a longer
+silence are not put in the same context. The synthetic example's messages are 2 to 4 hours apart, so
+with the default most contexts hold only the system turn and the reply prompt; `--max-gap-hours 24`
+keeps a real prior turn.
+
 ```sh
 python3 -m finest_tunes.prepare --export <path to result.json> --owner-id <your id> --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
 ```
@@ -186,7 +191,8 @@ prints counts only, not a data file.
 variant, for the next run); the manifest records it. The default output is unchanged.
 
 The owner id is how the export names you (`user1000` in the synthetic example; in the simple
-dialogs format the export carries `owner_id` itself). It writes `train.jsonl`, `held_out.jsonl` and
+dialogs format the export carries `owner_id` itself, e.g. `1000`, but `--owner-id` is still a
+required argument: pass that value, `--owner-id 1000`). It writes `train.jsonl`, `held_out.jsonl` and
 `manifest.json` (counts and lengths only), readable by you only.
 
 ## 4. Train
