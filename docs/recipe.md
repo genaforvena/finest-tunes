@@ -1,7 +1,8 @@
 # Recipe: build the clone yourself
 
-The steps a stranger follows, on the synthetic example data, from a clean checkout. The whole page
-runs end to end on that synthetic data and CI does exactly that (row 6.1). A step that still needs
+The steps a stranger follows, on the synthetic example data, from a clean checkout. CI runs steps 1, 3
+and 4 of this page on that synthetic data (row 6.1, `tools/recipe_check.py`); the other steps need
+your own data, the model or the owner. A step that still needs
 the real model, your real export or the owner says so and names its
 [acceptance](acceptance.md) row. Check that table before trusting a step,
 and do not run anything on real data until the rows for reading, preparing and training are `verified`.
