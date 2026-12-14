@@ -19,6 +19,7 @@ conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`, driver and
 baseline and adapter numbers are recorded in acceptance.md, and no adapter passes every check yet).
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
+Steps 1 to 7 have commands; step 8 (replies from your account) is pieces with tests and no command yet.
 
 You need Python 3.10 or newer (see `pyproject.toml`), `git`, and (for the GPU steps) one 12 GB CUDA GPU. The data and test
 steps need nothing else; training and serving install their own packages. Keep about 12 GB of free disk
@@ -369,6 +370,25 @@ messages; `--max-shared`, `--max-rare-rate`, `--min-count`, `--max-n`, `--min-ra
 The confirmation file is yours and must name the adapter's sha256. When the gate passes it writes
 `model-card.md` with identities, thresholds and counts, never text, and uploads nothing. Publishing
 an adapter is row 5.2, the owner's decision, and is not available yet.
+
+## 8. Replies from your account (optional)
+
+Rows 7.1 to 7.7: instead of you messaging the clone bot, the clone answers your contacts from your own
+account, and only in chats you opened. This step has no command yet, on purpose: nothing wires the
+listener to the send path until row 7.7, which waits for your go-ahead. The pieces are library code
+with tests, and design.md ("Replies from your account") has the rules:
+
+- `finest_tunes.disclosure` keeps the disclosure record: a chat opens only after the fixed notice
+  was delivered there and its message id was confirmed.
+- `finest_tunes.account.send_from_owner_account` is the one function that sends; it refuses
+  unless the chat is enabled (the `/drafts` allowlist, row 7.1), disclosed and not silenced.
+- `finest_tunes.listener.AccountListener` only reads; `finest_tunes.reply_loop.ReplyLoop` queues
+  what it reads and replies through that send function.
+- `finest_tunes.silence` holds the stop, the six-hour pause after your hand reply and `/clone off`.
+
+The owner commands that change all this (`/drafts`, `/clone off`) are handled by the bot from step 6.
+Run their tests with `python3 -m pytest tests/test_account_send.py tests/test_listener.py
+tests/test_disclosure.py tests/test_silence.py`.
 
 ## What to do meanwhile
 
