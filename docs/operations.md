@@ -10,5 +10,5 @@ and evaluates, `docs` keeps the documentation true. The rules they follow are in
   plain folder it prints `UNKNOWN: ...` and exits 3.
 - Every commit on `main` is pushed automatically (`tools/post-commit-push.sh`).
 - `duties.json` and `checks/` are the detectors: open acceptance rows, the gate, the leak check,
-  unpushed commits, CI, documentation lag and disk use.
+  unpushed commits, CI, documentation lag, disk use and the signal coverage.
 - Real data is under `$FT_HOME` (default `~/finest-tunes-private/`), outside the checkout.
