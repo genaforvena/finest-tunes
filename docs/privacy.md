@@ -11,7 +11,7 @@ What is where:
 | Bot token | `$FT_HOME/bot/` | never |
 | Bot conversation state (per-chat context and wall; holds message text, mode 600) | `$FT_HOME/bot/state/` | never |
 | Chats allowlist (row 7.1; `/drafts`, chat ids only, mode 600) | `$FT_HOME/drafts/drafts-allowlist.json` (or `--drafts-dir`) | never |
-| Disclosure record (row 7.2; chat ids and one delivered message id, mode 600) | the directory given to `DisclosureRecord` (no command wires it yet) | never |
+| Disclosure record (row 7.2; chat ids and one delivered message id, mode 600) | `<dir>/disclosures.json` in the directory given to `DisclosureRecord` (the drafts dir in the design; no command constructs it yet) | never |
 | Evaluation numbers | docs and walls | yes (numbers only, no text) |
 | Mirror-probe texts (your messages, the clone's replies) | `$FT_HOME/probe/` | never |
 
