@@ -44,8 +44,8 @@ repeat it for themselves without reading anything but these pages.
   `/reset` or `/clear` clears one chat, `/wall` shows its wall, it sends nothing when generation fails,
   shows `typing` while generating, stops a reply at 150 s of wall clock, logs only counts and
   exception types and never message text, and reads its token from `FT_BOT_TOKEN` or a file under
-  `$FT_HOME`. `recipes/` holds a systemd user unit template and an optional sandbox example for the
-  bot, plus a llama.cpp server unit (row 4.3).
+  `$FT_HOME`. `recipes/` holds placeholder systemd user units for the bot and a llama.cpp server,
+  plus a coding-agent (omp) model entry for the served model (row 4.3).
 
 ## Replies from your account
 
