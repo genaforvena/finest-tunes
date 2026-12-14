@@ -10,7 +10,8 @@ What is where:
 | Adapters trained on your chats | `$FT_HOME/runs/` | only through the publish step |
 | Bot token | `$FT_HOME/bot/` | never |
 | Bot conversation state (per-chat context and wall; holds message text, mode 600) | `$FT_HOME/bot/state/` | never |
-| Chats allowlist and disclosure record (rows 7.1, 7.2; chat ids only) | `$FT_HOME` | never |
+| Chats allowlist (row 7.1; `/drafts`, chat ids only, mode 600) | `$FT_HOME/drafts/drafts-allowlist.json` (or `--drafts-dir`) | never |
+| Disclosure record (row 7.2; chat ids and one delivered message id, mode 600) | the directory given to `DisclosureRecord` (no command wires it yet) | never |
 | Evaluation numbers | docs and walls | yes (numbers only, no text) |
 | Mirror-probe texts (your messages, the clone's replies) | `$FT_HOME/probe/` | never |
 
