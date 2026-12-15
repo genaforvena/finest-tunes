@@ -247,10 +247,15 @@ default). Check free GPU memory first; never kill another process to get room.
 
 ## 5. Evaluate
 
+Four of the six run with the standard library alone: style, blind, memorisation and mirror. Held-out
+likelihood needs torch and peft; the conversation scorer needs either the GPU (in-process) or a
+llama.cpp server (`--llama-url`), and run bare it refuses with `--base and --adapter are required
+unless --llama-url` — `--no-loglik` alone does not lift that. The memorisation report carries the
+adapter and run identity only when `--adapter` and `--run-json` are given, which step 7 needs.
+
 Six checks: held-out likelihood, style statistics, the blind test you take yourself, the
 memorisation probe, the conversation-coherence scorer and the mirror-probe scorer (rows 3.1 to 3.8).
 Each is a separate command today, not one `eval` subcommand:
-
 ```sh
 # held-out loss of base versus base plus adapter (row 3.1; needs torch and peft)
 python3 -m finest_tunes.eval_likelihood --data <prepared directory> --run <run directory>
