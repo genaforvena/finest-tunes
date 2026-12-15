@@ -36,8 +36,8 @@ claims what is `verified` there.
    clone answer that prompt alone, `/skip` drops it and `/probe done` ends the run; records stay under
    `$FT_HOME/probe/`.
    A prompt longer than the model's window drops its oldest whole turns first, keeping the summary.
-6. **Share** (optional): the publish step refuses unless the memorisation probe passed for this
-   adapter and you confirmed it yourself.
+6. **Share** (optional): the publish step recounts the memorisation probe, refuses unless it passed for
+   this adapter and this training run record, and you confirmed it yourself.
 7. **Reply from your account** (optional, rows 7.x): one send function is the only path, and it sends
   only to chats you enabled and where a fixed disclosure is already on record (row 7.3). A read-only
   listener and the silence rules (a contact's stop, a six-hour pause after your hand reply, `/clone off`)
