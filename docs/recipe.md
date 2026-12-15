@@ -433,10 +433,11 @@ with tests, and design.md ("Replies from your account") has the rules:
 - `finest_tunes.account.send_from_owner_account` is the one function that sends; it refuses
   unless the chat is enabled (the `/drafts` allowlist, row 7.1), disclosed and not silenced.
 - `finest_tunes.listener.AccountListener` only reads; `finest_tunes.reply_loop.ReplyLoop` queues
-  what it reads and replies through that send function.
+  a contact's incoming messages and replies through that send function. It never queues messages
+  your account sent (`out`), so the disclosure and the clone's own replies cannot trigger a reply.
 - `finest_tunes.silence` holds the stop, the six-hour pause after your hand reply and `/clone off`.
 
-Of these owner commands the bot from step 6 handles `/drafts` (add, remove, list) today, plus `/probe`, `/skip` and `/probe done` when it was started with a prompt pool (step 5); `/clone off` and `/clone on` exist only as `finest_tunes.silence` methods with tests, since no command wires the account path yet. Run the tests with `python3 -m pytest tests/test_account_send.py tests/test_listener.py tests/test_disclosure.py tests/test_silence.py tests/test_bot.py` (the last one covers `/drafts` and the probe).
+Of these owner commands the bot from step 6 handles `/drafts` (add, remove, list) today, plus `/probe`, `/skip` and `/probe done` when it was started with a prompt pool (step 5); `/clone off` and `/clone on` exist only as `finest_tunes.silence` methods with tests, since no command wires the account path yet. Run the tests with `python3 -m pytest tests/test_account_send.py tests/test_listener.py tests/test_disclosure.py tests/test_disclosure_server.py tests/test_silence.py tests/test_bot.py` (`test_disclosure_server.py` drives the reply loop end to end; `test_bot.py` covers `/drafts` and the probe).
 
 ## What to do meanwhile
 
