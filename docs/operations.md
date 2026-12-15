@@ -3,9 +3,9 @@
 Three [Mishe](https://github.com/genaforvena) minds work here: `trainer` writes code, `evaluator` tests
 and evaluates, `docs` keeps the documentation true. The rules they follow are in [AGENTS.md](../AGENTS.md).
 
-- `tools/gate.sh` is the quality gate (ruff, leak check, tests, shellcheck). The pre-commit hook
-  (`tools/pre-commit-gate.sh`) always runs `tools/leakcheck.py --staged` and runs the gate when a
-  `.py`, `.sh`, `.toml` or `.yml` file is staged.
+- `tools/gate.sh` is the quality gate (ruff, leak check, tests, shellcheck when it is installed; CI
+  installs it). The pre-commit hook (`tools/pre-commit-gate.sh`) always runs `tools/leakcheck.py
+  --staged` and runs the gate when a `.py`, `.sh`, `.toml` or `.yml` file is staged.
 - `tools/leakcheck.py` needs a git checkout (it lists paths with `git ls-files` / `git diff`); on a
   plain folder it prints `UNKNOWN: ...` and exits 3.
 - Every commit on `main` is pushed automatically (`tools/post-commit-push.sh`).
