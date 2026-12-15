@@ -58,7 +58,8 @@ disclosure comes before any clone reply. Exactly one function may send from your
 (`finest_tunes.account.send_from_owner_account`), and it checks both gates again; there is no
 per-reply approval, no timeout and no auto-enable. The listener only reads: it never marks a chat
 read, reacts, types or sends. A contact who writes stop or стоп silences the clone in that chat for
-good, your own hand reply pauses it there for six hours, and `/clone off` stops everything; the
+good, your own hand reply pauses it there for six hours, and `/clone off` stops everything (so far
+`finest_tunes.silence` methods with tests, not a bot command); the
 metrics are counts only (replies sent, times the contact noticed or asked, opt-outs, pauses).
 Row 7.1 (the allowlist), 7.2 (the clone replying on its own), 7.3 (the single gated send),
 7.4 (the read-only listener), 7.5 (silencing) and 7.6 (counts-only metrics) are verified, and
