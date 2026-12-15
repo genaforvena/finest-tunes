@@ -108,7 +108,10 @@ python3 tools/recipe_check.py --train    # also step 4, needs torch, peft and tr
 ```
 
 The stand-in is not Nanbeige's tokenizer, so these numbers check the pipeline, not the model. On the
-synthetic export the held-out split can be empty; the check does not assert on it.
+synthetic export (three chats, `--held-out-chat-fraction 0.1` rounds to zero whole chats) the held-out
+split is always empty, so `eval_likelihood` stops with `UNKNOWN, held_out.jsonl holds no rows`; a
+larger fraction such as `0.5` holds out the single chat it is allowed to and leaves train empty
+(`TrainError: train.jsonl holds no rows`). Real data with many chats splits both ways.
 
 ```sh
 python3 -m pip install transformers jinja2
@@ -393,7 +396,18 @@ rare-word rate of 0.05, at least 20 judged replies, n at most 8, a rare-word thr
 and a corpus of at least 100 messages; `--max-shared`, `--max-rare-rate`, `--min-count`, `--max-n`,
 `--min-rare-max` and `--min-corpus` loosen or tighten each (`python3 -m finest_tunes.publish --help`
 lists them).
-The confirmation file is yours and must name the adapter's sha256. When the gate passes it writes
+
+The confirmation file is yours and must name the adapter's sha256: any text containing it will do, no
+JSON and no key name is read. The hash is `adapter.sha256` in the memorise report from step 5
+(computed over the adapter's files, as `finest_tunes.identity.adapter_sha256`), and it must be the
+same adapter the report names:
+
+```sh
+python3 -c 'import json, sys; print("I confirm sharing adapter", json.load(open(sys.argv[1]))["adapter"]["sha256"])' \
+    <memorisation report> > <a directory under $FT_HOME>/confirm.txt
+```
+
+When the gate passes it writes
 `model-card.md` with identities, thresholds and counts, never text, and uploads nothing. Publishing
 an adapter is row 5.2, the owner's decision, and is not available yet.
 
