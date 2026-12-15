@@ -27,8 +27,9 @@ claims what is `verified` there.
    coherent in context, and a mirror probe that compares the clone's style with yours against how much
    your own messages vary.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
-   keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones,
-   saved under `$FT_HOME` so a restart keeps the thread; `/reset` or `/clear` forgets a chat,
+   keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
+   (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
+   are kept), saved under `$FT_HOME` so a restart keeps the thread; `/reset` or `/clear` forgets a chat,
    `/wall` shows its summary, and the owner-only `/drafts add|remove|list` keeps the list of chats
    where it may draft replies (row 7.1). Started with `--probe-prompts <pool.json>`, it also runs the
    owner-only mirror probe (row 3.8): `/probe` sends the next pool prompt, your next message makes the
