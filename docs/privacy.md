@@ -31,7 +31,7 @@ share only the recipe.
 
 - `.gitignore` is an allow-list.
 - `tools/leakcheck.py` blocks forbidden file names (exports, weights, tokens), secret patterns, the
-  shape of a Telegram export, files over 1 MiB and any name on a local private-names list, and it
+  shape of a Telegram export, any file over 1 MiB and any name on a local private-names list, and it
   never prints the text it matched. The private-names list is read from `$FINEST_TUNES_PRIVATE_NAMES`
   or, by default, from a gitignored file under the site directory (`.mishe-tauftauf/operator/` in a
   checkout) that is never committed. In a fresh clone that directory does not exist: set

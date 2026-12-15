@@ -165,8 +165,9 @@ The template's own system turn is part of every prompt. With no system message i
 Nanbeige's template writes its default one: a Chinese sentence introducing the model as 南北阁, made
 by BOSS直聘. The clone is trained with that turn in place, exactly as the bot renders it, and the bot
 replaces it only when it has a conversation wall to send (the wall is a system turn of its own, and the
-template uses the first system message instead of its default). So a stranger's first prompt is the
-base model's introduction, not a description of you; your replies carry the voice.
+template uses the first system message instead of its default). The serving path below (`--llama-url`
+in step 6) writes no wall, since the server has no adapter-off switch. So a stranger's first prompt is
+the base model's introduction, not a description of you; your replies carry the voice.
 
 If the suffix is missing or doubled, prepare stops with
 `PrepareError: chat template: the prompt does not end with the empty think block of non-thinking mode`.
