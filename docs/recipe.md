@@ -370,9 +370,10 @@ with an omp model entry (row 4.3).
 
 ## 7. Share (optional)
 
-The publish step refuses unless the memorisation probe passed for this adapter and you confirmed it
-yourself (row 5.1; sharing itself is the owner's decision, row 5.2). It recounts the report from the
-replies and corpus, so give the exact files the probe was made from, and declare the canary
+The publish step refuses unless the memorisation probe passed for this adapter and this training run
+record, and you confirmed it yourself (row 5.1; sharing itself is the owner's decision, row 5.2).
+It recounts the report from the replies and corpus, so give the exact files the probe was made from,
+and the `run.json` of the run the report names (the report records its sha256); declare the canary
 explicitly: `--canary TEXT` (the string planted in the run's corpus) or `--no-canary`. Exactly one
 of the two, and it must agree with the probe run: a report made with a canary cannot be published
 with `--no-canary`, and the reverse is refused too.
@@ -383,10 +384,11 @@ python3 -m finest_tunes.publish --adapter <adapter directory> --run-json <run.js
     --confirm <confirmation file> --out <a directory under $FT_HOME> (--canary <text> | --no-canary)
 ```
 
-By default the gate allows at most 0 shared 8-grams per reply, a rare-word rate of 0.05, at least 20
-judged replies, n at most 8, a rare-word threshold of at least 2 and a corpus of at least 100
-messages; `--max-shared`, `--max-rare-rate`, `--min-count`, `--max-n`, `--min-rare-max` and
-`--min-corpus` loosen or tighten each (`python3 -m finest_tunes.publish --help` lists them).
+By default the gate allows no reply that shares an 8-word run with other people's messages, a
+rare-word rate of 0.05, at least 20 judged replies, n at most 8, a rare-word threshold of at least 2
+and a corpus of at least 100 messages; `--max-shared`, `--max-rare-rate`, `--min-count`, `--max-n`,
+`--min-rare-max` and `--min-corpus` loosen or tighten each (`python3 -m finest_tunes.publish --help`
+lists them).
 The confirmation file is yours and must name the adapter's sha256. When the gate passes it writes
 `model-card.md` with identities, thresholds and counts, never text, and uploads nothing. Publishing
 an adapter is row 5.2, the owner's decision, and is not available yet.
