@@ -269,11 +269,15 @@ python3 tools/eval_conversation.py --base <base model directory> --adapter <adap
 #   <replies.json> is a JSON list of strings, sampled from training contexts: ["sounds good, I'll be there at 6"]
 #   <corpus.json> is a JSON list of strings, other people's messages from the training data:
 #   ["meeting moved to 7", "did you get my file?"]
-python3 tools/eval_memorise.py <replies.json> <corpus.json>
+python3 tools/eval_memorise.py <replies.json> <corpus.json> --adapter <adapter directory> --run-json <run.json>
 # mirror probe: your messages versus the clone's replies (row 3.8; standard library, counts only)
 #   <owner.json> and <clone.json> are JSON lists of strings: ["where are you?", "on my way"]
 python3 tools/eval_mirror.py <owner.json> <clone.json>
 ```
+
+The memorisation probe's `--adapter` and `--run-json` record the adapter and training run identities
+in the report, which step 7 checks (a report made without them cannot be published); `--n` and
+`--rare-max` set the run length and the rare-word count, and `--canary TEXT` adds the canary count.
 
 The real adapter was evaluated with the first, second and fourth checks (row 3.5); the numbers are in
 [acceptance.md](acceptance.md), and the blind test on it (row 3.6) is the owner's.
