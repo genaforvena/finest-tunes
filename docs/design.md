@@ -45,7 +45,7 @@ repeat it for themselves without reading anything but these pages.
   shows `typing` while generating, stops a reply at 150 s of wall clock, logs only counts and
   exception types and never message text, and reads its token from `FT_BOT_TOKEN` or a file under
   `$FT_HOME`. `recipes/` holds placeholder systemd user units for the bot and a llama.cpp server,
-  plus a coding-agent (omp) model entry for the served model (row 4.3).
+  plus a coding-agent (omp) model entry for the served model (row 4.3); there is no sandbox example.
 
 ## Replies from your account
 
