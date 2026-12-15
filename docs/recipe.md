@@ -187,7 +187,15 @@ stand-in path: it runs prepare with an in-memory ChatML tokenizer, the same one 
 packages and no download are needed. To try prepare with the real tokenizer, download only the tokenizer
 files from the model's public Hugging Face repo (the one README.md links): `tokenizer.json`,
 `tokenizer.model`, `tokenizer_config.json`, `special_tokens_map.json` and `added_tokens.json` (about 21 MB;
-nothing else is needed in the directory). The base weights you download for training carry the same
+nothing else is needed in the directory). One command does it (`hf` from `pip install huggingface_hub`),
+with the files named after the repo id so they are fetched exactly, not by glob:
+
+```sh
+hf download Nanbeige/Nanbeige4.3-3B tokenizer.json tokenizer.model tokenizer_config.json special_tokens_map.json added_tokens.json --local-dir <tokenizer directory>
+```
+
+Passing filenames together with `--include` makes the CLI warn that it ignores `--include`; use one or
+the other. The base weights you download for training carry the same
 directory. No command here writes a stand-in tokenizer directory. `tools/recipe_check.py`
 prints counts only, not a data file.
 
