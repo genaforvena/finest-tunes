@@ -7,13 +7,18 @@ What is where:
 | Recipes, code, docs, tests | this repository | yes (CC0) |
 | Synthetic example chat | `examples/` | yes |
 | Your Telegram export, prepared examples | `$FT_HOME/data/` | never |
+| Telegram API id and hash (`telegram.env`) and the Telethon session file (a login) | `$FT_HOME/` | never |
 | Adapters trained on your chats | `$FT_HOME/runs/` | only through the publish step |
 | Bot token | `$FT_HOME/bot/` | never |
-| Bot conversation state (per-chat context and wall; holds message text, mode 600) | `$FT_HOME/bot/state/` | never |
-| Chats allowlist (row 7.1; `/drafts`, chat ids only, mode 600) | `$FT_HOME/drafts/drafts-allowlist.json` (or `--drafts-dir`) | never |
-| Disclosure record (row 7.2; chat ids and one delivered message id, mode 600) | `<dir>/disclosures.json` in the directory given to `DisclosureRecord` (the drafts dir in the design; no command constructs it yet) | never |
+| Bot conversation state (per-chat context and wall; holds message text) | `$FT_HOME/bot/state/` | never |
+| Chats allowlist (row 7.1; `/drafts`, chat ids only) | `$FT_HOME/drafts/drafts-allowlist.json` (or `--drafts-dir`) | never |
+| Disclosure record (row 7.2; chat ids and one delivered message id) | `<dir>/disclosures.json` in the directory given to `DisclosureRecord` (the drafts dir in the design; no command constructs it yet) | never |
 | Evaluation numbers | docs and walls | yes (numbers only, no text) |
 | Mirror-probe texts (your messages, the clone's replies) | `$FT_HOME/probe/` | never |
+
+The files the code writes under `$FT_HOME` are mode 600, and the directories it creates (bot state, drafts,
+disclosure record, probe records) are mode 700; the export, prepared-examples and runs directories are
+yours to keep private. The token file and the session file are Telethon's own, so keep their directory private too.
 
 ## Why weights are not harmless
 
@@ -30,9 +35,14 @@ share only the recipe.
 ## Guards in this repository
 
 - `.gitignore` is an allow-list.
-- `tools/leakcheck.py` blocks forbidden file names (exports, weights, tokens), secret patterns, the
-  shape of a Telegram export, any file over 1 MiB and any name on a local private-names list, and it
-  never prints the text it matched. The private-names list is plain text, one name per line (matched
+- `tools/leakcheck.py` blocks forbidden file names (exports, weights, tokens, `.env`, ssh keys), secret
+  patterns, binary files, the shape of a Telegram export, any file over 1 MiB and any name on a local
+  private-names list, and it never prints the text it matched. The two synthetic exports in `examples/`
+  would match the forbidden names and the export shape; each is allowed only at its own path with the
+  digest of the output of `examples/make_example_export.py`, so any edit to them is a finding until the
+  pinned digest is updated.
+
+  The private-names list is plain text, one name per line (matched
   case-insensitively as a whole word, so `jane` does not hit `janet`):
 
   ```

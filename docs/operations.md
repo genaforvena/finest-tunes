@@ -9,6 +9,9 @@ and evaluates, `docs` keeps the documentation true. The rules they follow are in
 - `tools/leakcheck.py` needs a git checkout (it lists paths with `git ls-files` / `git diff`); on a
   plain folder it prints `UNKNOWN: ...` and exits 3.
 - Every commit on `main` is pushed automatically (`tools/post-commit-push.sh`).
-- `duties.json` and `checks/` are the detectors: a wake left open too long, open acceptance rows, the
-  gate, the leak check, unpushed commits, CI, documentation lag, disk use and the signal coverage.
+- `duties.json` lists the detectors that run on a schedule (`checks/acceptance.py`, `docs-lag.py`,
+  `push-lag.py`, `disk-floor.py`, `signal-coverage.py`, plus the built-in dispatch and CI checks): a wake
+  left open too long, open acceptance rows going stale, the gate, the leak check, unpushed commits,
+  documentation lag, disk use, CI on the pushed commit and the signal coverage. Each one is GREEN, RED or
+  UNKNOWN (a tool missing or the check not run is never GREEN); `duties.json` names its `resolver`.
 - Real data is under `$FT_HOME` (default `~/finest-tunes-private/`), outside the checkout.
