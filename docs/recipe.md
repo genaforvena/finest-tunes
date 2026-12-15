@@ -183,8 +183,11 @@ string.
 
 For the synthetic example without any tokenizer directory, `tools/recipe_check.py` (above) is the
 stand-in path: it runs prepare with an in-memory ChatML tokenizer, the same one the tests use, so no
-packages and no download are needed. The base model's own tokenizer directory (see `$FT_HOME/README`) is
-the intended input; no command here writes a stand-in tokenizer directory. `tools/recipe_check.py`
+packages and no download are needed. To try prepare with the real tokenizer, download only the tokenizer
+files from the model's public Hugging Face repo (the one README.md links): `tokenizer.json`,
+`tokenizer.model`, `tokenizer_config.json`, `special_tokens_map.json` and `added_tokens.json` (about 21 MB;
+nothing else is needed in the directory). The base weights you download for training carry the same
+directory. No command here writes a stand-in tokenizer directory. `tools/recipe_check.py`
 prints counts only, not a data file.
 
 `--max-lead-seconds N` keeps only the replies that follow a message within N seconds (the pairs
