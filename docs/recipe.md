@@ -319,9 +319,11 @@ The mirror-probe scorer (row 3.8) compares two JSON lists of texts, your own mes
 replies, on length, script share, punctuation, emoji, terminal punctuation and character trigrams,
 and prints counts and distances as JSON, never text. It has no absolute bar: it builds a null from
 your own messages split at random into halves, and the clone counts as CLOSE only if its distance to
-you is no farther than the 95th percentile of that owner-versus-owner spread. It gives no verdict
-below 30 texts on either side. The probe that produces the replies is the bot's `/probe` and `/skip`
-(row 3.8), enabled by starting the bot with `--probe-prompts <pool.json>` (the pool in
+you is no farther than the 95th percentile of that owner-versus-owner spread. Below 30 texts on
+either side it gives no verdict (`INSUFFICIENT`); with enough texts, any blank reply (empty or
+whitespace) in the clone's list makes it FAR instead of CLOSE (`clone_blank` counts them). The
+probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
+bot with `--probe-prompts <pool.json>` (the pool in
 `examples/mirror_prompts/prompts.json` is the synthetic default; `--probe-dir` defaults to
 `$FT_HOME/probe/`). `/probe` sends the next pool prompt; your next message (its text is only the trigger)
 generates a clone reply to that prompt alone, with no conversation context read or written, and records
