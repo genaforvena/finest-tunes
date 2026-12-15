@@ -74,8 +74,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    the reply is empty or repeats the context.
 3. **Blind test**: for held-out contexts, your real reply and the model's, in random order, with the key
    kept apart. You guess which is real; near 50% is the goal. This needs you (row `owner`).
-4. **Memorisation probe**: sample many replies from training contexts and measure verbatim overlap with
-   *other people's* messages and with rare tokens (numbers, names). It gates every publication.
+4. **Memorisation probe** (`tools/eval_memorise.py`, row 3.4): sample replies from training contexts and
+   measure verbatim overlap with *other people's* messages (a run of 8 words) and rare words (a word the
+   corpus holds at most twice). It gates every publication, and `publish` also refuses unless the canary
+   decision is explicit: the planted string was counted, or no canary exists in that corpus.
 5. **Conversation coherence** (`tools/eval_conversation.py`, row 3.7): scripted multi-turn chats played
    through the bot's own memory window, each reply scored for being non-empty, in the script of the
    message it answers, not an echo, on topic and likelier in its real context than in a shuffled one.
