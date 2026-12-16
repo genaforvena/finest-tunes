@@ -84,7 +84,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    message it answers, not an echo, on topic and likelier in its real context than in a shuffled one.
    It is the check closest to how the clone is used; the bars (non-empty 100%, not echo 100%, same
    script 95%, on topic 70%, context-sensitive 60%) are fixed, and the baseline run already falls short.
-   Two runs are recorded in [acceptance.md](acceptance.md): the seeded baseline passes the not-echo,
+   The first two runs are recorded in [acceptance.md](acceptance.md): the seeded baseline passes the not-echo,
    same-script and context-sensitivity bars but misses on topic (28.6% against 70%), and the current adapter clears
    on topic (76.9%) but is below the context-sensitivity bar (19.5% against 60%). A sign check on the
    same replies shows the margin is real for the base model (+0.159 nats per token) and nearly gone
