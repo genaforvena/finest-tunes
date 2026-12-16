@@ -273,8 +273,9 @@ default). Check free GPU memory first; never kill another process to get room.
 Four of the six run with the standard library alone: style, blind, memorisation and mirror. Held-out
 likelihood needs torch and peft; the conversation scorer needs either the GPU (in-process) or a
 llama.cpp server (`--llama-url`), and run bare it refuses with `--base and --adapter are required
-unless --llama-url` — `--no-loglik` alone does not lift that. The memorisation report carries the
-adapter and run identity only when `--adapter` and `--run-json` are given, which step 7 needs.
+unless --llama-url` (the full line also names injected reply_fn and loglik) — `--no-loglik` alone
+does not lift that. The memorisation report carries the adapter and run identity only when
+`--adapter` and `--run-json` are given, which step 7 needs.
 
 Six checks: held-out likelihood, style statistics, the blind test you take yourself, the
 memorisation probe, the conversation-coherence scorer and the mirror-probe scorer (rows 3.1 to 3.8).
