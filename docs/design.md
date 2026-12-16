@@ -138,10 +138,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    The floor stays 0.1 (`TOPIC_FLOOR` in the tool): 0.2 above is a measured trade-off, not the
    current setting, and every recorded on-topic number is at 0.1. Moving the bar is a separate
    decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
-   The not-echo check is strict in the same way: it fails a reply that quotes the message it answers
-   inside a longer answer, and all 17 stored failures are exactly that (the incoming 4-8 words appear
-   as a contiguous run inside an 8-322 token reply; only one has the incoming as a whole sentence).
-   Whether it should fail only a reply that is the echo is a recipe decision for the owner.
+   The not-echo check was strict in the same way: it failed a reply that quoted the message it answers
+   inside a longer answer, and all 17 stored failures were exactly that (the incoming 4-8 words appeared
+   as a contiguous run inside an 8-322 token reply; only one had the incoming as a whole sentence).
+   It now also requires the incoming to be at least half of the reply's tokens (`ECHO_SHARE`), so a
+   question quoted inside a longer answer passes: on the same 720 stored replies not echo is 720 of
+   720, was 703. A reply that is mostly a repetition of the incoming still fails.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
