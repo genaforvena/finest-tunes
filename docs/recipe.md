@@ -31,6 +31,7 @@ delete old ones when space is tight); a 1,344-step real LoRA run took about five
 ```sh
 git clone <this repository>
 cd finest-tunes
+python3 -m venv .venv && . .venv/bin/activate
 python3 -m pip install pytest ruff
 ```
 
