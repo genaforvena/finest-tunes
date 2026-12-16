@@ -116,9 +116,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    script 37 of 40), so the narrow scope was not the main cause of the on-topic shortfall. The floor
    itself is the weaker part: it counts any shared word of four letters, so pooled stored replies
    pass 79.3% against their own chat but 21.4% against another chat's context, and a plain
-   stopword list barely moves the first rate while cutting the second to 12.4%. Every on-topic
-   number above was taken with the two-turn scope and is not directly comparable with this last
-   one.
+   stopword list barely moves the first rate while cutting the second to 12.4%. Most of that first
+   rate is self-echo: the reference includes the model's own earlier replies, and scoring against the
+   user turns only drops the pass rate to 25.6% (82.4% whole history). Every on-topic number above
+   was taken with the two-turn scope and is not directly comparable with this last one.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
