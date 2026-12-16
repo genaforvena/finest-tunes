@@ -88,7 +88,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    same-script and context-sensitivity bars but misses on topic (28.6% against 70%), and the current adapter clears
    on topic (76.9%) but is below the context-sensitivity bar (19.5% against 60%). A sign check on the
    same replies shows the margin is real for the base model (+0.159 nats per token) and nearly gone
-   for the adapter (+0.004), so the fine-tune lowered how much the clone uses its context. Row 3.7
+   for the adapter (+0.004), so the fine-tune lowered how much the clone uses its context. Additional
+   seeds and adapter scales vary sharply, and none of the sampled configurations clears every bar. Row 3.7
    stays landed until an adapter passes every check.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
