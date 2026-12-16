@@ -113,9 +113,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    and regressed 0 of 29, and 18 of the 29 share no content word with the chat at all, which a larger
    reference cannot fix. A window-8 rerun on the real model with the whole-chat scope gave on topic
    2 of 21 (9.5%, up from 1 of 21), the other checks unchanged (context-sensitive 22 of 28, same
-   script 37 of 40), so the narrow scope was not the main cause of the on-topic shortfall. Every
-   on-topic number above was taken with the two-turn scope and is not directly comparable with this
-   last one.
+   script 37 of 40), so the narrow scope was not the main cause of the on-topic shortfall. The floor
+   itself is the weaker part: it counts any shared word of four letters, so pooled stored replies
+   pass 79.3% against their own chat but 21.4% against another chat's context, and a plain
+   stopword list barely moves the first rate while cutting the second to 12.4%. Every on-topic
+   number above was taken with the two-turn scope and is not directly comparable with this last
+   one.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
