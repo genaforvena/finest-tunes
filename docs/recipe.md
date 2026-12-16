@@ -440,8 +440,8 @@ python3 -c 'import json, sys; print("I confirm sharing adapter", json.load(open(
 ```
 
 When the gate passes it writes
-`model-card.md` with identities, thresholds and counts, never text, and uploads nothing. Publishing
-an adapter is row 5.2, the owner's decision, and is not available yet.
+`model-card.md` with identities, thresholds and counts, never text, and uploads nothing. The gate is
+row 5.1 and is `verified`; whether to share the adapter is row 5.2, the owner's decision.
 
 ## 8. Replies from your account (optional)
 
