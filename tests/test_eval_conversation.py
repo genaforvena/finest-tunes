@@ -50,6 +50,12 @@ def test_same_script_passes_and_non_letter_reply_is_not_applicable():
     assert ec.check_reply("...", "Can you make it?", [])["same_script"] is None
 
 
+def test_script_tie_breaks_by_name_not_by_text_order():
+    # half latin, half cyrillic letters: the same word set must get the same script whichever comes first
+    assert ec.dominant_script("Ok да") == ec.dominant_script("да Ok") == "latin"
+    assert ec.dominant_script("привет world") == "cyrillic"  # six cyrillic letters beat five latin ones
+
+
 def test_topic_floor_fails_a_reply_with_no_shared_words_and_passes_one_with_shared_words():
     recent = ["My bike chain keeps slipping badly.", "I cleaned it yesterday after work."]
     off = ec.check_reply("Pancakes need flour and warm milk always.", "Maybe?", recent)

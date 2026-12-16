@@ -122,7 +122,7 @@ def dominant_script(text: str) -> str | None:
         counts[key] = counts.get(key, 0) + 1
     if not counts:
         return None
-    return max(counts, key=lambda k: counts[k])
+    return max(counts, key=lambda k: (counts[k], k))  # a tie breaks by name, never by text order
 
 
 # Fixed llama.cpp sampling seed for eval replies: two runs with the same adapter and window compare, not sampling noise.
