@@ -330,7 +330,7 @@ sampling (no seed).
 
 ```sh
 python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> \
-    --memory-window 8 [--no-loglik] [--out <summary.json>]
+    [--memory-window 8] [--no-loglik] [--out <summary.json>]   # 8 only for a matched rerun; omit for the bot's 50
 # or through a llama.cpp server with the adapter loaded (no GPU here; context sensitivity skipped):
 python3 tools/eval_conversation.py --base <base model directory> --llama-url http://127.0.0.1:8080
 ```
