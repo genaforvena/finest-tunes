@@ -24,8 +24,10 @@ claims what is `verified` there.
    The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
    test for you to take, a memorisation probe, scripted multi-turn chats that check the bot stays
-   coherent in context, and a mirror probe that compares the clone's style with yours against how much
-   your own messages vary.
+   coherent in context (each reply also scored for being likelier in its real context than in a
+   shuffled one), and a mirror probe that compares the clone's style with yours against how much
+   your own messages vary. The scripted chats are the hardest bar: no adapter has passed every check
+   yet (row 3.7).
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
