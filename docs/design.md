@@ -141,9 +141,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    The not-echo check was strict in the same way: it failed a reply that quoted the message it answers
    inside a longer answer, and all 17 stored failures were exactly that (the incoming 4-8 words appeared
    as a contiguous run inside an 8-322 token reply; only one had the incoming as a whole sentence).
-   It now also requires the incoming to be at least half of the reply's tokens (`ECHO_SHARE`), so a
-   question quoted inside a longer answer passes: on the same 720 stored replies not echo is 720 of
-   720, was 703. A reply that is mostly a repetition of the incoming still fails.
+   It now counts the incoming's covered share of the reply, per occurrence
+   (occurrences × incoming tokens / reply tokens, `ECHO_SHARE` 0.5), so a question quoted once inside a
+   longer answer passes while a reply that repeats the incoming fails: "Where is the bike lock?" three
+   times covers the whole reply. On the same 720 stored replies not echo is 720 of 720, 0 flips against
+   the previous single-occurrence share (703 of 720 before the quote fix).
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if

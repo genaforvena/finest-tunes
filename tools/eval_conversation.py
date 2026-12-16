@@ -42,6 +42,8 @@ MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
 MIN_CONTENT_WORDS = 3  # a shorter reply is too short to judge topic on
 # An echo is the incoming message occupying most of the reply, not a question quoted inside an answer: on the
 # stored replies every not-echo failure had the incoming as a 2-8 word run inside an 8-322 token reply.
+# Share is counted per occurrence (occurrences * incoming tokens / reply tokens), so a reply that repeats
+# the incoming is an echo: one occurrence under-counted "Where is the bike lock?" three times as 0.32.
 ECHO_SHARE = 0.5
 # Function words are not topic. Without this list the floor mostly rewards a reply that reuses "that",
 # "have", "they": pooled on stored replies, 82% pass against their own chat and 21% against another.
@@ -171,8 +173,8 @@ def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool 
     same_script = None if script_in is None or script_out is None else script_in == script_out
     norm_reply = " ".join(tokens(reply))
     norm_in = " ".join(tokens(incoming))
-    not_echo = norm_reply != norm_in and not (
-        len(norm_in) >= 10 and norm_in in norm_reply and len(norm_in) / len(norm_reply) >= ECHO_SHARE)
+    covered = norm_reply.count(norm_in) * len(norm_in.split()) if norm_in and norm_in in norm_reply else 0
+    not_echo = norm_reply != norm_in and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
     words = content_words(reply) - STOPWORDS
     if len(words) >= MIN_CONTENT_WORDS and recent:
         ctx_words = set().union(*(content_words(t) for t in recent)) - STOPWORDS

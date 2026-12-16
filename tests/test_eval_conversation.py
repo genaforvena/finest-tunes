@@ -43,6 +43,17 @@ def test_question_quoted_inside_a_long_answer_is_not_an_echo():
     assert ec.check_reply(reply, incoming, [])["not_echo"] is True
 
 
+def test_repeated_incoming_message_fails_not_echo():
+    # One occurrence is a quote; the same incoming repeated covers almost the whole reply.
+    incoming = "Where is the bike lock?"
+    assert ec.check_reply(f"{incoming} {incoming} {incoming}", incoming, [])["not_echo"] is False
+    assert ec.check_reply(f"{incoming} {incoming} sure", incoming, [])["not_echo"] is False
+
+
+def test_stuttered_short_incoming_fails_not_echo():
+    assert ec.check_reply("Seven? Seven? Seven?", "Seven?", [])["not_echo"] is False
+
+
 def test_short_distinct_reply_passes_not_echo():
     assert ec.check_reply("Seven works.", "Can you make it at seven?", [])["not_echo"] is True
 
