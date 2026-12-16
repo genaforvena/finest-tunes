@@ -97,7 +97,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
    (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%).
    At scale 0.60 both seeds switch script in about half their replies (same script 41 and 40 of 90),
-   a second failure mode beside the on-topic floor.
+   a second failure mode beside the on-topic floor; over all eight stored reply sets same script is
+   621 of 720 (86.3%), against a 95% bar.
    The window-50 on-topic failures were replayed by kind: 46 of the 48 are low overlap with the last four
    messages, spread over every kind (hold 35 of 47 failed, short 6 of 6, follow-up 5 of 6, question 2 of 2),
    so it is topic drift rather than one broken kind; at most 4 of the 48 can be reply truncation (the
