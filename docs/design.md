@@ -107,9 +107,15 @@ text and failed in real use. So six independent checks, and the model counts onl
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
    28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
-   way the bot sees it, with the same word-overlap floor; a test pins the difference. Every on-topic
-   number above was taken with the two-turn scope, so they are not directly comparable with a
-   whole-chat run, which is still to be made.
+   way the bot sees it, with the same word-overlap floor; a test pins the difference. The short
+   chats are 3 or 4 turns each, so the old scope already was the whole chat for them and only the
+   fifty-turn chat changes: re-scoring the calibration's coherent replies at both scopes repaired 0
+   and regressed 0 of 29, and 18 of the 29 share no content word with the chat at all, which a larger
+   reference cannot fix. A window-8 rerun on the real model with the whole-chat scope gave on topic
+   2 of 21 (9.5%, up from 1 of 21), the other checks unchanged (context-sensitive 22 of 28, same
+   script 37 of 40), so the narrow scope was not the main cause of the on-topic shortfall. Every
+   on-topic number above was taken with the two-turn scope and is not directly comparable with this
+   last one.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
