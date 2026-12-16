@@ -28,7 +28,9 @@ claims what is `verified` there.
    shuffled one, and for staying on topic against the chat so far), and a mirror probe that
    compares the clone's style with yours against how much your own messages vary. The scripted
    chats are the hardest bar: no adapter has passed every check yet (row 3.7), and the on-topic
-   floor is stricter than it looks (it mostly rewards having earlier text to reuse).
+   check is weaker than its name says: it counts shared words, so it mostly rewards having earlier
+   text to reuse, and it skips short replies from its rate (the summary prints the rate with those
+   counted as failures too).
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
