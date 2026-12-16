@@ -150,6 +150,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    counts each undecided reply as a failure): per stored run, on topic is 78.9-86.7% applicable and
    64.4-86.7% worst case, so every run clears 70% on the applicable rate while four sit at or under
    it worst case (scale 0.75, 64.4%; scale 1.0, 66.7%; scale 0.60 seed 1, 68.9%; seed 2, 70.0%).
+   Which rate answers the 70% bar is a wording decision: the bar is a share of replies, so
+   `rate_if_undecided_failed` is the conservative reading of it, and `rate` is the one the bar has been
+   read against so far. A run is not on-topic-cleared until that reading is settled.
    The not-echo check was strict in the same way: it failed a reply that quoted the message it answers
    inside a longer answer, and all 17 stored failures were exactly that (the incoming 4-8 words appeared
    as a contiguous run inside an 8-322 token reply; only one had the incoming as a whole sentence).
