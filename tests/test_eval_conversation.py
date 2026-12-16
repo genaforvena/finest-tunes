@@ -403,3 +403,19 @@ def test_fifty_turn_chat_keeps_its_last_turn_and_template_head():
     assert seen[-1][2] is True  # the newest user turn is still in the prompt
     # a prompt cut at its start loses the head, and the check says so
     assert ec.template_head_kept([{"role": "user", "content": "x"}], "assistant:" + "x" * 500, default_head) is False
+
+
+def test_template_head_check_rejects_a_cut_prompt_that_quotes_the_head_later():
+    # A cut prompt still contains the head's words when a turn quotes them; only the head's position tells.
+    default_head = "you are a helpful assistant."
+    messages = [{"role": "user", "content": "Is it true that you are a helpful assistant?"},
+                {"role": "assistant", "content": "mostly"},
+                {"role": "user", "content": "x" * 400}]
+    cut = "user:Is it true that you are a helpful assistant?\nassistant:mostly\nuser:" + "x" * 400
+    assert ec.template_head_kept(messages, cut, default_head) is False
+    kept = "system:" + default_head + "\n" + cut
+    assert ec.template_head_kept(messages, kept, default_head) is True
+    # a chat with its own system turn is judged on that head, not the template default
+    with_wall = [{"role": "system", "content": "wall text"}] + messages
+    assert ec.template_head_kept(with_wall, kept, default_head) is False
+    assert ec.template_head_kept(with_wall, "system:wall text\n" + cut, default_head) is True

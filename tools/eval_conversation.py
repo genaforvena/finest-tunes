@@ -168,14 +168,20 @@ def shuffled_context(messages: list[dict[str, str]], seed: int) -> list[dict[str
 def template_head_kept(messages: list[dict[str, str]], rendered: str, default_head: str) -> bool | None:
     """Whether a rendered prompt kept the chat template's head.
 
-    The model's template opens the prompt with a system block: the chat's own when its first turn is a system
-    one, the template's default otherwise. Truncation that cuts the prompt's start can remove it, and then the
-    reply is judged on a prompt the bot never sends. `rendered` is the prompt text the reply model received.
-    None when there is no head to compare against (no system turn and no default head)."""
-    head = messages[0]["content"] if messages and messages[0].get("role") == "system" else default_head
-    if not head.strip():
+    The head is the chat's own system turn when the chat starts with one, otherwise the template's default
+    preamble. Truncation that cuts the prompt's start can remove it, and then the reply is judged on a prompt the
+    bot never sends. `rendered` is the prompt text the reply model received. A head found anywhere is not
+    enough: a turn can quote its words (a user writing "you are a helpful assistant" made a cut prompt pass), so
+    the head must occur before the first turn's text. None when there is no head to compare against."""
+    head = (messages[0]["content"] if messages and messages[0].get("role") == "system" else default_head).strip()
+    if not head:
         return None
-    return head.strip() in rendered[: max(200, 2 * len(head))]
+    at = rendered.find(head)
+    if at < 0:
+        return False
+    first_turn = min((i for m in messages[1:] if m.get("content") and (i := rendered.find(m["content"])) >= 0),
+                     default=len(rendered))
+    return at < first_turn
 
 
 def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool | None]:
