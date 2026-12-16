@@ -6,6 +6,15 @@ your own data, the model or the owner. A step that still needs
 the real model, your real export or the owner says so and names its
 [acceptance](acceptance.md) row. Check that table before trusting a step,
 and do not run anything on real data until the rows for reading, preparing and training are `verified`.
+ `$FT_HOME` is a directory outside the checkout for everything that comes from real data: your export,
+ the tokenizer you download, prepared examples, runs, the bot's files. The code reads it from the path
+ you pass or from the environment; it has no default inside the repository (the tools that default it
+ use `~/finest-tunes-private/`). Set it once and check it is set before you run a step:
+
+```sh
+export FT_HOME=~/finest-tunes-private
+echo "$FT_HOME"
+```
 
 What exists now: the leak guard (`tools/leakcheck.py`) and its tests, the quality gate
 (`tools/gate.sh`), the synthetic example export and its generator, the export reader, the
@@ -210,6 +219,19 @@ The owner id is how the export names you (`user1000` in the synthetic example; i
 dialogs format the export carries `owner_id` itself, e.g. `1000`, but `--owner-id` is still a
 required argument: pass that value, `--owner-id 1000`). It writes `train.jsonl`, `held_out.jsonl` and
 `manifest.json` (counts and lengths only), readable by you only.
+
+Every line of `train.jsonl` and `held_out.jsonl` is one example, already tokenized:
+`{"input_ids": [...], "loss_mask": [...]}`, two lists of the same length.
+
+- `input_ids`: the whole conversation as token ids, system turn and context turns, then the
+  generation prompt, then your reply.
+- `loss_mask`: `0` on every prompt token and `1` on your reply's tokens, including the end-of-turn
+  token after it. Training sets the labels to `-100` where the mask is `0`, so the loss is counted
+  on your reply only.
+
+So the context is the prefix with mask `0` and the target the suffix with mask `1`; decoding
+`input_ids` with the same tokenizer shows both. The rows are one per reply, not one per chat, and
+`manifest.json` holds their counts and lengths, no text.
 
 ## 4. Train
 
