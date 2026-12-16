@@ -13,5 +13,6 @@ and evaluates, `docs` keeps the documentation true. The rules they follow are in
   `push-lag.py`, `disk-floor.py`, `signal-coverage.py`, plus the built-in dispatch and CI checks): a wake
   left open too long, open acceptance rows going stale, the gate, the leak check, unpushed commits,
   documentation lag, disk use, CI on the pushed commit and the signal coverage. Each one is GREEN, RED or
-  UNKNOWN (a tool missing or the check not run is never GREEN); `duties.json` names its `resolver`.
+  UNKNOWN (a tool missing or the check not run is never GREEN); `duties.json` names its `resolver` (docs for
+  documentation lag, trainer for the rest).
 - Real data is under `$FT_HOME` (default `~/finest-tunes-private/`), outside the checkout.

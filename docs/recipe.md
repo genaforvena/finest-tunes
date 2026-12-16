@@ -351,8 +351,8 @@ bot with `--probe-prompts <pool.json>` (the pool in
 `$FT_HOME/probe/`). `/probe` sends the next pool prompt; your next message (its text is only the trigger)
 generates a clone reply to that prompt alone, with no conversation context read or written, and records
 prompt and reply; `/skip` records the pending prompt as skipped without generating; `/probe done` ends
-the run. A failed generation leaves the prompt pending for your next message. Records are saved after
-each step (`probe.json`, mode 600, directory mode 700), so a restart resumes at the pending prompt.
+the run. A failed or empty generation leaves the prompt pending, so your next message retries it. Records
+are saved after each step (`probe.json`, mode 600, directory mode 700), so a restart resumes at the pending prompt.
 Confirmations carry counts only. Keep its files under `$FT_HOME/probe/`. The synthetic prompt pool is
 public and lives in the repository (`examples/mirror_prompts/prompts.json`, 72 prompts, no chat text).
 Its bot tests are in `tests/test_bot.py`; the scored run is the evaluator's.
