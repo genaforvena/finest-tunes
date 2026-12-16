@@ -40,7 +40,8 @@ claims what is `verified` there.
    owner-only mirror probe (row 3.8): `/probe` sends the next pool prompt, your next message makes the
    clone answer that prompt alone, `/skip` drops it and `/probe done` ends the run; records stay under
    `$FT_HOME/probe/`.
-   A prompt longer than the model's window drops its oldest whole turns first, keeping the summary.
+   A prompt longer than the model's window drops its oldest whole turns first, keeping the summary;
+   the start is cut only as a last resort, when the summary plus one turn still does not fit.
 6. **Share** (optional): the publish step recounts the memorisation probe, refuses unless it passed for
    this adapter and this training run record, and you confirmed it yourself.
 7. **Reply from your account** (optional, rows 7.x): one send function is the only path, and it sends

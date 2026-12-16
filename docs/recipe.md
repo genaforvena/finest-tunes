@@ -389,8 +389,10 @@ conversation wall (at most 250 words, written by the base model with the adapter
 not need a second copy of the weights), which is put in the prompt as a system turn. With
 `--llama-url` there is no wall: the bot keeps the last turns only, because the server has no
 adapter-off switch here. The prompt is bounded to 8192 positions minus the reply cap: when it is
-too long, the oldest whole turns are dropped first, and the wall and the template head stay; only
-a single turn that alone is too long loses its start. `/reset` or `/clear` wipes one chat (its
+too long, the oldest whole turns are dropped first, and the wall and the template head stay; the
+start is cut only when the wall plus the one turn left still does not fit (a single oversized turn,
+or a long wall with a long turn). In that cut the newest turn can lose all of its text, so the reply
+may answer a prompt with none of your message in it. `/reset` or `/clear` wipes one chat (its
 turns and its wall) and answers `context cleared`; `/wall` shows the wall. The per-chat state is
 saved after every change under
 `--state-dir` (default `$FT_HOME/bot/state/conversation.json`, mode 600: it holds message text, so
