@@ -7,7 +7,7 @@ Checks per reply (a check is "not applicable" when it cannot be decided, and is 
   non_empty      the reply has a non-space character
   same_script    the reply's dominant letter script equals the script of the message it answers
   not_echo       the reply is not the message it answers (or that message repeated back)
-  on_topic       the reply shares content words with the last two turns (a coarse topic-switch floor)
+  on_topic       the reply shares content words with the chat so far (a coarse topic-switch floor)
   context_sensitive  the reply is likelier in its real context than in a shuffled one, by a margin
 
 The context-sensitivity score needs a model: `loglik(messages, reply) -> (sum_logprob, n_tokens)` is injected, so
@@ -36,7 +36,7 @@ ReplyFn = Callable[[int, list[dict[str, str]]], str]
 LogLikFn = Callable[[list[dict[str, str]], str], tuple[float, int]]
 
 CONTENT_MIN_LEN = 4
-TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the last two turns
+TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
 MIN_CONTENT_WORDS = 3  # a shorter reply is too short to judge topic on
 
@@ -150,7 +150,8 @@ def shuffled_context(messages: list[dict[str, str]], seed: int) -> list[dict[str
 
 
 def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool | None]:
-    """Deterministic checks for one reply. `incoming` is the message it answers; `recent` the last two turns."""
+    """Deterministic checks for one reply. `incoming` is the message it answers; `recent` the chat so far,
+    oldest first (the last item is the message just answered)."""
     non_empty = bool(reply.strip())
     script_in, script_out = dominant_script(incoming), dominant_script(reply)
     same_script = None if script_in is None or script_out is None else script_in == script_out
@@ -199,7 +200,7 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
             ctx.add(chat_id, "user", incoming)
             history = ctx.messages(chat_id)
             reply = reply_fn(chat_id, history)
-            recent = [m["content"] for m in history[-4:]]  # the last two exchanges, user and assistant turns
+            recent = [m["content"] for m in history]  # the whole chat so far within the window, oldest first
             checks = check_reply(reply, incoming, recent)
             if loglik is not None:
                 margin = context_margin(loglik, history, reply, seed=chat_id * 1000 + turn)

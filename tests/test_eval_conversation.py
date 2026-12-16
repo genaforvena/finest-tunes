@@ -58,6 +58,14 @@ def test_topic_floor_fails_a_reply_with_no_shared_words_and_passes_one_with_shar
     assert on["on_topic"] is True
 
 
+def test_topic_matches_the_whole_chat_not_only_the_last_turns():
+    # The topic was set earlier in the chat; a coherent answer may echo it without any word from the last turns.
+    earlier = ["My bike chain keeps slipping badly.", "We should look at it on saturday.", "Fine."]
+    reply = "The chain probably needs a new spring."
+    assert ec.check_reply(reply, "Fine.", earlier[-2:])["on_topic"] is False
+    assert ec.check_reply(reply, "Fine.", earlier)["on_topic"] is True
+
+
 def test_short_reply_is_not_judged_on_topic():
     assert ec.check_reply("Yes, sure.", "Really?", ["My bike chain keeps slipping."])["on_topic"] is None
 
