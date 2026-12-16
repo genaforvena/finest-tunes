@@ -77,6 +77,33 @@ def test_shuffled_context_is_none_when_it_cannot_differ():
                                 {"role": "user", "content": "x"}], seed=1) is None
 
 
+def test_shuffled_context_keeps_roles_and_the_system_head_in_place():
+    msgs = [{"role": "system", "content": "head"},
+            {"role": "user", "content": "a one"}, {"role": "assistant", "content": "b two"},
+            {"role": "user", "content": "c three"}, {"role": "user", "content": "last"}]
+    for seed in range(8):
+        s = ec.shuffled_context(msgs, seed=seed)
+        assert [m["role"] for m in s] == [m["role"] for m in msgs]
+        assert s[0] == msgs[0] and s[-1] == msgs[-1]
+        assert [m["content"] for m in s] != [m["content"] for m in msgs]
+
+
+def test_margin_is_zero_for_a_model_that_only_reads_the_prompt_structure():
+    # Content-blind: it rewards a well-formed prompt (system head first, roles alternating, last turn the user's).
+    # The shuffled context differs only in content order, so this model must see no difference.
+    def structure_only(messages, reply):
+        roles = [m["role"] for m in messages]
+        pairs = zip(roles, roles[1:], strict=False)
+        penalty = sum(1 for a, b in pairs if a == b) + (1 if roles and roles[0] == "assistant" else 0)
+        return -float(penalty), 1
+
+    msgs = [{"role": "system", "content": "head"},
+            {"role": "user", "content": "a one"}, {"role": "assistant", "content": "b two"},
+            {"role": "user", "content": "c three"}, {"role": "user", "content": "last"}]
+    for seed in range(8):
+        assert ec.context_margin(structure_only, msgs, "x y", seed=seed) == pytest.approx(0.0)
+
+
 def test_margin_is_positive_when_the_reply_likes_the_real_context_more():
     # a fake model that only reads the last two turns (recency): it is order-sensitive, as a real LM is
     def loglik(messages, reply):
