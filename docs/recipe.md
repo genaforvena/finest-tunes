@@ -315,9 +315,8 @@ The real adapter was evaluated with the first, second and fourth checks (row 3.5
 
 The conversation-coherence scorer (row 3.7) plays the thirteen scripted synthetic chats (twelve short, one
 fifty-turn) through the bot's memory window and prints counts and rates as JSON, never text. The window is
-`--memory-window` (default 50, the same value as the bot's `--context-messages`; 8 is the window the bot
-uses with `ChatContext(8)`). With the real adapter it needs the GPU; `--no-loglik` skips the
-context-sensitivity check.
+`--memory-window` (default 50, the same value as the bot's `--context-messages`). With the real adapter
+it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
 built in: a list of objects with a string `name` and a list of string `turns`, the same shape as the
 scripted ones (say held-out owner chats from `$FT_HOME`), kept out of the repository.
