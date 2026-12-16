@@ -138,6 +138,14 @@ text and failed in real use. So six independent checks, and the model counts onl
    The floor stays 0.1 (`TOPIC_FLOOR` in the tool): 0.2 above is a measured trade-off, not the
    current setting, and every recorded on-topic number is at 0.1. Moving the bar is a separate
    decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
+   The bar's denominator also hides replies: `on_topic` is undecided (left out of its rate) when a
+   reply has fewer than 3 content words after the stopword list (`MIN_CONTENT_WORDS`), so 71 of the
+   same 720 stored replies are silently skipped, up to 19 of 90 (21.1%) in one run at scale 0.75.
+   Every skipped reply is short (median 4 tokens, at most 14), and 8 have no content word at all. The
+   applicable-only rate is 533 of 649 (82.1%); counting every skipped reply as a failure gives 533 of
+   720 (74.0%), the worst case. A short reply therefore never lowers the bar, and a reader should
+   treat the on-topic rate as a rate over judgeable replies, not over all replies. Whether the skip
+   is right is the evaluator's call; the floor and the minimum are both constants in the tool.
    The not-echo check was strict in the same way: it failed a reply that quoted the message it answers
    inside a longer answer, and all 17 stored failures were exactly that (the incoming 4-8 words appeared
    as a contiguous run inside an 8-322 token reply; only one had the incoming as a whole sentence).
