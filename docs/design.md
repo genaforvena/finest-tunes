@@ -104,6 +104,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
    short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
    same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect.
+   The on-topic check itself was then found too narrow: it compared a reply with only the last two
+   turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
+   28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
+   way the bot sees it, with the same word-overlap floor; a test pins the difference. Every on-topic
+   number above was taken with the two-turn scope, so they are not directly comparable with a
+   whole-chat run, which is still to be made.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
