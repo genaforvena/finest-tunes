@@ -93,8 +93,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    prompt). The window-50 rerun that followed (87.0% context-sensitive) used the in-process transformers
    path at the delivered adapter scale (PEFT scaling 2.0), not the llama.cpp server, so it is not a
    comparison with the llama.cpp window-8 numbers either; on topic it was 24.6%, while the llama.cpp
-   window-50 run gave 58 of 78. On topic clears at some scales (84.1% at scale 0.5) only where
-   context-sensitivity falls below its bar (57.1%), and the reverse holds at 1.0 (33.9% and 70.1%).
+   window-50 run gave 58 of 78. At scale 0.5, seed 1 clears on topic (84.1%) but misses
+   context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
+   (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%).
    Additional seeds and adapter scales vary sharply, and none of the sampled configurations clears
    every bar. Row 3.7 stays landed until an adapter passes every check.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
