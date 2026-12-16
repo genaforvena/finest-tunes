@@ -130,6 +130,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    runs. So the on-topic bar measures the wrong thing more than the model; that reading is the
    evaluator's to accept. Only numbers that name their scope compare directly: everything before
    the scope change is two-turn, the 9.5% rerun and the replays after it are whole-chat.
+   The floor now drops a plain English stopword list before counting (`STOPWORDS` in the tool), so a
+   reply that shares only "that", "have" or "they" no longer passes: replayed on the same 720 stored
+   replies, own-chat passes 533 of 649 (82.1%, was 554 of 672) and foreign-context passes fall from
+   47 of 672 (7.0%) to 13 of 649 (2.0%). It removes function-word false positives; it does not turn the
+   floor into a topic test, and every on-topic number recorded before it was measured without it.
    The not-echo check is strict in the same way: it fails a reply that quotes the message it answers
    inside a longer answer, and all 17 stored failures are exactly that (the incoming 4-8 words appear
    as a contiguous run inside an 8-322 token reply; only one has the incoming as a whole sentence).

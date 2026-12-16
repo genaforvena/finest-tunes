@@ -39,6 +39,16 @@ CONTENT_MIN_LEN = 4
 TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
 MIN_CONTENT_WORDS = 3  # a shorter reply is too short to judge topic on
+# Function words are not topic. Without this list the floor mostly rewards a reply that reuses "that",
+# "have", "they": pooled on stored replies, 82% pass against their own chat and 21% against another.
+STOPWORDS = frozenset(
+    "about after again all also and any are been before being both but can could did does doing down each "
+    "even ever every few for from further had has have having here how into its itself just like made make "
+    "many may might more most much must need needs never not now off once one only other our ours out over "
+    "own same shall she should since some still such than that the their them then there these they this "
+    "those through too under until upon very was way we were what when where which while who whom why will "
+    "with would yes yet you your yours".split()
+)
 
 # Twelve synthetic chats. Kinds: question, follow_up (refers back to turn N-2), hold (stays on one topic),
 # short (who/where/why, one word or two). Written for the tests; no real data.
@@ -158,9 +168,9 @@ def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool 
     norm_reply = " ".join(tokens(reply))
     norm_in = " ".join(tokens(incoming))
     not_echo = norm_reply != norm_in and not (len(norm_in) >= 10 and norm_in in norm_reply)
-    words = content_words(reply)
+    words = content_words(reply) - STOPWORDS
     if len(words) >= MIN_CONTENT_WORDS and recent:
-        ctx_words = set().union(*(content_words(t) for t in recent))
+        ctx_words = set().union(*(content_words(t) for t in recent)) - STOPWORDS
         on_topic: bool | None = (len(words & ctx_words) / len(words)) >= TOPIC_FLOOR
     else:
         on_topic = None

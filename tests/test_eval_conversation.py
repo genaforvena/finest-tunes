@@ -76,6 +76,15 @@ def test_short_reply_is_not_judged_on_topic():
     assert ec.check_reply("Yes, sure.", "Really?", ["My bike chain keeps slipping."])["on_topic"] is None
 
 
+def test_topic_floor_does_not_pass_on_function_words_alone():
+    # "that", "have", "been" occur in almost any chat; sharing only those is not being on topic.
+    recent = ["I have been to the market and they said that the price was high."]
+    reply = "That is what I have been saying about pancakes, honestly."
+    assert ec.check_reply(reply, "Anything new?", recent)["on_topic"] is False
+    on = "The market price was high, so I bought nothing."
+    assert ec.check_reply(on, "Anything new?", recent)["on_topic"] is True
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)
