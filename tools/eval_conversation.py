@@ -39,7 +39,7 @@ LogLikFn = Callable[[list[dict[str, str]], str], tuple[float, int]]
 CONTENT_MIN_LEN = 4
 TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
-MIN_CONTENT_WORDS = 3  # a shorter reply is too short to judge topic on
+MIN_CONTENT_WORDS = 3  # the default shortest reply judged on topic (--min-content-words overrides it)
 # An echo is the incoming message occupying most of the reply, not a question quoted inside an answer: on the
 # stored replies every not-echo failure had the incoming as a 2-8 word run inside an 8-322 token reply.
 # Share is counted per occurrence (occurrences * incoming tokens / reply tokens), so a reply that repeats
@@ -184,9 +184,11 @@ def template_head_kept(messages: list[dict[str, str]], rendered: str, default_he
     return at < first_turn
 
 
-def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool | None]:
+def check_reply(reply: str, incoming: str, recent: list[str],
+                min_content_words: int = MIN_CONTENT_WORDS) -> dict[str, bool | None]:
     """Deterministic checks for one reply. `incoming` is the message it answers; `recent` the chat so far,
-    oldest first (the last item is the message just answered)."""
+    oldest first (the last item is the message just answered). `min_content_words` is the shortest reply
+    judged on topic; below it on_topic is None and the reply leaves the bar's denominator."""
     non_empty = bool(reply.strip())
     script_in, script_out = dominant_script(incoming), dominant_script(reply)
     same_script = None if script_in is None or script_out is None else script_in == script_out
@@ -195,7 +197,7 @@ def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool 
     covered = norm_reply.count(norm_in) * len(norm_in.split()) if norm_in and norm_in in norm_reply else 0
     not_echo = norm_reply != norm_in and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
     words = content_words(reply) - STOPWORDS
-    if len(words) >= MIN_CONTENT_WORDS and recent:
+    if len(words) >= min_content_words and recent:
         ctx_words = set().union(*(content_words(t) for t in recent)) - STOPWORDS
         on_topic: bool | None = (len(words & ctx_words) / len(words)) >= TOPIC_FLOOR
     else:
@@ -227,7 +229,7 @@ def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
 
 
 def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: LogLikFn | None = None,
-                  memory_window: int = 50) -> list[dict[str, Any]]:
+                  memory_window: int = 50, min_content_words: int = MIN_CONTENT_WORDS) -> list[dict[str, Any]]:
     """Play every dialogue through the bot's ChatContext and score each reply. Returns one record per turn.
 
     A reply may be a plain string, or a finest_tunes.bot.Reply that also says how generation ended ("stop", "cap",
@@ -242,7 +244,7 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
             got = reply_fn(chat_id, history)
             reply, ended = str(got), getattr(got, "ended", None)
             recent = [m["content"] for m in history]  # the whole chat so far within the window, oldest first
-            checks = check_reply(reply, incoming, recent)
+            checks = check_reply(reply, incoming, recent, min_content_words=min_content_words)
             record = {"dialogue": dialogue["name"], "turn": turn, "checks": checks, "margin": None,
                       "cut_by_time": ended == "time"}
             if loglik is not None:
@@ -310,6 +312,9 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
     p.add_argument("--adapter", type=Path, help="adapter directory from a training run")
     p.add_argument("--memory-window", type=int, default=DEFAULT_CONTEXT_MESSAGES,
                    help="verbatim messages in the bot's window (8 = ChatContext(max_messages=8))")
+    p.add_argument("--min-content-words", type=int, default=MIN_CONTENT_WORDS,
+                   help="shortest reply judged on topic; below it the reply is left out of the rate "
+                        "(MIN_CONTENT_WORDS by default)")
     p.add_argument("--dialogues", type=Path, help="private dialogues file (load_dialogues shape), optional")
     p.add_argument("--llama-url", help="URL of a llama.cpp server with the adapter loaded (the bot's --llama-url "
                                        "path); replies come from it. Needs --base for the tokenizer; no loglik then")
@@ -340,10 +345,11 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
     if args.dialogues is not None:
         dialogues += load_dialogues(args.dialogues)
     records = run_dialogues(dialogues, reply_fn, None if args.no_loglik else loglik,
-                            memory_window=args.memory_window)
+                            memory_window=args.memory_window, min_content_words=args.min_content_words)
     summary = summarise(records)
     summary["chats"] = len(dialogues)
     summary["memory_window"] = args.memory_window
+    summary["min_content_words"] = args.min_content_words
     text = json.dumps(summary, indent=2, sort_keys=True)
     print(text)
     if args.out is not None:

@@ -94,6 +94,20 @@ def test_short_reply_is_not_judged_on_topic():
     assert ec.check_reply("Yes, sure.", "Really?", ["My bike chain keeps slipping."])["on_topic"] is None
 
 
+
+def test_min_content_words_moves_a_short_reply_into_the_topic_denominator():
+    # A two-content-word reply is undecided by default and counted (as a failure) at a minimum of 2: the bar's
+    # denominator is the point, so the same reply must be able to enter it without any other check changing.
+    recent = ["My bike chain keeps slipping badly."]
+    reply = "Pancakes need flour."
+    by_default = ec.check_reply(reply, "Maybe?", recent)
+    lowered = ec.check_reply(reply, "Maybe?", recent, min_content_words=2)
+    assert by_default["on_topic"] is None
+    assert lowered["on_topic"] is False
+    assert {k: v for k, v in by_default.items() if k != "on_topic"} == \
+        {k: v for k, v in lowered.items() if k != "on_topic"}
+
+
 def test_topic_floor_does_not_pass_on_function_words_alone():
     # "that", "have", "been" occur in almost any chat; sharing only those is not being on topic.
     recent = ["I have been to the market and they said that the price was high."]

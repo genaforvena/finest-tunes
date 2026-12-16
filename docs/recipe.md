@@ -321,7 +321,8 @@ fifty-turn) through the bot's memory window and prints counts and rates as JSON,
 truncated reply is not read as a short answer. Each check is summarised as `rate` over the replies it could
 judge, and as `rate_if_undecided_failed`, which counts every reply it left undecided as a failure: the
 on-topic check skips a reply with fewer than 3 content words, so the two rates differ and the bar should be
-read against the conservative one. With the real adapter
+read against the conservative one. `--min-content-words` moves that minimum (default 3): at 1 every reply
+with any content word is judged, so a short answer counts instead of leaving the denominator. With the real adapter
 it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
 built in: a list of objects with a string `name` and a list of string `turns`, the same shape as the
