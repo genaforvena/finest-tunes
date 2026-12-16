@@ -165,6 +165,19 @@ def shuffled_context(messages: list[dict[str, str]], seed: int) -> list[dict[str
     return None
 
 
+def template_head_kept(messages: list[dict[str, str]], rendered: str, default_head: str) -> bool | None:
+    """Whether a rendered prompt kept the chat template's head.
+
+    The model's template opens the prompt with a system block: the chat's own when its first turn is a system
+    one, the template's default otherwise. Truncation that cuts the prompt's start can remove it, and then the
+    reply is judged on a prompt the bot never sends. `rendered` is the prompt text the reply model received.
+    None when there is no head to compare against (no system turn and no default head)."""
+    head = messages[0]["content"] if messages and messages[0].get("role") == "system" else default_head
+    if not head.strip():
+        return None
+    return head.strip() in rendered[: max(200, 2 * len(head))]
+
+
 def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool | None]:
     """Deterministic checks for one reply. `incoming` is the message it answers; `recent` the chat so far,
     oldest first (the last item is the message just answered)."""

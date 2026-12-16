@@ -372,3 +372,34 @@ def test_seeded_reply_sets_torch_seed_per_turn(monkeypatch):
     assert seeds[0] == seeds[1] == 2 * 1000 + 3
     assert reply(0, [{"role": "user", "content": "x"}]) == "r0-1"
     assert seeds[2] == 1
+
+
+def test_fifty_turn_chat_keeps_its_last_turn_and_template_head():
+    # The row's own wording: the full bot window must keep its last turn and template head. A fake tokenizer
+    # renders like the model's template (a default system head, then the turns), one token per character.
+    default_head = "you are a helpful assistant."
+
+    class Tok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            head = (turns[0]["content"] if turns and turns[0]["role"] == "system" else default_head)
+            body = "".join(f"{m['role']}:{m['content']}\n" for m in turns)
+            return f"system:{head}\n" + body + "assistant:"
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return list(text)
+
+    seen = []
+
+    def reply(chat_id, messages):
+        prompt = "".join(Tok().encode(Tok().apply_chat_template(messages)))
+        seen.append((len(messages), ec.template_head_kept(messages, prompt, default_head),
+                     ec.LONG_SCRIPT["turns"][-1] in prompt))
+        return "the valve and the pump are fine"
+
+    ec.run_dialogues([ec.LONG_SCRIPT], reply, memory_window=50)
+    assert len(seen) == 50
+    assert seen[-1][0] == 50  # the bot's full window: nothing older than fifty messages is sent
+    assert seen[-1][1] is True  # the template head survives the full window
+    assert seen[-1][2] is True  # the newest user turn is still in the prompt
+    # a prompt cut at its start loses the head, and the check says so
+    assert ec.template_head_kept([{"role": "user", "content": "x"}], "assistant:" + "x" * 500, default_head) is False
