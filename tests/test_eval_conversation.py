@@ -193,6 +193,20 @@ def test_run_dialogues_adds_context_sensitivity_when_loglik_given():
     assert all(r["checks"]["context_sensitive"] is not None for r in records[1:])
 
 
+def test_run_dialogues_flags_a_reply_cut_by_the_time_wall():
+    from finest_tunes.bot import Reply
+
+    answers = iter([Reply("half a sen", "time"), Reply("a full answer", "stop"), "plain text"])
+
+    def reply(chat_id, messages):
+        return next(answers)
+
+    dialogues = [{"name": "t", "turns": ["one question here", "two questions here", "three questions here"]}]
+    records = ec.run_dialogues(dialogues, reply, loglik=None)
+    assert [r["cut_by_time"] for r in records] == [True, False, False]
+    assert ec.summarise(records)["cut_by_time"] == 1
+
+
 def test_summarise_reports_counts_and_rates_without_text():
     records = [
         {"checks": {"non_empty": True, "not_echo": False, "same_script": None}, "margin": 0.1},

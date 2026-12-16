@@ -32,7 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from finest_tunes.bot import ChatContext  # noqa: E402  -- the same memory the bot keeps per chat
 
-ReplyFn = Callable[[int, list[dict[str, str]]], str]
+ReplyFn = Callable[[int, list[dict[str, str]]], "str | tuple[str, dict[str, Any]]"]
 LogLikFn = Callable[[list[dict[str, str]], str], tuple[float, int]]
 
 CONTENT_MIN_LEN = 4
@@ -192,7 +192,7 @@ def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str,
 def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
     """Seed torch before each transformers reply, from the chat and the context length, so two runs with the same
     adapter and window sample the same tokens (the transformers path is otherwise unseeded). Imports torch lazily."""
-    def call(chat_id: int, history: list[dict[str, str]]) -> str:
+    def call(chat_id: int, history: list[dict[str, str]]) -> str | tuple[str, dict[str, Any]]:
         import torch
 
         torch.manual_seed(seed * 1_000_003 + chat_id * 1000 + len(history))
@@ -202,29 +202,35 @@ def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
 
 def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: LogLikFn | None = None,
                   memory_window: int = 50) -> list[dict[str, Any]]:
-    """Play every dialogue through the bot's ChatContext and score each reply. Returns one record per turn."""
+    """Play every dialogue through the bot's ChatContext and score each reply. Returns one record per turn.
+
+    A reply may be a plain string, or a finest_tunes.bot.Reply that also says how generation ended ("stop", "cap",
+    "time"); a reply ended by the time wall is flagged `cut_by_time` in its record, so a run can tell a truncation
+    from a short answer instead of counting both alike."""
     records: list[dict[str, Any]] = []
     for chat_id, dialogue in enumerate(dialogues):
         ctx = ChatContext(memory_window)
         for turn, incoming in enumerate(dialogue["turns"]):
             ctx.add(chat_id, "user", incoming)
             history = ctx.messages(chat_id)
-            reply = reply_fn(chat_id, history)
+            got = reply_fn(chat_id, history)
+            reply, ended = str(got), getattr(got, "ended", None)
             recent = [m["content"] for m in history]  # the whole chat so far within the window, oldest first
             checks = check_reply(reply, incoming, recent)
+            record = {"dialogue": dialogue["name"], "turn": turn, "checks": checks, "margin": None,
+                      "cut_by_time": ended == "time"}
             if loglik is not None:
                 margin = context_margin(loglik, history, reply, seed=chat_id * 1000 + turn)
                 checks["context_sensitive"] = None if margin is None else margin >= MARGIN
-                records.append({"dialogue": dialogue["name"], "turn": turn, "checks": checks, "margin": margin})
-            else:
-                records.append({"dialogue": dialogue["name"], "turn": turn, "checks": checks, "margin": None})
+                record["margin"] = margin
+            records.append(record)
             ctx.add(chat_id, "assistant", reply)
     return records
 
 
 def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     """Counts and pass rates per check (applicable replies only). No text."""
-    out: dict[str, Any] = {"replies": len(records)}
+    out: dict[str, Any] = {"replies": len(records), "cut_by_time": sum(1 for r in records if r.get("cut_by_time"))}
     names = sorted({k for r in records for k in r["checks"]})
     for name in names:
         vals = [r["checks"][name] for r in records if r["checks"].get(name) is not None]

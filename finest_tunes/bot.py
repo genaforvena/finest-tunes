@@ -273,7 +273,21 @@ def present_draft_for_incoming(api: TelegramAPI, owner_id: int, book: DraftBook,
     return present_draft(api, owner_id, book, chat_id, text)
 
 
-# A reply function gets the chat id and the messages so far (role/content dicts, the newest last) and returns text.
+
+class Reply(str):
+    """Reply text that also records how generation ended: "stop" (chat end), "cap" (token bound) or "time" (the
+    reply wall). It is a plain str everywhere the bot uses it, so callers need not know."""
+
+    ended: str = "stop"
+
+    def __new__(cls, text: str, ended: str) -> Reply:
+        obj = super().__new__(cls, text)
+        obj.ended = ended
+        return obj
+
+
+# A reply function gets the chat id and the messages so far (role/content dicts, the newest last) and returns text
+# (a Reply when the caller needs to know how generation ended).
 ReplyFn = Callable[[int, list[dict[str, str]]], str]
 # A summarize function gets the chat id, the conversation wall so far and the evicted turns; it returns the new wall.
 SummarizeFn = Callable[[int, str, list[dict[str, str]]], str]
@@ -837,7 +851,7 @@ def make_reply(tokenizer: Any, model: Any, max_new_tokens: int = MAX_NEW_TOKENS)
         text = _LEADING_EMPTY_THINK.sub("", text).strip()
         took = time.monotonic() - started
         print(f"bot: reply of {len(new)} tokens, ended by {ended}, in {took:.2f} s", file=sys.stderr)
-        return text
+        return Reply(text, ended)
 
     return reply
 
@@ -891,7 +905,7 @@ def make_llama_reply(tokenizer: Any, server_url: str, max_new_tokens: int = MAX_
         took = time.monotonic() - started
         n = predicted if isinstance(predicted, int) else len(pieces)
         print(f"bot: reply of {n} tokens, ended by {ended}, in {took:.2f} s (llama server)", file=sys.stderr)
-        return text
+        return Reply(text, ended)
 
     return reply
 
