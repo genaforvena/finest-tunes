@@ -236,13 +236,18 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
 
 
 def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
-    """Counts and pass rates per check (applicable replies only). No text."""
+    """Counts and pass rates per check. No text.
+
+    `rate` counts applicable replies only; `rate_if_undecided_failed` counts every undecided reply as a
+    failure, so a check whose `None` replies are silently skipped cannot read as cleared on the subset alone."""
     out: dict[str, Any] = {"replies": len(records), "cut_by_time": sum(1 for r in records if r.get("cut_by_time"))}
     names = sorted({k for r in records for k in r["checks"]})
     for name in names:
         vals = [r["checks"][name] for r in records if r["checks"].get(name) is not None]
-        out[name] = {"applicable": len(vals), "passed": sum(1 for v in vals if v),
-                     "rate": round(sum(1 for v in vals if v) / len(vals), 3) if vals else None}
+        passed = sum(1 for v in vals if v)
+        out[name] = {"applicable": len(vals), "passed": passed,
+                     "rate": round(passed / len(vals), 3) if vals else None,
+                     "rate_if_undecided_failed": round(passed / len(records), 3) if records else None}
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
     return out

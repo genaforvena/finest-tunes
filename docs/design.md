@@ -145,7 +145,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    applicable-only rate is 533 of 649 (82.1%); counting every skipped reply as a failure gives 533 of
    720 (74.0%), the worst case. A short reply therefore never lowers the bar, and a reader should
    treat the on-topic rate as a rate over judgeable replies, not over all replies. Whether the skip
-   is right is the evaluator's call; the floor and the minimum are both constants in the tool.
+   is right is the question of the bar's wording, not of the tool alone, so the summary now prints
+   both rates for every check (`rate` over applicable replies and `rate_if_undecided_failed`, which
+   counts each undecided reply as a failure): per stored run, on topic is 78.9-86.7% applicable and
+   64.4-86.7% worst case, so every run clears 70% on the applicable rate while four sit at or under
+   it worst case (scale 0.75, 64.4%; scale 1.0, 66.7%; scale 0.60 seed 1, 68.9%; seed 2, 70.0%).
    The not-echo check was strict in the same way: it failed a reply that quoted the message it answers
    inside a longer answer, and all 17 stored failures were exactly that (the incoming 4-8 words appeared
    as a contiguous run inside an 8-322 token reply; only one had the incoming as a whole sentence).

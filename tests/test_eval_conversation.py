@@ -232,9 +232,9 @@ def test_summarise_reports_counts_and_rates_without_text():
     ]
     s = ec.summarise(records)
     assert s["replies"] == 2
-    assert s["non_empty"] == {"applicable": 2, "passed": 2, "rate": 1.0}
-    assert s["not_echo"] == {"applicable": 2, "passed": 1, "rate": 0.5}
-    assert s["same_script"] == {"applicable": 1, "passed": 1, "rate": 1.0}
+    assert s["non_empty"] == {"applicable": 2, "passed": 2, "rate": 1.0, "rate_if_undecided_failed": 1.0}
+    assert s["not_echo"] == {"applicable": 2, "passed": 1, "rate": 0.5, "rate_if_undecided_failed": 0.5}
+    assert s["same_script"] == {"applicable": 1, "passed": 1, "rate": 1.0, "rate_if_undecided_failed": 0.5}
     assert s["mean_margin_nats_per_token"] == 0.04
     assert "Seven" not in json.dumps(s)
 
