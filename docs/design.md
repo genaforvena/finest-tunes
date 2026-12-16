@@ -139,8 +139,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    current setting, and every recorded on-topic number is at 0.1. Moving the bar is a separate
    decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
    The bar's denominator also hides replies: `on_topic` is undecided (left out of its rate) when a
-   reply has fewer than 3 content words after the stopword list (`MIN_CONTENT_WORDS`), so 71 of the
-   same 720 stored replies are silently skipped, up to 19 of 90 (21.1%) in one run at scale 0.75.
+   reply has fewer than 3 content words after the stopword list (`MIN_CONTENT_WORDS`, the default of
+   `--min-content-words`), so 71 of the same 720 stored replies are silently skipped, up to 19 of 90
+   (21.1%) in one run at scale 0.75.
    Every skipped reply is short (median 4 tokens, at most 14), and 8 have no content word at all. The
    applicable-only rate is 533 of 649 (82.1%); counting every skipped reply as a failure gives 533 of
    720 (74.0%), the worst case. A short reply therefore never lowers the bar, and a reader should
