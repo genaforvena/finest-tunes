@@ -90,7 +90,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    same replies shows the margin is real for the base model (+0.159 nats per token) and nearly gone
    for the adapter (+0.004), so the fine-tune lowered how much the clone uses its context. The shuffled
    baseline was later fixed (it permuted whole messages, so the margin partly rewarded a well-formed
-   prompt); the margin and context-sensitivity numbers above predate that fix and need a re-run.
+   prompt), and a window-50 rerun with the fixed baseline (87.0% context-sensitive) is not a clean
+   comparison with those window-8 numbers, because the adapter scale changed in between and the
+   records do not name it. On topic misses its 70% bar at every window and scale tried so far.
    Additional seeds and adapter scales vary sharply, and none of the sampled configurations clears
    every bar. Row 3.7 stays landed until an adapter passes every check.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
