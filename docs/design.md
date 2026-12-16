@@ -101,6 +101,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    so it is topic drift rather than one broken kind; at most 4 of the 48 can be reply truncation (the
    150 s wall cut 4 of the 90 replies). Additional seeds and adapter scales vary sharply, and none of the
    sampled configurations clears every bar. Row 3.7 stays landed until an adapter passes every check.
+   A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
+   short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
+   same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
