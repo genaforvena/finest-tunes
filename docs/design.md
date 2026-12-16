@@ -130,6 +130,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    runs. So the on-topic bar measures the wrong thing more than the model; that reading is the
    evaluator's to accept. Only numbers that name their scope compare directly: everything before
    the scope change is two-turn, the 9.5% rerun and the replays after it are whole-chat.
+   The not-echo check is strict in the same way: it fails a reply that quotes the message it answers
+   inside a longer answer, and all 17 stored failures are exactly that (the incoming 4-8 words appear
+   as a contiguous run inside an 8-322 token reply; only one has the incoming as a whole sentence).
+   Whether it should fail only a reply that is the echo is a recipe decision for the owner.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
