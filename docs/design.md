@@ -96,8 +96,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    window-50 run gave 58 of 78. At scale 0.5, seed 1 clears on topic (84.1%) but misses
    context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
    (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%).
-   Additional seeds and adapter scales vary sharply, and none of the sampled configurations clears
-   every bar. Row 3.7 stays landed until an adapter passes every check.
+   The window-50 on-topic failures were replayed by kind: 46 of the 48 are low overlap with the last four
+   messages, spread over every kind (hold 35 of 47 failed, short 6 of 6, follow-up 5 of 6, question 2 of 2),
+   so it is topic drift rather than one broken kind; at most 4 of the 48 can be reply truncation (the
+   150 s wall cut 4 of the 90 replies). Additional seeds and adapter scales vary sharply, and none of the
+   sampled configurations clears every bar. Row 3.7 stays landed until an adapter passes every check.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
