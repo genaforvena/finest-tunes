@@ -90,9 +90,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    same replies shows the margin is real for the base model (+0.159 nats per token) and nearly gone
    for the adapter (+0.004), so the fine-tune lowered how much the clone uses its context. The shuffled
    baseline was later fixed (it permuted whole messages, so the margin partly rewarded a well-formed
-   prompt), and a window-50 rerun with the fixed baseline (87.0% context-sensitive) is not a clean
-   comparison with those window-8 numbers, because the adapter scale changed in between and the
-   records do not name it. On topic misses its 70% bar at every window and scale tried so far.
+   prompt). The window-50 rerun that followed (87.0% context-sensitive) used the in-process transformers
+   path at the delivered adapter scale (PEFT scaling 2.0), not the llama.cpp server, so it is not a
+   comparison with the llama.cpp window-8 numbers either; on topic it was 24.6%, while the llama.cpp
+   window-50 run gave 58 of 78. On topic misses its 70% bar at every window, scale and path tried so far.
    Additional seeds and adapter scales vary sharply, and none of the sampled configurations clears
    every bar. Row 3.7 stays landed until an adapter passes every check.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
