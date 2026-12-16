@@ -135,6 +135,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    replies, own-chat passes 533 of 649 (82.1%, was 554 of 672) and foreign-context passes fall from
    47 of 672 (7.0%) to 13 of 649 (2.0%). It removes function-word false positives; it does not turn the
    floor into a topic test, and every on-topic number recorded before it was measured without it.
+   The floor stays 0.1 (`TOPIC_FLOOR` in the tool): 0.2 above is a measured trade-off, not the
+   current setting, and every recorded on-topic number is at 0.1. Moving the bar is a separate
+   decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
    The not-echo check is strict in the same way: it fails a reply that quotes the message it answers
    inside a longer answer, and all 17 stored failures are exactly that (the incoming 4-8 words appear
    as a contiguous run inside an 8-322 token reply; only one has the incoming as a whole sentence).
