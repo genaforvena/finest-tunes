@@ -118,8 +118,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    pass 79.3% against their own chat but 21.4% against another chat's context, and a plain
    stopword list barely moves the first rate while cutting the second to 12.4%. Most of that first
    rate is self-echo: the reference includes the model's own earlier replies, and scoring against the
-   user turns only drops the pass rate to 25.6% (82.4% whole history). Every on-topic number above
-   was taken with the two-turn scope and is not directly comparable with this last one.
+   user turns only drops the pass rate to 25.6% (82.4% whole history). Against a foreign context of
+   the same size the floor still separates well (own chat versus foreign: 82.4% versus 7.0% at floor
+  0.1, 73.7% versus 2.5% at 0.2), so 0.2 is the better trade. Only numbers that name their scope
+   compare directly: everything before the scope change is two-turn, the 9.5% rerun and the replays
+   after it are whole-chat.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
