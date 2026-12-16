@@ -6,7 +6,8 @@ window the bot uses) and scores each reply with deterministic checks and one lik
 Checks per reply (a check is "not applicable" when it cannot be decided, and is then left out of its rate):
   non_empty      the reply has a non-space character
   same_script    the reply's dominant letter script equals the script of the message it answers
-  not_echo       the reply is not the message it answers (or that message repeated back)
+  not_echo       the reply is not the message it answers repeated back (a question quoted inside a longer
+                 answer is not an echo)
   on_topic       the reply shares content words with the chat so far (a coarse topic-switch floor)
   context_sensitive  the reply is likelier in its real context than in a shuffled one, by a margin
 
@@ -39,6 +40,9 @@ CONTENT_MIN_LEN = 4
 TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
 MIN_CONTENT_WORDS = 3  # a shorter reply is too short to judge topic on
+# An echo is the incoming message occupying most of the reply, not a question quoted inside an answer: on the
+# stored replies every not-echo failure had the incoming as a 2-8 word run inside an 8-322 token reply.
+ECHO_SHARE = 0.5
 # Function words are not topic. Without this list the floor mostly rewards a reply that reuses "that",
 # "have", "they": pooled on stored replies, 82% pass against their own chat and 21% against another.
 STOPWORDS = frozenset(
@@ -167,7 +171,8 @@ def check_reply(reply: str, incoming: str, recent: list[str]) -> dict[str, bool 
     same_script = None if script_in is None or script_out is None else script_in == script_out
     norm_reply = " ".join(tokens(reply))
     norm_in = " ".join(tokens(incoming))
-    not_echo = norm_reply != norm_in and not (len(norm_in) >= 10 and norm_in in norm_reply)
+    not_echo = norm_reply != norm_in and not (
+        len(norm_in) >= 10 and norm_in in norm_reply and len(norm_in) / len(norm_reply) >= ECHO_SHARE)
     words = content_words(reply) - STOPWORDS
     if len(words) >= MIN_CONTENT_WORDS and recent:
         ctx_words = set().union(*(content_words(t) for t in recent)) - STOPWORDS

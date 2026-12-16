@@ -31,9 +31,16 @@ def test_echo_with_different_punctuation_still_fails():
     assert checks["not_echo"] is False
 
 
-def test_reply_that_contains_a_long_message_fails_not_echo():
+def test_reply_that_is_mostly_the_long_message_fails_not_echo():
     incoming = "Would you read the second part of the sea book?"
     assert ec.check_reply("Sure: would you read the second part of the sea book? yes", incoming, [])["not_echo"] is False
+
+
+def test_question_quoted_inside_a_long_answer_is_not_an_echo():
+    # Measured on stored replies: every not-echo failure was the incoming as a 2-8 word run inside a much longer reply.
+    incoming = "Where did you put the bike lock?"
+    reply = "Where did you put the bike lock? It is on the shelf by the door, next to the helmet and the pump."
+    assert ec.check_reply(reply, incoming, [])["not_echo"] is True
 
 
 def test_short_distinct_reply_passes_not_echo():
