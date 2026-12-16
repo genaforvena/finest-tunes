@@ -318,7 +318,10 @@ The conversation-coherence scorer (row 3.7) plays the thirteen scripted syntheti
 fifty-turn) through the bot's memory window and prints counts and rates as JSON, never text. The window is
 `--memory-window` (default 50, the same value as the bot's `--context-messages`). A reply that hits the
 150 s wall (`REPLY_WALL_SECONDS`) is counted as `cut_by_time` in its record and in the summary, so a
-truncated reply is not read as a short answer. With the real adapter
+truncated reply is not read as a short answer. Each check is summarised as `rate` over the replies it could
+judge, and as `rate_if_undecided_failed`, which counts every reply it left undecided as a failure: the
+on-topic check skips a reply with fewer than 3 content words, so the two rates differ and the bar should be
+read against the conservative one. With the real adapter
 it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
 built in: a list of objects with a string `name` and a list of string `turns`, the same shape as the
