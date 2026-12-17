@@ -54,14 +54,34 @@ def test_a_run_of_consecutive_owner_messages_is_one_target():
     assert ex.context == (builder.Turn("P1", "q1"),)
 
 
-def test_a_gap_longer_than_the_limit_starts_a_new_conversation():
+def test_a_reply_keeps_the_message_it_answers_across_a_gap():
     chat = Chat(id=1, name="c", kind="personal_chat", messages=(
         _msg(1, T0, "P", "user2", "old"),
         _msg(2, T0 + timedelta(hours=10), "me", OWNER_ID, "after the gap"),
     ))
     [ex] = builder.build_examples([chat], OWNER_ID, max_gap_seconds=3600)
-    assert ex.context == ()
+    assert ex.context == (builder.Turn("P1", "old"),)
     assert ex.target == ("after the gap",)
+    assert ex.lead_seconds == 10 * 3600
+
+
+def test_a_gap_between_the_owner_s_own_messages_still_starts_a_new_conversation():
+    chat = Chat(id=1, name="c", kind="personal_chat", messages=(
+        _msg(1, T0, "me", OWNER_ID, "old"),
+        _msg(2, T0 + timedelta(hours=10), "me", OWNER_ID, "after the gap"),
+    ))
+    assert [e.target for e in builder.build_examples([chat], OWNER_ID, max_gap_seconds=3600)] == [
+        ("old",), ("after the gap",)]
+
+
+def test_a_gap_between_other_speakers_still_starts_a_new_conversation():
+    chat = Chat(id=1, name="c", kind="personal_chat", messages=(
+        _msg(1, T0, "P", "user2", "old"),
+        _msg(2, T0 + timedelta(hours=10), "Q", "user3", "unrelated"),
+        _msg(3, T0 + timedelta(hours=10, minutes=1), "me", OWNER_ID, "my reply"),
+    ))
+    examples = builder.build_examples([chat], OWNER_ID, max_gap_seconds=3600)
+    assert [(e.context, e.target) for e in examples] == [((builder.Turn("P1", "unrelated"),), ("my reply",))]
 
 
 def test_context_is_limited_to_the_last_k_turns():

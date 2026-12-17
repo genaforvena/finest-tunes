@@ -36,11 +36,22 @@ def _when(message: Message) -> datetime:
     return datetime.fromisoformat(message.date)
 
 
-def conversations(messages: list[Message], max_gap_seconds: float) -> list[list[Message]]:
-    """Split a time-ordered list of messages where the gap to the next one exceeds `max_gap_seconds`."""
+def conversations(messages: list[Message], max_gap_seconds: float, owner_id: str | None = None) -> list[list[Message]]:
+    """Split a time-ordered list of messages where the gap to the next one exceeds `max_gap_seconds`.
+
+    With `owner_id`, a long silence never separates an owner reply from the message just before it: an answer
+    sent hours after a question still belongs to the exchange that prompted it. Every other gap, including one
+    between the owner's own consecutive messages, still splits.
+    """
     out: list[list[Message]] = []
     for m in messages:
-        if out and (_when(m) - _when(out[-1][-1])).total_seconds() <= max_gap_seconds:
+        keep = False
+        if out:
+            prev = out[-1][-1]
+            within = (_when(m) - _when(prev)).total_seconds() <= max_gap_seconds
+            replies_to_other = owner_id is not None and _is_owner(m, owner_id) and not _is_owner(prev, owner_id)
+            keep = within or replies_to_other
+        if keep:
             out[-1].append(m)
         else:
             out.append([m])
@@ -84,7 +95,7 @@ def build_examples(
         texted = [m for m in chat.messages if m.text.strip()]
         texted.sort(key=lambda m: (_when(m), m.id))
         labels: dict[str, str] = {}
-        for conv in conversations(texted, max_gap_seconds):
+        for conv in conversations(texted, max_gap_seconds, owner_id):
             i = 0
             while i < len(conv):
                 if not _is_owner(conv[i], owner_id):

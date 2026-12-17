@@ -104,6 +104,10 @@ silence are not put in the same context. The synthetic example's messages are 2 
 with the default most contexts hold only the system turn and the reply prompt; `--max-gap-hours 24`
 keeps a real prior turn.
 
+One exception: an owner message that follows someone else's is never cut off from it, however long
+the silence. A question answered hours later stays one exchange, so the reply is trained with the
+message it answers in view. Two messages from you, or two from other people, still split at the gap.
+
 ```sh
 python3 -m finest_tunes.prepare --export <path to result.json> --owner-id <your id> --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
 ```
