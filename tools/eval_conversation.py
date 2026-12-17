@@ -193,8 +193,11 @@ def check_reply(reply: str, incoming: str, recent: list[str],
     script_in, script_out = dominant_script(incoming), dominant_script(reply)
     same_script = None if script_in is None or script_out is None else script_in == script_out
     norm_reply = " ".join(tokens(reply))
-    norm_in = " ".join(tokens(incoming))
-    covered = norm_reply.count(norm_in) * len(norm_in.split()) if norm_in and norm_in in norm_reply else 0
+    in_words = tokens(incoming)
+    norm_in = " ".join(in_words)
+    # Whole-word runs only: a token substring ("is a test" in "tester") is not the incoming repeated.
+    occurrences = len(re.findall(rf"(?<!\w){re.escape(norm_in)}(?!\w)", norm_reply)) if norm_in else 0
+    covered = occurrences * len(in_words)
     not_echo = norm_reply != norm_in and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
     words = content_words(reply) - STOPWORDS
     if len(words) >= min_content_words and recent:

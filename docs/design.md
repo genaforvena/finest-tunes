@@ -162,9 +162,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    longer answer passes while a reply that repeats the incoming fails: "Where is the bike lock?" three
    times covers the whole reply. On the same 720 stored replies not echo is 720 of 720, 0 flips against
    the previous single-occurrence share (703 of 720 before the quote fix).
-   Known limit: the count is a raw token substring, so an incoming that occurs only inside a longer word
-   of the reply ("is a test" in "tester") still counts as covered and can fail a reply that never
-   repeats it. A strict xfail test pins it (`test_not_echo_counts_only_whole_word_runs`).
+   Whole-word runs only: the incoming counts only where it occurs as whole tokens, so "is a test" no
+   longer counts inside "tester". Replayed over the same 720 stored replies, 0 flips.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
