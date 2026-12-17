@@ -24,6 +24,11 @@ repeat it for themselves without reading anything but these pages.
 - **Example**: the last K turns of a chat as context, then a run of consecutive messages from you as the
   target. Context is rendered with the model's chat template; you are `me`, every other person in a chat
   is `P1`, `P2`, ... for that chat, so the model never needs a real name.
+- **Gap cuts, one exception.** A silence longer than `--max-gap-hours` (default 6) starts a new
+  conversation, so the context never reaches across it. An owner message that follows someone else's
+  is the exception: it stays with the message it answers however long the silence, so a question
+  answered hours later is one exchange with the question in view. Two messages from you, or two from
+  other people, still split at the gap.
 - **Loss on your turns only.** The model learns to answer, not to continue whoever spoke last, and does not
   learn to imitate other people.
 - **Split by time.** The last part of each chat, by date, is held out; examples never straddle the cut, and a
