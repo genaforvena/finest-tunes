@@ -100,9 +100,10 @@ When many messages share one timestamp at the cut, the held-out share can come o
 requested fraction (never larger): the cut moves past the tie.
 
 Contexts are cut at a time gap of `--max-gap-hours` (default 6): messages on either side of a longer
-silence are not put in the same context. The synthetic example's messages are 2 to 4 hours apart, so
-with the default most contexts hold only the system turn and the reply prompt; `--max-gap-hours 24`
-keeps a real prior turn.
+silence are not put in the same context. On the synthetic example every message is 0.1 to 3.8 hours
+after the one before it, so no gap ever cuts there and the default and `--max-gap-hours 24` differ only
+through the exception below: the default gives 4 train rows, 24 gives 3, since three of your replies
+in a row merge into one row's target at 24. A real export has long silences, and there the gap cuts.
 
 One exception: an owner message that follows someone else's is never cut off from it, however long
 the silence. A question answered hours later stays one exchange, so the reply is trained with the
@@ -125,7 +126,9 @@ The stand-in is not Nanbeige's tokenizer, so these numbers check the pipeline, n
 synthetic export (three chats, `--held-out-chat-fraction 0.1` rounds to zero whole chats) the held-out
 split is always empty, so `eval_likelihood` stops with `UNKNOWN, held_out.jsonl holds no rows`; a
 larger fraction such as `0.5` holds out the single chat it is allowed to and leaves train empty
-(`TrainError: train.jsonl holds no rows`). Real data with many chats splits both ways.
+(`TrainError: train.jsonl holds no rows`). Real data with many chats splits both ways. An empty
+`held_out.jsonl` is a 0-byte file: train is still usable, but anything that needs held-out rows
+(`eval_likelihood`) stops with `UNKNOWN` until you prepare with more chats or a larger fraction.
 
 ```sh
 python3 -m pip install transformers jinja2
