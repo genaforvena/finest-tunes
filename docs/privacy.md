@@ -38,9 +38,11 @@ share only the recipe.
 - `tools/leakcheck.py` blocks forbidden file names (exports, weights, tokens, `.env`, ssh keys), secret
   patterns, binary files, the shape of a Telegram export, any file over 1 MiB and any name on a local
   private-names list, and it never prints the text it matched. The two synthetic exports in `examples/`
-  would match the forbidden names and the export shape; each is allowed only at its own path with the
-  digest of the output of `examples/make_example_export.py`, so any edit to them is a finding until the
-  pinned digest is updated.
+  would otherwise be findings: `telegram_desktop/result.json` matches the forbidden names and the
+  Telegram export shape; `simple_dialogs/export.json` matches the simple dialogs shape (an owner id,
+  peer ids and a message array), which has no `from_id` and so is not caught as an export. Each is
+  allowed only at its own path with the digest of the output of `examples/make_example_export.py`, so any
+  edit to them is a finding until the pinned digest is updated.
 
   The private-names list is plain text, one name per line (matched
   case-insensitively as a whole word, so `jane` does not hit `janet`):
