@@ -2,7 +2,9 @@
 
 A target is a maximal run of consecutive messages by the owner within one conversation. The context is
 the last `context_turns` messages before the run in the same conversation, whoever sent them. A conversation
-ends where the gap to the next message is longer than `max_gap_seconds`, so no context or target crosses it.
+ends where the gap to the next message is longer than `max_gap_seconds`, except that an owner message
+following someone else's stays in it however long the silence (a reply keeps the message it answers), so no
+context or target crosses a gap between other speakers or between two owner messages.
 Speakers are renamed: the owner is `me`, every other speaker is `P1`, `P2`, ... in order of first appearance
 in that chat. Messages without text (media only, stickers) are left out before anything else is decided.
 """
