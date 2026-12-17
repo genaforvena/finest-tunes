@@ -65,7 +65,8 @@ has the steps and [docs/acceptance.md](docs/acceptance.md) says what actually wo
 Before you commit anything, check it for private data: `python3 tools/leakcheck.py --tracked` scans every
 tracked file (or `--staged` for what a commit is about to add) for chat exports, weights, tokens and the
 names in your local private-names list, and prints the file and rule but never the matched text. It needs a
-git checkout; exit 0 is clean, 2 a finding, 3 could not run.
+git checkout; exit 0 is clean, 2 a finding, 3 could not run. Put your own names on that list first, or the
+check cannot catch them: [docs/privacy.md](docs/privacy.md) says where it is read from and what it misses.
 
 ## Licence
 
