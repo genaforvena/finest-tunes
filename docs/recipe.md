@@ -361,8 +361,8 @@ prompt and reply; `/skip` records the pending prompt as skipped without generati
 the run. A failed or empty generation leaves the prompt pending, so your next message retries it. Records
 are saved after each step (`probe.json`, mode 600, directory mode 700), so a restart resumes at the pending prompt.
 Confirmations carry counts only. Keep its files under `$FT_HOME/probe/`. Both prompt pools are public
-and synthetic (`examples/mirror_prompts/prompts.json`, 72 prompts; `tools/mirror_prompts.py`, 65 prompts,
-in English and Russian), with no chat text or personal detail.
+and synthetic (`examples/mirror_prompts/prompts.json`, 72 prompts, English only; `tools/mirror_prompts.py`,
+65 prompts, in English and Russian), with no chat text or personal detail.
 Its bot tests are in `tests/test_bot.py`; the scored run is the evaluator's.
 
 ```sh
