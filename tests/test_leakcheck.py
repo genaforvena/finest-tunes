@@ -105,3 +105,18 @@ def test_staged_bot_token_is_rejected_without_echo(tmp_path):
                        capture_output=True, text=True, env=env)
     assert r.returncode == 2, r.stdout
     assert "bot token" in r.stdout and "QQQQ" not in r.stdout
+
+
+def test_staged_defaults_to_the_repository_around_the_cwd(tmp_path):
+    # The hook runs from inside the clone with no --repo: without one, the cwd's repository is the one
+    # scanned, not the checkout this script happens to live in.
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["FINEST_TUNES_PRIVATE_NAMES"] = "/nonexistent"
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True, env=env)
+    token = "123456789:" + "R" * 35
+    (tmp_path / "bot.py").write_text(f"TOKEN = '{token}'\n")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "bot.py"], check=True, env=env)
+    r = subprocess.run([str(REPO / "tools/leakcheck.py"), "--staged"],
+                       capture_output=True, text=True, env=env, cwd=tmp_path)
+    assert r.returncode == 2, r.stdout
+    assert "bot token" in r.stdout and "RRRR" not in r.stdout

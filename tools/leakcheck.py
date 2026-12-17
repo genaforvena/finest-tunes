@@ -94,14 +94,27 @@ def check(root: Path, paths: list[str], blobs: dict[str, bytes] | None = None) -
     return findings
 
 
+def repo_root() -> Path:
+    """The repository to scan: the one around the cwd when there is one (the hook and a user both run
+    from inside their clone), else the checkout this script lives in."""
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        top = None
+    if top is not None and top.returncode == 0 and top.stdout.strip():
+        return Path(top.stdout.strip())
+    return Path(__file__).resolve().parent.parent
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     mode = ap.add_mutually_exclusive_group(required=True)
     mode.add_argument("--staged", action="store_true")
     mode.add_argument("--tracked", action="store_true")
-    ap.add_argument("--repo", type=Path, default=Path(__file__).resolve().parent.parent)
+    ap.add_argument("--repo", type=Path, default=None)
     args = ap.parse_args()
-    root = args.repo
+    root = args.repo if args.repo is not None else repo_root()
     try:
         if args.staged:
             paths = [p for p in git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").split("\0") if p]
