@@ -79,7 +79,8 @@ text and failed in real use. So six independent checks, and the model counts onl
 2. **Style statistics**: reply length distribution, emoji and punctuation rates, language mix, how often
    the reply is empty or repeats the context.
 3. **Blind test**: for held-out contexts, your real reply and the model's, in random order, with the key
-   kept apart. You guess which is real; near 50% is the goal. This needs you (row `owner`).
+   kept apart. You guess which is real; near 50% is the goal. This needs you (row `owner`). `--trim` cuts
+   both sides of a pair to the shorter length, so length alone does not give the real reply away.
 4. **Memorisation probe** (`tools/eval_memorise.py`, row 3.4): sample replies from training contexts and
    measure verbatim overlap with *other people's* messages (a run of 8 words) and rare words (a word the
    corpus holds at most twice). It gates every publication, and `publish` also refuses unless the canary
