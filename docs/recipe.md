@@ -352,15 +352,17 @@ you is no farther than the 95th percentile of that owner-versus-owner spread. Be
 either side it gives no verdict (`INSUFFICIENT`); with enough texts, any blank reply (empty or
 whitespace) in the clone's list makes it FAR instead of CLOSE (`clone_blank` counts them). The
 probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
-bot with `--probe-prompts <pool.json>` (the pool in
-`examples/mirror_prompts/prompts.json` is the synthetic default; `--probe-dir` defaults to
+bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
+is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-prompt one to
+`$FT_HOME/probe/prompts.json`; `--probe-dir` defaults to
 `$FT_HOME/probe/`). `/probe` sends the next pool prompt; your next message (its text is only the trigger)
 generates a clone reply to that prompt alone, with no conversation context read or written, and records
 prompt and reply; `/skip` records the pending prompt as skipped without generating; `/probe done` ends
 the run. A failed or empty generation leaves the prompt pending, so your next message retries it. Records
 are saved after each step (`probe.json`, mode 600, directory mode 700), so a restart resumes at the pending prompt.
-Confirmations carry counts only. Keep its files under `$FT_HOME/probe/`. The synthetic prompt pool is
-public and lives in the repository (`examples/mirror_prompts/prompts.json`, 72 prompts, no chat text).
+Confirmations carry counts only. Keep its files under `$FT_HOME/probe/`. Both prompt pools are public
+and synthetic (`examples/mirror_prompts/prompts.json`, 72 prompts; `tools/mirror_prompts.py`, 65 prompts,
+in English and Russian), with no chat text or personal detail.
 Its bot tests are in `tests/test_bot.py`; the scored run is the evaluator's.
 
 ```sh
