@@ -1,5 +1,6 @@
 import json
 import stat
+from pathlib import Path
 
 from tools import mirror_prompts
 
@@ -33,3 +34,13 @@ def test_file_mode_defaults_under_ft_home(tmp_path, monkeypatch):
     monkeypatch.setenv("FT_HOME", str(tmp_path))
     assert mirror_prompts.main([]) == 0
     assert json.loads((tmp_path / "probe" / "prompts.json").read_text(encoding="utf-8")) == mirror_prompts.PROMPTS
+
+
+def test_examples_pool_is_a_usable_list_for_the_bot():
+    # The ready-made pool the docs point at must keep the shape --probe-prompts reads.
+    path = Path(__file__).resolve().parents[1] / "examples" / "mirror_prompts" / "prompts.json"
+    pool = json.loads(path.read_text(encoding="utf-8"))
+    assert isinstance(pool, list)
+    assert len(pool) >= 60
+    assert all(isinstance(p, str) and p.strip() for p in pool)
+    assert len(set(pool)) == len(pool)
