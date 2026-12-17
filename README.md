@@ -19,7 +19,9 @@ claims what is `verified` there.
 1. **Export** your chats with Telegram Desktop (Settings, Advanced, Export Telegram data, JSON), or
    fetch them directly with Telethon.
 2. **Prepare**: turn the export into training examples (the last few turns as context, one of your
-   replies as the target; loss is counted on your replies only).
+   replies as the target; loss is counted on your replies only). A silence longer than a set time
+   starts a new conversation, except before one of your replies: the message it answers stays in
+   view however long the gap.
 3. **Train** a (Q)LoRA on [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) on one 12 GB GPU.
    The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
