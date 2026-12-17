@@ -31,7 +31,8 @@ claims what is `verified` there.
    check is weaker than its name says: it counts shared words (after dropping common function
    words), so it mostly rewards having earlier text to reuse, and it leaves replies with fewer than
    three content words out of its rate (`--min-content-words` changes that; the summary also prints
-   the rate with those counted as failures).
+   the rate with those counted as failures). The not-echo check has a known limit too: it matches the
+   answered message as a raw substring, so "is a test" counts inside "tester" (row 3.7).
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
