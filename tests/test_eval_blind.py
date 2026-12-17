@@ -30,6 +30,25 @@ def test_the_order_is_random_but_reproducible_from_the_seed():
     assert sides == {"a", "b"}  # both sides occur across 20 pairs
 
 
+def test_trimming_removes_the_length_cue():
+    longer = [f"a much longer real reply number {i} here" for i in range(20)]
+    short = [f"short m{i}" for i in range(20)]
+    plain, _ = eb.make_pairs(longer, short, seed=3)
+    assert all(len(p["a"]) != len(p["b"]) for p in plain)
+    pairs, key = eb.make_pairs(longer, short, seed=3, trim=True)
+    # each side is at most the shorter original, and no side reveals length by more than a word cut
+    assert all(max(len(p["a"]), len(p["b"])) <= len(s) + 1 for p, s in zip(pairs, short, strict=True))
+    assert all(abs(len(p["a"]) - len(p["b"])) <= 8 for p in pairs)
+    assert all(p["a"].strip() and p["b"].strip() for p in pairs)
+    assert 3 <= sum(1 for side in key.values() if side == "a") <= 17  # the split stays a fair coin flip
+    assert pairs == eb.make_pairs(longer, short, seed=3, trim=True)[0]
+
+
+def test_trimming_cuts_at_a_word_boundary_and_keeps_a_short_side_whole():
+    assert eb.trim_to_shorter("hello big world", "hi there") == ("hello", "hi there")
+    assert eb.trim_to_shorter("abc", "xyzw") == ("abc", "xyz")
+
+
 def test_pairs_file_carries_no_labels_and_key_file_carries_only_labels(tmp_path):
     real_path, model_path = tmp_path / "real.jsonl", tmp_path / "model.jsonl"
     real_path.write_text("".join(json.dumps({"reply": r}) + "\n" for r in REAL), encoding="utf-8")

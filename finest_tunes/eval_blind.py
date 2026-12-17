@@ -40,8 +40,29 @@ def read_replies(path: str | Path) -> list[str]:
     return out
 
 
-def make_pairs(real: list[str], model: list[str], seed: int) -> tuple[list[dict[str, str]], dict[str, str]]:
-    """Return (pairs, key): pairs hold {"id", "a", "b"}; key maps id to the side that is the real reply."""
+def trim_to_shorter(a: str, b: str) -> tuple[str, str]:
+    """Cut both texts to the shorter one's length (or its last space before), so a pair carries no length cue.
+
+    Each side is cut at the shorter length and then back to its last space, so neither side ends mid-word.
+    """
+    n = min(len(a), len(b))
+    out = []
+    for text in (a, b):
+        cut = text[:n]
+        if len(cut) < len(text) and " " in cut:
+            cut = cut[: cut.rindex(" ")].rstrip()
+        out.append(cut)
+    return out[0], out[1]
+
+
+def make_pairs(
+    real: list[str], model: list[str], seed: int, *, trim: bool = False
+) -> tuple[list[dict[str, str]], dict[str, str]]:
+    """Return (pairs, key): pairs hold {"id", "a", "b"}; key maps id to the side that is the real reply.
+
+    With `trim` both sides of a pair are cut to the shorter length (see `trim_to_shorter`), so a guesser
+    who only reads length scores chance. The default keeps the texts whole.
+    """
     if len(real) != len(model):
         raise BlindError("real and model replies differ in count: they must be the same contexts")
     if not real:
@@ -49,6 +70,8 @@ def make_pairs(real: list[str], model: list[str], seed: int) -> tuple[list[dict[
     rng = random.Random(seed)  # noqa: S311 -- reproducible order of the test, not a secret
     pairs, key = [], {}
     for i, (r, m) in enumerate(zip(real, model, strict=True)):
+        if trim:
+            r, m = trim_to_shorter(r, m)
         real_first = rng.random() < 0.5
         a, b = (r, m) if real_first else (m, r)
         pid = f"{i:05d}"
@@ -92,6 +115,8 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--seed", required=True, type=int)
     m.add_argument("--pairs", required=True, type=Path)
     m.add_argument("--key", required=True, type=Path)
+    m.add_argument("--trim", action="store_true",
+                   help="cut both sides to the shorter length, so length does not reveal the real reply")
     s = sub.add_parser("score")
     s.add_argument("--guesses", required=True, type=Path)
     s.add_argument("--key", required=True, type=Path)
@@ -99,7 +124,9 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "make":
         if a.pairs.resolve() == a.key.resolve():
             raise BlindError("the pairs and the key must be different files")
-        pairs, key = make_pairs(read_replies(a.real), read_replies(a.model), a.seed)
+        pairs, key = make_pairs(
+            read_replies(a.real), read_replies(a.model), a.seed, trim=a.trim
+        )
         _private_write(a.pairs, pairs)
         _private_write(a.key, key)
         print(json.dumps({"pairs": len(pairs)}, sort_keys=True))

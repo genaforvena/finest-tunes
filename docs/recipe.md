@@ -301,6 +301,8 @@ python3 tools/eval_style.py <replies.json>
 #   <guesses.json> maps a pair id to the side you guessed: {"00000": "a", "00001": "b"}
 python3 -m finest_tunes.eval_blind make --real <real.jsonl> --model <model.jsonl> --seed 1 \
     --pairs <pairs.json> --key <key.json>
+    # add --trim when the model's replies are much shorter than yours: both sides are cut to the
+    # shorter length, so length alone does not give the real reply away
 python3 -m finest_tunes.eval_blind score --guesses <guesses.json> --key <key.json>
 # conversation coherence over the scripted chats (row 3.7; --llama-url for the bot's own reply path)
 python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> --out <summary.json>
