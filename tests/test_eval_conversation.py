@@ -58,6 +58,15 @@ def test_short_distinct_reply_passes_not_echo():
     assert ec.check_reply("Seven works.", "Can you make it at seven?", [])["not_echo"] is True
 
 
+@pytest.mark.xfail(strict=True, reason=(
+    "known defect: not_echo counts a raw token substring, so the incoming inside a longer word of the reply "
+    "('is a test' in 'tester') counts as an echo (row 3.7, reported to trainer)"))
+def test_not_echo_counts_only_whole_word_runs():
+    # The incoming occurs in the reply only as part of longer words: that is not the incoming repeated back.
+    assert ec.check_reply("This is a tester.", "is a test", [])["not_echo"] is True
+    assert ec.check_reply("The trainer said.", "the train", [])["not_echo"] is True
+
+
 def test_script_mismatch_is_flagged():
     checks = ec.check_reply("Да, в семь.", "Can you make it at seven?", [])
     assert checks["same_script"] is False
