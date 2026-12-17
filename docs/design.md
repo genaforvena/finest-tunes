@@ -167,6 +167,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
    it is no farther from you than you are from yourself (the null's 95th percentile). It asks whether
    the clone looks like a plausible sample of you, not merely unlike a stranger.
+   The synthetic prompt pool the probe sends is the evaluator's: `tools/mirror_prompts.py` holds 65
+   general, public-register prompts (English and Russian, questions, small talk, tasks, open-ended
+   turns; no chat text and no personal detail) and writes them as a private JSON list under
+   `$FT_HOME/probe/`, the shape the bot's `--probe-prompts` reads.
 
 ## Privacy
 
