@@ -160,11 +160,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    Which rate answers the 70% bar is a wording decision: the bar is a share of replies, so
    `rate_if_undecided_failed` is the conservative reading of it, and `rate` is the one the bar has been
    read against so far. A run is not on-topic-cleared until that reading is settled.
-  The long and short chats are now reported apart at window 50, min 1 (window 50 is the bot's
-  default, min 1 stops the content-word skip): the fifty-turn chat clears on topic 42 of 50 (84.0%)
-  but the twelve short chats are 3 of 35 (8.6%), so pooled they are 45 of 85 (52.9%), below the bar.
-  A second seed on the short chats (seed 1) is 5 of 35 (14.3%) against 3 of 35 at seed 0: the
-  shortfall is the short chats' at either seed, not one unlucky sample.
+   The long and short chats are now reported apart at window 50, min 1 (window 50 is the bot's
+   default, min 1 stops the content-word skip): the fifty-turn chat clears on topic 42 of 50 (84.0%)
+   but the twelve short chats are 3 of 35 (8.6%), so pooled they are 45 of 85 (52.9%), below the bar.
+   A second seed on the short chats (seed 1) is 5 of 35 (14.3%) against 3 of 35 at seed 0: the
+   shortfall is the short chats' at either seed, not one unlucky sample.
    The not-echo check was strict in the same way: it failed a reply that quoted the message it answers
    inside a longer answer, and all 17 stored failures were exactly that (the incoming 4-8 words appeared
    as a contiguous run inside an 8-322 token reply; only one had the incoming as a whole sentence).
