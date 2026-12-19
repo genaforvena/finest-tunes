@@ -11,7 +11,8 @@ and evaluates, `docs` keeps the documentation true. The rules they follow are in
   Outside any repository it falls back to the checkout holding the script.
 - Every commit on `main` is pushed automatically (`tools/post-commit-push.sh`).
 - `duties.json` lists the detectors that run on a schedule (`checks/acceptance.py`, `docs-lag.py`,
-  `push-lag.py`, `disk-floor.py`, `signal-coverage.py`, plus the built-in dispatch and CI checks): a wake
+  `push-lag.py`, `disk-floor.py`, `signal-coverage.py`, the gate and the leak check via `tools/`, plus
+  the built-in dispatch and CI checks): a wake
   left open too long, open acceptance rows going stale, the gate, the leak check, unpushed commits,
   documentation lag, disk use, CI on the pushed commit and the signal coverage. Each one is GREEN, RED or
   UNKNOWN (a tool missing or the check not run is never GREEN); `duties.json` names its `resolver` (docs for
