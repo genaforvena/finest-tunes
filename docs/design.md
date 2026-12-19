@@ -128,9 +128,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    stopword list barely moves the first rate while cutting the second to 12.4%. Most of that first
    rate is self-echo: the reference includes the model's own earlier replies, and scoring against the
    user turns only drops the pass rate to 25.6% (82.4% whole history). Against a foreign context of
-   the same size the floor still separates well (own chat versus foreign: 82.4% versus 7.0% at floor
-  0.1, 73.7% versus 2.5% at 0.2), so 0.2 is the better trade. What it rewards most is history: bucketed
-   by the messages in the chat so far, the pass rate is 20% at one message, about 70% at three to
+   the same size the floor still separates well, but the foreign rate depends on how that context is
+   picked: pairing it with the next chat's history gives own chat versus foreign 82.4% versus 7.0% at
+   floor 0.1 (73.7% versus 2.5% at 0.2), while pooled over all other chats the same replies score
+   537 of 672 and mirroring the chat order gives 44 of 672 (6.6%). What it rewards most is history:
+   bucketed by the messages in the chat so far, the pass rate is 20% at one message, about 70% at three to
    five, 89% at seven and 98.9% from eight on, and the always-full fifty-turn chat passes 97.5%
    against 57.3% for the short chats, while the verdict at a given chat position is stable across
    runs. So the on-topic bar measures the wrong thing more than the model; that reading is the
