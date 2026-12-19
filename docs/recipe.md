@@ -339,11 +339,10 @@ nothing for about 15 minutes and was stopped, while the same script finished in 
 other runs, and the 172 s rerun's summary is byte-identical to the 157 s one: the stall is
 intermittent, not a different result. A probe that watched the host during one stall saw the GPU
 idle while the CPU was saturated and the disk under heavy I/O, so a busy machine can be part of
-it, though it does not explain it all: on an idle GPU the default CUDA random generator made one
-`multinomial` draw take 7-9 s while the same draw with an explicit seeded generator took
-0.001-0.05 s, in one process on the same distribution. Sampling in transformers uses the default
-generator, so the slow path is the one the scorer and the bot take; the stall is intermittent
-and row 3.7 keeps the record. If no reply arrives, check
+it. The stalling step is not stable between runs: one timed probe stalled in `TopK`, an earlier
+one finished `TopK` quickly and stalled in `TopP`, and the multinomial draws that looked slow in
+one run took about a second in a rerun (a 186 s draw did not reproduce), so no single sampling
+step is proven to be the cause. The stall is intermittent and row 3.7 keeps the record. If no reply arrives, check
 `nvidia-smi` and the machine's load, stop the run and start it again before suspecting your setup;
 never kill another process to get room.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
