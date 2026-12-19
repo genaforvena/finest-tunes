@@ -342,7 +342,10 @@ idle while the CPU was saturated and the disk under heavy I/O, so a busy machine
 it. The stalling step is not stable between runs: one timed probe stalled in `TopK`, an earlier
 one finished `TopK` quickly and stalled in `TopP`, and the multinomial draws that looked slow in
 one run took about a second in a rerun (a 186 s draw did not reproduce), so no single sampling
-step is proven to be the cause. The stall is intermittent and row 3.7 keeps the record. If no reply arrives, check
+step is proven to be the cause. Nor is high load required: at load averages of 5 to 15, well under
+the 22 to 31 seen during the longer stalls, three runs still hung in `TopK` (94.7 s, then 280 to
+290 s), while `torch.topk` alone on the same 166144-element row returns in under 0.05 s. Host
+contention is one factor, not the whole cause. The stall is intermittent and row 3.7 keeps the record. If no reply arrives, check
 `nvidia-smi` and the machine's load, stop the run and start it again before suspecting your setup;
 never kill another process to get room.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
