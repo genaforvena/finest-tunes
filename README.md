@@ -11,8 +11,10 @@ weights trained on them stay on your machine. See [docs/privacy.md](docs/privacy
 Status: under construction. The synthetic path runs end to end, real QLoRA training and the
 real-adapter evaluation have run on the owner's machine, and the clone has run as a bot for the
 owner; switching to it and judging how it talks, and the owner's other checks, are still open.
-[docs/acceptance.md](docs/acceptance.md) says what works and what is still to do; this page only
-claims what is `verified` there.
+Of the 37 rows in [docs/acceptance.md](docs/acceptance.md), 32 are `verified`, one is `landed`
+(row 3.7, the scripted-chat scorer: no adapter passes every check yet) and four need the owner
+(3.6, 4.5, 5.2, 7.7). That table says what works and what is still to do; this page only claims
+what is `verified` there.
 
 ## The path
 
