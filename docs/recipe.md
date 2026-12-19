@@ -333,6 +333,12 @@ on-topic check skips a reply with fewer than 3 content words, so the two rates d
 read against the conservative one. `--min-content-words` moves that minimum (default 3): at 1 every reply
 with any content word is judged, so a short answer counts instead of leaving the denominator. With the real adapter
 it needs the GPU; `--no-loglik` skips the context-sensitivity check.
+
+A run can stall with no reply and no error message. On an idle GPU one short-chat run produced
+nothing for about 15 minutes and was stopped, while the same script finished in 157 s and 172 s on
+other runs, and the 172 s rerun's summary is byte-identical to the 157 s one: the stall is
+intermittent, not a different result. If no reply arrives, check `nvidia-smi`, stop the run and start
+it again before suspecting your setup; never kill another process to get room.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
 built in: a list of objects with a string `name` and a list of string `turns`, the same shape as the
 scripted ones (say held-out owner chats from `$FT_HOME`), kept out of the repository.
