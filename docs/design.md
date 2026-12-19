@@ -175,12 +175,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    the previous single-occurrence share (703 of 720 before the quote fix).
    Whole-word runs only: the incoming counts only where it occurs as whole tokens, so "is a test" no
    longer counts inside "tester". Replayed over the same 720 stored replies, 0 flips.
-   Two more floor variants were measured on the same 720 stored replies and rejected: dropping the
-   4-letter minimum (then subtracting stopwords) gives own-chat 594 of 699 but foreign-context passes
-   rise from 76 to 223, so it separates far worse; adding Russian function words (что, как, там, ...)
-   changes almost nothing (537 of 647 own, 76 foreign) because most of them are shorter than four
-   letters and the length filter already drops them. Applying the stopword list before or after the
-   length filter is a no-op for the same reason.
+   Two more floor variants were tried on the same 720 stored replies and rejected (the trainer's own
+   sweep, replayed from the committed `check_reply`; no acceptance row records their counts yet):
+   dropping the 4-letter minimum (then subtracting stopwords) gives own-chat 594 of 699 but
+   foreign-context passes rise from 76 to 223, so it separates far worse; adding Russian function words
+   (что, как, там, ...) changes almost nothing (537 of 647 own, 76 foreign) because most of them are
+   shorter than four letters and the length filter already drops them. Applying the stopword list
+   before or after the length filter is a no-op for the same reason.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
