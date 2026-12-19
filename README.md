@@ -29,12 +29,14 @@ claims what is `verified` there.
    coherent in context (each reply also scored for being likelier in its real context than in a
    shuffled one, and for staying on topic against the chat so far), and a mirror probe that
    compares the clone's style with yours against how much your own messages vary. The scripted
-   chats are the hardest bar: no adapter has passed every check yet (row 3.7), and the on-topic
-   check is weaker than its name says: it counts shared words (after dropping common function
-   words), so it mostly rewards having earlier text to reuse, and it leaves replies with fewer than
-   three content words out of its rate (`--min-content-words` changes that; the summary also prints
-   the rate with those counted as failures). The not-echo check counts the answered message only as
-   whole words, so "is a test" does not count inside "tester" (row 3.7).
+   chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
+   window of 50 turns the fifty-turn chat passes the on-topic check (42 of 50) but the twelve short
+   chats do not (3 of 35 at seed 0, 5 of 35 at seed 1), so the shortfall is the short chats'. The
+   on-topic check is also weaker than its name says: it counts shared words (after dropping common
+   function words), so it mostly rewards having earlier text to reuse, and it leaves replies with
+   fewer than three content words out of its rate (`--min-content-words` changes that; the summary
+   also prints the rate with those counted as failures). The not-echo check counts the answered
+   message only as whole words, so "is a test" does not count inside "tester" (row 3.7).
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
