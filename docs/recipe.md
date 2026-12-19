@@ -337,8 +337,11 @@ it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 A run can stall with no reply and no error message. On an idle GPU one short-chat run produced
 nothing for about 15 minutes and was stopped, while the same script finished in 157 s and 172 s on
 other runs, and the 172 s rerun's summary is byte-identical to the 157 s one: the stall is
-intermittent, not a different result. If no reply arrives, check `nvidia-smi`, stop the run and start
-it again before suspecting your setup; never kill another process to get room.
+intermittent, not a different result. A probe that watched the host during one stall saw the GPU
+idle while the CPU was saturated and the disk under heavy I/O, so a busy machine can be part of
+it, though that does not prove the cause yet (row 3.7 keeps the record). If no reply arrives, check
+`nvidia-smi` and the machine's load, stop the run and start it again before suspecting your setup;
+never kill another process to get room.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
 built in: a list of objects with a string `name` and a list of string `turns`, the same shape as the
 scripted ones (say held-out owner chats from `$FT_HOME`), kept out of the repository.
