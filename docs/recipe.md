@@ -344,7 +344,11 @@ one finished `TopK` quickly and stalled in `TopP`, and the multinomial draws tha
 one run took about a second in a rerun (a 186 s draw did not reproduce), so no single sampling
 step is proven to be the cause. Nor is high load required: at load averages of 5 to 15, well under
 the 22 to 31 seen during the longer stalls, three runs still hung in `TopK` (94.7 s, then 280 to
-290 s), while `torch.topk` alone on the same 166144-element row returns in under 0.05 s. Host
+290 s), while `torch.topk` alone on the same 166144-element row returns in under 0.05 s. The
+multinomial is slow only inside the loaded-model process: there, one draw from the default
+generator took 13.0 s on a fresh random vector and 5.7 s on the model's row, and re-seeding
+(`torch.manual_seed(0)`) or passing an explicit generator did not change it (5.4 to 6.0 s), while
+a bare process with the same torch draws from the same 166144-wide vector in 0.0002 s. Host
 contention is one factor, not the whole cause. The stall is intermittent and row 3.7 keeps the record. If no reply arrives, check
 `nvidia-smi` and the machine's load, stop the run and start it again before suspecting your setup;
 never kill another process to get room.
