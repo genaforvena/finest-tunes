@@ -69,6 +69,13 @@ def test_whole_word_run_inside_a_longer_reply_still_counts():
     incoming = "Where is the bike lock?"
     assert ec.check_reply(f"Sure: {incoming} {incoming}", incoming, [])["not_echo"] is False
 
+@pytest.mark.xfail(reason="the echo check matches the incoming as one word run, so its words reordered pass", strict=False)
+def test_reordered_incoming_message_is_an_echo():
+    # An echo with the same words in another order is the incoming repeated back. Measured on the eight stored
+    # reply sets: of 704 incoming messages with 3+ words, a word-shuffled copy fails not_echo in 0.
+    incoming = "Where is the bike lock?"
+    assert ec.check_reply("bike lock where is the", incoming, [])["not_echo"] is False
+
 
 def test_script_mismatch_is_flagged():
     checks = ec.check_reply("Да, в семь.", "Can you make it at seven?", [])
