@@ -63,5 +63,6 @@ share only the recipe.
   name is on the list. Keep the list current if you care about names.
 
   The check reads paths from git, so it needs a git checkout: run on a plain folder it prints
-  `UNKNOWN: ...` and exits 3, which is not clean.
+  `UNKNOWN: ...` and exits 3, which is not clean. A clean run means no finding by these rules, never
+  a guarantee that the tree is private: it knows only the names it was given.
 - The same check runs in CI and as a detector on the plant that maintains the repository.
