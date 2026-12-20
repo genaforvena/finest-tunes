@@ -112,29 +112,30 @@ text and failed in real use. So six independent checks, and the model counts onl
    left undecided, and 37.7% if they count as failures
    (`test_topic_floor_passes_a_reply_with_no_content_word_of_its_own_known_limit`). Read the bar on
    the replies that bring a word of their own.
-   The first two runs are recorded in [acceptance.md](acceptance.md): the seeded baseline passes the not-echo,
-   same-script and context-sensitivity bars but misses on topic (28.6% against 70%), and the current adapter clears
-   on topic (76.9%) but is below the context-sensitivity bar (19.5% against 60%). A sign check on the
-   same replies shows the margin is real for the base model (+0.159 nats per token) and nearly gone
-   for the adapter (+0.004), so the fine-tune lowered how much the clone uses its context. The shuffled
-   baseline was later fixed (it permuted whole messages, so the margin partly rewarded a well-formed
-   prompt). The window-50 rerun that followed (87.0% context-sensitive) used the in-process transformers
-   path at the delivered adapter scale (PEFT scaling 2.0), not the llama.cpp server, so it is not a
-   comparison with the llama.cpp window-8 numbers either; on topic it was 24.6%, while the llama.cpp
-   window-50 run gave 58 of 78. At scale 0.5, seed 1 clears on topic (84.1%) but misses
-   context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
-   (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%).
-   At scale 0.60 both seeds switch script in about half their replies (same script 41 and 40 of 90),
-   a second failure mode beside the on-topic floor; over all eight stored reply sets same script is
-   621 of 720 (86.3%), against a 95% bar.
+   The first two runs are recorded in [acceptance.md](acceptance.md), both at the old baseline: the seeded
+   baseline passed the not-echo, same-script and context-sensitivity bars but missed on topic (28.6%
+   against 70%), and the window-8 run of the current adapter was 19.5% context-sensitive, below that bar,
+   though the sign check on those replies showed a real margin for the base model (+0.159 nats per token)
+   against the adapter's +0.004, which read as a fine-tune losing its use of context. Both later baselines
+   were corrected (the shuffle now permutes only the contents of the non-system turns, keeping the head,
+   roles and last turn), and at the corrected baseline the adapter is 67 of 77 (87.0%) context-sensitive
+   at window 50 on the in-process transformers path at the delivered adapter scale (PEFT scaling 2.0):
+   19.5% is an old-baseline number and not comparable. Its on topic there was 24.6%. The same window-50
+   path with other scales and seeds varies sharply: at scale 0.5, seed 1 clears on topic (84.1%) but
+   misses context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
+   (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%). At
+   scale 0.60 both seeds switch script in about half their replies (same script 41 and 40 of 90), a second
+   failure mode beside the on-topic floor; over all eight stored reply sets same script is 621 of 720
+   (86.3%), against a 95% bar.
    The window-50 on-topic failures were replayed by kind: 46 of the 48 are low overlap with the last four
    messages, spread over every kind (hold 35 of 47 failed, short 6 of 6, follow-up 5 of 6, question 2 of 2),
    so it is topic drift rather than one broken kind; at most 4 of the 48 can be reply truncation (the
-   150 s wall cut 4 of the 90 replies). Additional seeds and adapter scales vary sharply, and none of the
-   sampled configurations clears every bar. Row 3.7 stays landed until an adapter passes every check.
+   150 s wall cut 4 of the 90 replies). Row 3.7 stays landed until an adapter passes every check.
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
    short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
-   same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect.
+   same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect. Of those
+   40 replies 12 have no margin to compute (turn 0 has one turn of history), so counting them as failures
+   gives 55.0%, below the 60% bar: read that bar on the conservative rate too (docs/recipe.md).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
    28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
