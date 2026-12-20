@@ -27,7 +27,8 @@ what is `verified` there.
 3. **Train** a (Q)LoRA on [Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) on one 12 GB GPU.
    The base weights are 8.3 GB: the first download can be slow.
 4. **Evaluate**: held-out likelihood against the base model, style statistics, a blind real-versus-model
-   test for you to take, a memorisation probe, scripted multi-turn chats that check the bot stays
+   test for you to take (its score reports the chance baseline beside your count, so an uneven key
+   cannot read as skill), a memorisation probe, scripted multi-turn chats that check the bot stays
    coherent in context (each reply also scored for being likelier in its real context than in a
    shuffled one, and for staying on topic against the chat so far), and a mirror probe that
    compares the clone's style with yours against how much your own messages vary (it gives no
