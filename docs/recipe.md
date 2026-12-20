@@ -407,8 +407,10 @@ you is no farther than the 95th percentile of that owner-versus-owner spread. Be
 either side it gives no verdict (`INSUFFICIENT`) and `clone_within_spread` is null: the distances
 are still printed as diagnostics, but the spread comes from halves of a handful of messages, so it
 is not a closeness answer. With enough texts, any blank reply (empty or
-whitespace) in the clone's list makes it FAR instead of CLOSE (`clone_blank` counts them). The
-probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
+whitespace) in the clone's list makes it FAR instead of CLOSE (`clone_blank` counts them), and
+`clone_within_spread` stays null there too: a blank clone is not within your spread, it is not
+measured against it.
+The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
 bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
 is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-prompt one to
 `$FT_HOME/probe/prompts.json`; `--probe-dir` defaults to

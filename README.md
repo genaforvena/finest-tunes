@@ -30,8 +30,9 @@ what is `verified` there.
    test for you to take, a memorisation probe, scripted multi-turn chats that check the bot stays
    coherent in context (each reply also scored for being likelier in its real context than in a
    shuffled one, and for staying on topic against the chat so far), and a mirror probe that
-   compares the clone's style with yours against how much your own messages vary. The scripted
-  chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
+   compares the clone's style with yours against how much your own messages vary (it gives no
+   verdict below 30 texts a side, and a blank clone reply is FAR, never CLOSE). The scripted
+   chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
   window of 50 turns the twelve short chats miss the on-topic check (3 of 35 at seed 0, 5 of 35 at
   seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty turns draw from one
   fixed 22-word pool, so any reply of pool words shares every content word with the chat and the
