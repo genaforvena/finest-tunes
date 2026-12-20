@@ -361,9 +361,9 @@ it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 `on_topic_by_script` splits the on-topic rate by the script family of the message answered, the first
 word of a letter's Unicode name after a compatibility decomposition (NFKC), so a fullwidth letter or a
 letter with a combining accent counts as its plain script (`latin`, `cyrillic`, `greek`, `arabic`, `cjk`
-for Han/hiragana/katakana, `none`): the floor matches exact words against an English and a Russian
-stopword list, and Russian inflects, so it is harder on Russian, and a pooled rate over mixed scripts
-hides that. Read on topic per script, not only pooled.
+for Han/hiragana/katakana and the kana prolonged sound mark, `none`): the floor matches exact words
+against an English and a Russian stopword list, and Russian inflects, so it is harder on Russian, and
+a pooled rate over mixed scripts hides that. Read on topic per script, not only pooled.
 
 `on_topic_by_reuse` splits the same judged replies at a reuse share of 0.5 (the share of a reply's
 word bigrams that also occur in the chat): `mostly_reused` on one side, `mostly_new` on the other. An
