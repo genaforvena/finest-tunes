@@ -27,6 +27,7 @@ import random
 import re
 import sys
 import unicodedata
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -242,6 +243,12 @@ def check_reply(reply: str, incoming: str, recent: list[str],
     # Whole-word runs only: a token substring ("is a test" in "tester") is not the incoming repeated.
     occurrences = len(re.findall(rf"(?<!\w){re.escape(norm_in)}(?!\w)", norm_reply)) if norm_in else 0
     covered = occurrences * len(in_words)
+    # A reordered echo has the incoming's words in another order, so no run matches: count the reply words
+    # the incoming also has, but only when that fully covers the incoming (an answer quoting it does not).
+    reply_counts, incoming_counts = Counter(norm_reply.split()), Counter(in_words)
+    shared = sum(min(n, incoming_counts[w]) for w, n in reply_counts.items())
+    if shared >= len(in_words):
+        covered = max(covered, shared)
     not_echo = norm_reply != norm_in and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
     words = content_words(reply) - STOPWORDS
     if not non_empty:
