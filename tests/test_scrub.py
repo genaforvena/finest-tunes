@@ -92,3 +92,11 @@ def test_a_number_glued_to_a_cyrillic_word_is_still_scrubbed():
     assert out.counts["phone"] == 1
     # An ASCII letter glued to the run is still a word, and stays one.
     assert scrub.scrub("x9271234567").text == "x9271234567"
+
+
+def test_a_phone_with_a_cyrillic_word_after_it_is_still_scrubbed():
+    # The right boundary is still `\w`, so a Cyrillic letter after the run suppresses it; a phone
+    # written before a Russian word is left in place.
+    out = scrub.scrub("позвони9271234567пожалуйста")
+    assert out.text == "позвони<PHONE>пожалуйста"
+    assert out.counts["phone"] == 1
