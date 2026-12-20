@@ -23,11 +23,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
-from finest_tunes import builder, reader, split
+from finest_tunes import builder, reader, scrub, split
 from finest_tunes.builder import Example
 
 OWNER_ROLE = "assistant"
@@ -73,21 +74,36 @@ class Row:
 
 
 def messages_for(example: Example) -> list[dict[str, str]]:
-    """The context as chat messages: the owner's turns as assistant turns, others as labelled user turns."""
+    """The context as chat messages, scrubbed: the owner's turns as assistant turns, others as labelled user turns."""
     out = []
     for turn in example.context:
+        text = scrub.scrub(turn.text).text
         if turn.speaker == builder.OWNER:
-            out.append({"role": OWNER_ROLE, "content": turn.text})
+            out.append({"role": OWNER_ROLE, "content": text})
         else:
-            out.append({"role": OTHER_ROLE, "content": speaker_content(turn.speaker, turn.text)})
+            out.append({"role": OTHER_ROLE, "content": speaker_content(turn.speaker, text)})
     return out
 
 
 def target_text(example: Example) -> str:
-    return "\n".join(example.target)
+    """The owner's reply, joined and scrubbed: identifiers never reach the training text."""
+    return "\n".join(scrub.scrub(text).text for text in example.target)
 
 
-def _prompt(context: list[dict[str, str]], full: str, target: str, tokenizer: ChatTokenizer, chat_id: int) -> str:
+def _scrub_counts(examples: list[Example]) -> dict[str, int]:
+    """Per-kind counts of what the scrubber replaced in these examples; counts only, never text."""
+    counts: Counter = Counter()
+    for e in examples:
+        for turn in e.context:
+            counts += scrub.scrub(turn.text).counts
+        for text in e.target:
+            counts += scrub.scrub(text).counts
+    return scrub.manifest(counts)
+
+
+def _prompt(
+    context: list[dict[str, str]], full: str, target: str, tokenizer: ChatTokenizer, chat_id: int
+) -> str:
     """The text the model sees before the owner's reply.
 
     Normally the template rendered with the context and a generation prompt. An empty context is rendered the same
@@ -236,6 +252,7 @@ def run(
         "held_out_chats": len(s.held_out_chat_ids),
         "train": _stats(train),
         "held_out": _stats(held),
+        "scrub": _scrub_counts([*train_examples, *held_examples]),
     }
     man_path = out / "manifest.json"
     fd = os.open(man_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)

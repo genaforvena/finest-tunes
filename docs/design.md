@@ -35,8 +35,8 @@ repeat it for themselves without reading anything but these pages.
   few whole chats are held out entirely. Random splits would leak neighbouring messages. Messages with the
   same timestamp are kept on one side of the cut, so the held-out share may be smaller than requested, never larger.
 - **Scrubbing** (row 1.4): `finest_tunes.scrub` replaces numbers that look like phone, card or id numbers,
-  emails, URLs and handles with placeholders and counts them per kind. It is library code with tests, not
-  wired into `prepare` yet, so the training data is not scrubbed today.
+  emails, URLs and handles with placeholders and counts them per kind. `prepare` scrubs every context turn
+  and reply before rendering, and its manifest records the per-kind counts (never text).
 - **Serving**: a long-polling Telegram bot (`finest_tunes.bot`) that answers only the owner's account;
   every other sender gets nothing. By default it loads base model plus adapter on the GPU; with
   `--llama-url` the weights live in a llama.cpp server and the bot only streams from it with the same

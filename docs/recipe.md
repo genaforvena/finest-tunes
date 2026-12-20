@@ -75,7 +75,7 @@ Both are read by `finest_tunes.reader` (rows 1.2, 1.2a) and give the same messag
 python3 -c "from finest_tunes.reader import read_export_file; print([(c.name, len(c.messages)) for c in read_export_file('examples/simple_dialogs/export.json')])"
 ```
 
-The builder (row 1.3) is library code wired into `prepare` (step 3); the scrubber (row 1.4) is library code with tests, not wired into a command yet:
+The builder (row 1.3) and the scrubber (row 1.4) are library code wired into `prepare` (step 3):
 
 ```sh
 python3 -m pytest tests/test_builder.py tests/test_scrub.py
@@ -106,7 +106,8 @@ code on the terminal and saves a session file; later runs reuse it.
 
 Turns the export into training examples: the last few turns as context, one of your replies as the
 target, loss on your replies only, other speakers renamed `P1`, `P2`, ... per chat; a time-based
-split with whole chats held out (rows 1.3 to 1.6). The scrubber (row 1.4) is not applied here yet.
+split with whole chats held out (rows 1.3 to 1.6). The scrubber (row 1.4) runs on every context turn
+and reply before rendering, and the manifest records the per-kind counts.
 When many messages share one timestamp at the cut, the held-out share can come out smaller than the
 requested fraction (never larger): the cut moves past the tie.
 

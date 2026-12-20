@@ -243,3 +243,30 @@ def test_the_prompt_is_rendered_with_the_documented_non_thinking_arguments():
     prompt_calls = [c for c in tok.calls if c["add_generation_prompt"]]
     assert prompt_calls, "no prompt was rendered with a generation prompt"
     assert all(c["enable_thinking"] is False and c["tokenize"] is False for c in prompt_calls)
+
+
+def test_identifiers_are_scrubbed_out_of_the_context_and_the_reply():
+    stamp = _empty_context_example("x").first
+    contact = builder.Turn("P1", "write to bob@example.com or +7 999 123-45-67")
+    example = builder.Example(1, (contact, builder.Turn("me", "see https://example.com/a")),
+                              ("my card 4111111111111111",), stamp, stamp)
+    tok = ChatMLStandIn()
+    row = prepare.render_row(example, tok)
+    rendered = tok.decode(list(row.input_ids))
+    assert "bob@example.com" not in rendered and "123-45-67" not in rendered
+    assert "https://example.com/a" not in rendered and "4111111111111111" not in rendered
+    assert "<EMAIL>" in rendered and "<PHONE>" in rendered and "<URL>" in rendered and "<CARD>" in rendered
+    # the loss mask still covers exactly the scrubbed reply
+    first = row.loss_mask.index(1)
+    assert tok.decode(list(row.input_ids[first:])) == prepare.target_text(example) + "<|end|>\n"
+
+
+def test_the_manifest_records_scrub_counts_per_kind_and_no_text(tmp_path):
+    manifest = prepare.run(EXPORT, tmp_path, OWNER_ID, ChatMLStandIn(), seed=1)
+    counts = manifest["scrub"]
+    assert set(counts) == {"url", "email", "card", "phone", "handle"}
+    assert all(isinstance(v, int) and v >= 0 for v in counts.values())
+    # counts only: the manifest holds no message text
+    text = (tmp_path / "manifest.json").read_text(encoding="utf-8")
+    _, examples = _examples()
+    assert not any(t in text for e in examples for t in e.target)
