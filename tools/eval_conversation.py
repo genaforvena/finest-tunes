@@ -58,6 +58,16 @@ MIN_CONTENT_WORDS = 3  # the default shortest reply judged on topic (--min-conte
 # Share is counted per occurrence (occurrences * incoming tokens / reply tokens), so a reply that repeats
 # the incoming is an echo: one occurrence under-counted "Where is the bike lock?" three times as 0.32.
 ECHO_SHARE = 0.5
+# The row's pass bar (docs/acceptance.md, 3.7). A check is read against the conservative rate (every
+# undecided reply a failure) and against the worst chat, never the pooled count alone. No ceiling here
+# can tell an answer from a rearrangement: the floor is bag-of-words, so the owner's blind test judges that.
+BARS = {
+    "non_empty": 1.0,
+    "not_echo": 1.0,
+    "same_script": 0.95,
+    "on_topic": 0.70,
+    "context_sensitive": 0.60,
+}
 # Function words are not topic. Without this list the floor mostly rewards a reply that reuses "that",
 # "have", "they": pooled on stored replies, 82% pass against their own chat and 21% against another.
 ENGLISH_STOPWORDS = frozenset(
@@ -453,6 +463,34 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
+    """Each check's rate against its bar, read conservatively: undecided replies count as failures.
+
+    For on_topic the pooled rate is not the whole reading: it is carried by the fifty-turn chat, so the
+    verdict also names the worst chat's rate and fails when a chat is below the bar even if the pool
+    clears it (if a chat has judged replies at all). A check with no applicable reply is undecided, never
+    passed. `passed` is true only when every check clears."""
+
+    out: dict[str, Any] = {}
+    for name, bar in BARS.items():
+        row = summary.get(name)
+        if not row or row.get("rate_if_undecided_failed") is None:
+            out[name] = {"bar": bar, "rate": None, "pass": None}
+            continue
+        rate = row["rate_if_undecided_failed"]
+        entry: dict[str, Any] = {"bar": bar, "rate": rate, "pass": rate >= bar}
+        if name == "on_topic":
+            per_chat = summary.get("on_topic_by_chat") or {}
+            if per_chat:
+                worst = min(per_chat, key=lambda k: per_chat[k]["rate"])
+                entry["worst_chat"] = {"chat": worst, "rate": per_chat[worst]["rate"],
+                                      "pass": per_chat[worst]["rate"] >= bar}
+                entry["pass"] = entry["pass"] and entry["worst_chat"]["pass"]
+        out[name] = entry
+    out["passed"] = all(v["pass"] for v in out.values())
+    return out
+
+
 def make_loglik(tokenizer: Any, model: Any) -> LogLikFn:
     """loglik(messages, reply) -> (sum of reply-token logprobs, reply tokens) for a loaded transformers model.
 
@@ -532,6 +570,7 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
     summary["chats"] = len(dialogues)
     summary["memory_window"] = args.memory_window
     summary["min_content_words"] = args.min_content_words
+    summary["bar"] = bar_verdict(summary)
     text = json.dumps(summary, indent=2, sort_keys=True)
     print(text)
     if args.out is not None:

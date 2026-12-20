@@ -341,6 +341,27 @@ def test_summarise_splits_on_topic_by_chat():
     assert list(numeric["on_topic_by_chat"]) == ["12345", "999"]
 
 
+def test_bar_verdict_reads_the_worst_chat_and_the_conservative_rate():
+    # A pooled on-topic rate can clear the bar while one chat does not, so the verdict must not pass on the pool.
+    records = (
+        [{"dialogue": "long", "checks": {"on_topic": True, "non_empty": True, "not_echo": True,
+                                          "same_script": True}, "margin": 1.0}] * 9
+        + [{"dialogue": "short", "checks": {"on_topic": False, "non_empty": True, "not_echo": True,
+                                            "same_script": True}, "margin": None}]
+    )
+    s = ec.summarise(records)
+    assert s["on_topic"]["rate"] == 0.9  # the pool clears 70%
+    v = ec.bar_verdict(s)
+    assert v["on_topic"]["rate"] == 0.9 and v["on_topic"]["worst_chat"] == {"chat": "short", "rate": 0.0, "pass": False}
+    assert v["on_topic"]["pass"] is False and v["passed"] is False
+    # A check with no judged reply is undecided, never passed.
+    assert v["context_sensitive"] == {"bar": 0.6, "rate": None, "pass": None}
+    # Undecided replies count as failures: a non-empty rate of 0.5 with half undecided is 0.25, below 100%.
+    thin = ec.summarise([{"checks": {"non_empty": True}, "margin": None},
+                         {"checks": {"non_empty": None}, "margin": None}])
+    assert ec.bar_verdict(thin)["non_empty"] == {"bar": 1.0, "rate": 0.5, "pass": False}
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)

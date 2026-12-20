@@ -380,6 +380,15 @@ read the bar against the worst chat. At the default minimum on the eight stored 
 chat is 0% in seven of the eight runs (12 or 13 chats each) and the best is 100%, while the pooled
 rate is 82.4% (533 of 647).
 
+The summary's `bar` block (`bar_verdict`) is each check's rate against the row's pass bar (`BARS`:
+non-empty and not echo 100%, same script 95%, on topic 70%, context-sensitive 60%), read on
+`rate_if_undecided_failed`, never on the applicable-only rate. For on topic it also names the worst
+chat and fails when that chat is below the bar, since the pooled rate can clear it on the fifty-turn
+chat alone. `pass` is null when a check judged nothing, and `bar.passed` is true only when every check
+passes. The bars are a floor, not a verdict that the clone answers well: the on-topic floor is a
+bag-of-words overlap, so it cannot tell an answer from the same words rearranged, and the owner's blind
+test (row 3.6) is the check that reads that.
+
 A run can stall with no reply and no error message. On an idle GPU one short-chat run produced
 nothing for about 15 minutes and was stopped, while the same script finished in 157 s and 172 s on
 other runs, and the 172 s rerun's summary is byte-identical to the 157 s one: the stall is
