@@ -285,8 +285,9 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     on-topic rate's spread is far wider than a binomial interval on the same count (stored sets: 75.8%
     pooled, 95% Wilson 72.5-78.8%, chat-cluster bootstrap 42.5-88.6%). Read a bar against the worst chat,
     not only the pooled count.
-    `on_topic_by_script` splits on topic by the script of the message answered: the stopword list is English,
-    so the floor is harder on Russian and a pooled rate can hide that."""
+    `on_topic_by_script` splits on topic by the script of the message answered: the stopword list is
+    English plus Russian and exact-match only, so it still misses Russian inflections and the floor is
+    harder on Russian; a pooled rate can hide that."""
     out: dict[str, Any] = {"replies": len(records), "cut_by_time": sum(1 for r in records if r.get("cut_by_time"))}
     names = sorted({k for r in records for k in r["checks"]})
     for name in names:
