@@ -102,6 +102,20 @@ def test_a_phone_with_a_cyrillic_word_after_it_is_still_scrubbed():
     assert out.counts["phone"] == 1
 
 
+def test_a_phone_with_a_no_break_space_or_a_typographic_dash_is_scrubbed():
+    # A phone copied from a phone number on a web page often has a no-break space or an en dash
+    # between its groups; neither was a separator, so the groups were left as short numbers.
+    for text in ("звони +7\u00a0999\u00a0123\u00a045\u00a067",
+                 "звони +7 999\u2013123\u201345\u201367",
+                 "звони +7 999\u2010123\u201045\u201067"):
+        out = scrub.scrub(text)
+        assert out.text == "звони <PHONE>"
+        assert out.counts["phone"] == 1
+    # Short numbers and a version string stay ordinary text.
+    assert scrub.scrub("10\u201315 штук").counts["phone"] == 0
+    assert scrub.scrub("версия 1.2.3").counts["phone"] == 0
+
+
 def test_a_handle_glued_to_a_cyrillic_word_is_still_scrubbed():
     # Same Unicode `\w` trap as the digit run: a Cyrillic letter before `@name` counted as a word
     # character, so the handle after a Russian word was left in place. The boundary is ASCII now.

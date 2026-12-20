@@ -20,7 +20,7 @@ PLACEHOLDERS = {
 
 _URL = re.compile(r"(?:https?://|www\.|t\.me/)[^\s<>\"']+")
 _EMAIL = re.compile(r"(?<![A-Za-z0-9._%+-])[\w.%+-]+@(?:[^\W_][\w-]*\.)+[^\W\d_]{2,}")
-_DIGIT_RUN = re.compile(r"(?<![A-Za-z0-9_+])(?:\+|\()?\d+(?:[ ().-]{0,2}\d+)*(?![A-Za-z0-9_])")
+_DIGIT_RUN = re.compile(r"(?<![A-Za-z0-9_+])(?:\+|\()?\d+(?:[ ().\u00a0\u2010-\u2015-]{0,2}\d+)*(?![A-Za-z0-9_])")
 _HANDLE = re.compile(r"(?<![A-Za-z0-9_@])@[A-Za-z][A-Za-z0-9_]{3,31}\b")
 
 
