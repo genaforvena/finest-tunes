@@ -138,11 +138,15 @@ text and failed in real use. So six independent checks, and the model counts onl
    runs. So the on-topic bar measures the wrong thing more than the model; that reading is the
    evaluator's to accept. Only numbers that name their scope compare directly: everything before
    the scope change is two-turn, the 9.5% rerun and the replays after it are whole-chat.
-   The floor now drops a plain English stopword list before counting (`STOPWORDS` in the tool), so a
-   reply that shares only "that", "have" or "they" no longer passes: replayed on the same 720 stored
-   replies, own-chat passes 533 of 649 (82.1%, was 554 of 672) and foreign-context passes fall from
-   47 of 672 (7.0%) to 13 of 649 (2.0%). It removes function-word false positives; it does not turn the
-   floor into a topic test, and every on-topic number recorded before it was measured without it.
+   The floor drops function words before counting (`STOPWORDS` in the tool: `ENGLISH_STOPWORDS` and
+   `RUSSIAN_STOPWORDS`), so a reply that shares only "that", "have" or "they" no longer passes: replayed on
+   the same 720 stored replies with the English list, own-chat passes 533 of 649 (82.1%, was 554 of 672)
+   and foreign-context passes fall from 47 of 672 (7.0%) to 13 of 649 (2.0%). The Russian list (2026-12-20)
+   moves 6 verdicts of the eight stored reply sets and the pooled Cyrillic rate not at all (14 of 77
+   either way; the Russian model replies mostly inflect, so the list rarely meets the exact token it
+   would need), but it stops filler like "там было когда" from counting as content. It removes
+   function-word false positives; it does not turn the floor into a topic test, and every on-topic
+   number recorded before it was measured without it.
    The floor stays 0.1 (`TOPIC_FLOOR` in the tool): 0.2 above is a measured trade-off, not the
    current setting, and every recorded on-topic number is at 0.1. Moving the bar is a separate
    decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
@@ -181,11 +185,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    sweep, replayed from the committed `check_reply`; no acceptance row records their counts yet):
    dropping the 4-letter minimum (then subtracting stopwords) gives own-chat 594 of 699 but
    foreign-context passes rise from 76 to 223, so it separates far worse; adding Russian function words
-   (что, как, там, ...) changes almost nothing (537 of 647 own, 76 foreign) because most of them are
-   shorter than four letters and the length filter already drops them. Applying the stopword list
+   (что, как, там, ...) changed almost nothing on that replay (537 of 647 own, 76 foreign) because most of
+   them are shorter than four letters and the length filter already drops them; the Russian list was
+   adopted later anyway, to keep filler from passing as content (see above). Applying the stopword list
    before or after the length filter is a no-op for the same reason.
-   The floor matches exact tokens and the stopword list is English, so it is harder on Russian: an
-   equally coherent Russian reply usually inflects the context's words instead of repeating them.
+   The floor matches exact tokens, so it is still harder on Russian: an equally coherent Russian reply
+   usually inflects the context's words instead of repeating them, and the list holds few inflected forms.
    On twelve hand-written English/Russian reply pairs with the same content (deterministic replay of
    `check_reply`, no model, no real data) English passes 9 of 12 and Russian 7 of 12. In the stored
    short-chat runs (window 50 and window 8, min 1) the Russian chats give 0 of 7 judged replies on

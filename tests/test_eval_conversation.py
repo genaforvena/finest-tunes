@@ -129,18 +129,20 @@ def test_topic_floor_does_not_pass_on_function_words_alone():
     assert ec.check_reply(on, "Anything new?", recent)["on_topic"] is True
 
 
-@pytest.mark.xfail(reason="stopwords are English-only, so Russian filler counts as topic (evaluator, 2026-12-20)",
-                   strict=False)
 def test_topic_floor_does_not_pass_on_russian_function_words_alone():
     # The same exchange in both scripts: the reply only reuses function words of the chat ("that, have, been,
     # there" and "что, там, было, когда"). English is filtered down to one word and left undecided; Russian
-    # keeps three "content" words and passes, so the floor judges Russian filler as topic.
+    # now is too, so the floor does not judge filler in either script as topic.
     en = ec.check_reply("That is what I have been saying, there.", "Really?",
                         ["I have been there and they said that."])
     ru = ec.check_reply("Что там было, они сказали, когда.", "Правда?",
                         ["Я там был и они сказали что."])
     assert en["on_topic"] is None
-    assert ru["on_topic"] is False
+    assert ru["on_topic"] is None
+    # A Russian reply that does share a content word with the chat is still judged.
+    ru_on = ec.check_reply("Сказали, что поезд опоздал.", "Правда?",
+                           ["Поезд снова опоздал, они сказали что."])
+    assert ru_on["on_topic"] is True
 
 
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():

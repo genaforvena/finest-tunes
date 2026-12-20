@@ -39,13 +39,13 @@ what is `verified` there.
    40 against the adapter's 3 of 34, base ahead in 10 of 12 chats), so it is not only the base's longer
    replies; the cap bounds length without matching it (the base hit the cap on all 40 replies, the
    adapter stopped early on 34). The on-topic check is also weaker than its name says: it counts shared
-   words (after dropping common function words), so it mostly rewards having earlier text to
-   reuse, and it leaves replies with fewer than three content words out of its rate
+   words (after dropping common English and Russian function words), so it mostly rewards having earlier
+   text to reuse, and it leaves replies with fewer than three content words out of its rate
    (`--min-content-words` changes that; the summary also prints the rate with those counted as
    failures). The not-echo check counts the answered message only as whole words, so "is a test"
    does not count inside "tester" (row 3.7). The summary
-   also splits on topic by script, because the floor is English-worded and so harder on Russian
-   replies; read that rate per script, not only pooled.
+   also splits on topic by script, because the floor matches exact words and Russian inflects, so it
+   is harder on Russian replies; read that rate per script, not only pooled.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns

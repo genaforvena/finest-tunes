@@ -47,7 +47,7 @@ MIN_CONTENT_WORDS = 3  # the default shortest reply judged on topic (--min-conte
 ECHO_SHARE = 0.5
 # Function words are not topic. Without this list the floor mostly rewards a reply that reuses "that",
 # "have", "they": pooled on stored replies, 82% pass against their own chat and 21% against another.
-STOPWORDS = frozenset(
+ENGLISH_STOPWORDS = frozenset(
     "about after again all also and any are been before being both but can could did does doing down each "
     "even ever every few for from further had has have having here how into its itself just like made make "
     "many may might more most much must need needs never not now off once one only other our ours out over "
@@ -55,6 +55,17 @@ STOPWORDS = frozenset(
     "those through too under until upon very was way we were what when where which while who whom why will "
     "with would yes yet you your yours".split()
 )
+# Russian function words, so filler does not count as topic in a Russian reply: "Что там было, они сказали,
+# когда." passed with three "content" words (там, было, когда) all absent from the chat. The floor matches exact
+# tokens, so inflected forms are listed where they are common (был/была/было, ещё/еще).
+RUSSIAN_STOPWORDS = frozenset(
+    "а без бы был была были было быть в вам вас весь во вот все всё всегда всего всех вы где да даже для до "
+    "его её ей еще ещё если есть же за здесь и из или им их к как какая какие когда кто куда ли либо мне "
+    "может мы на надо наш не него нее неё нет ни них но ну о об однако он она они оно от очень по под при "
+    "про раз с со так также такой там те тем то того тоже той только том ты у уже хотя чего чей чем через "
+    "что чтобы чье чья эта эти это этого этой этом этот я".split()
+)
+STOPWORDS = ENGLISH_STOPWORDS | RUSSIAN_STOPWORDS
 
 # Twelve synthetic chats. Kinds: question, follow_up (refers back to turn N-2), hold (stays on one topic),
 # short (who/where/why, one word or two). Written for the tests; no real data.
