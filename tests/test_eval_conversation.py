@@ -112,6 +112,14 @@ def test_han_and_kana_share_one_family():
     assert ec.check_reply("ハロー", "こんにちは", [])["same_script"] is True
 
 
+def test_the_prolonged_sound_mark_is_kana_too():
+    # ー is named KATAKANA-HIRAGANA PROLONGED SOUND MARK, so its family word is neither "hiragana" nor
+    # "katakana"; in コーヒー it ties with the two katakana and won the tie, reading the word as its own
+    # script. It belongs to the same cjk family as both kana.
+    assert ec.dominant_script("コーヒー") == ec.dominant_script("ーーー") == "cjk"
+    assert ec.check_reply("コーヒー", "こんにちは", [])["same_script"] is True
+
+
 def test_same_script_does_not_count_two_different_scripts_as_one():
     # Greek and Arabic are different script families, so a reply in the wrong script fails the check.
     assert ec.check_reply("مرحبا", "Καλημέρα", [])["same_script"] is False
