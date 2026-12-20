@@ -31,9 +31,11 @@ what is `verified` there.
    coherent in context (each reply also scored for being likelier in its real context than in a
    shuffled one, and for staying on topic against the chat so far), and a mirror probe that
    compares the clone's style with yours against how much your own messages vary. The scripted
-   chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
-   window of 50 turns the fifty-turn chat passes the on-topic check (42 of 50) but the twelve short
-   chats do not (3 of 35 at seed 0, 5 of 35 at seed 1), so the shortfall is the short chats'. The
+  chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
+  window of 50 turns the twelve short chats miss the on-topic check (3 of 35 at seed 0, 5 of 35 at
+  seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty turns draw from one
+  fixed 22-word pool, so any reply of pool words shares every content word with the chat and the
+  floor is vacuous there (docs/design.md). The
    untuned base model misses the same on-topic bar on those chats (23 of 40), so the floor is not
    only an adapter problem. Capping both runs at 32 new tokens keeps the base's lead (on topic 23 of
    40 against the adapter's 3 of 34, base ahead in 10 of 12 chats), so it is not only the base's longer
