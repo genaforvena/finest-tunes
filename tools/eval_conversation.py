@@ -4,7 +4,7 @@ Runs scripted multi-turn chats through the bot's own context path (finest_tunes.
 window the bot uses) and scores each reply with deterministic checks and one likelihood check.
 
 Checks per reply (a check is "not applicable" when it cannot be decided, and is then left out of its rate):
-  non_empty      the reply has a non-space character
+  non_empty      the reply has a visible character (invisible-only: zero-width, BOM, combining mark, counts as blank)
   same_script    the reply's dominant letter script equals the script of the message it answers
   not_echo       the reply is not the message it answers repeated back (a question quoted inside a longer
                  answer is not an echo)
@@ -25,6 +25,7 @@ import json
 import random
 import re
 import sys
+import unicodedata
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -37,6 +38,15 @@ ReplyFn = Callable[[int, list[dict[str, str]]], "str | tuple[str, dict[str, Any]
 LogLikFn = Callable[[list[dict[str, str]], str], tuple[float, int]]
 
 CONTENT_MIN_LEN = 4
+
+
+def _has_visible(text: str) -> bool:
+    """Whether `text` holds a character a reader can see. A zero-width space, a BOM, a no-break space or a lone
+    combining mark draws nothing, so a reply of only those is blank for the non-empty bar, not non-empty."""
+
+    return any(not (ch.isspace() or unicodedata.category(ch) in ("Cf", "Mn", "Me")) for ch in text)
+
+
 TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
 MIN_CONTENT_WORDS = 3  # the default shortest reply judged on topic (--min-content-words overrides it)
@@ -138,7 +148,6 @@ def content_words(text: str) -> set[str]:
 
 def dominant_script(text: str) -> str | None:
     """'cyrillic' or 'latin' by letter count, 'other' for other letters, None when there are no letters."""
-    import unicodedata
 
     counts: dict[str, int] = {}
     for ch in text:
@@ -203,7 +212,7 @@ def check_reply(reply: str, incoming: str, recent: list[str],
     """Deterministic checks for one reply. `incoming` is the message it answers; `recent` the chat so far,
     oldest first (the last item is the message just answered). `min_content_words` is the shortest reply
     judged on topic; below it on_topic is None and the reply leaves the bar's denominator."""
-    non_empty = bool(reply.strip())
+    non_empty = _has_visible(reply)
     script_in, script_out = dominant_script(incoming), dominant_script(reply)
     same_script = None if script_in is None or script_out is None else script_in == script_out
     norm_reply = " ".join(tokens(reply))
@@ -215,7 +224,7 @@ def check_reply(reply: str, incoming: str, recent: list[str],
     not_echo = norm_reply != norm_in and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
     words = content_words(reply) - STOPWORDS
     if not non_empty:
-        on_topic: bool | None = False  # an empty reply is a failure, never an undecided reply
+        on_topic: bool | None = False  # a blank (or invisible-only) reply is a failure, never an undecided reply
     elif len(words) >= min_content_words and recent:
         ctx_words = set().union(*(content_words(t) for t in recent)) - STOPWORDS
         on_topic = (len(words & ctx_words) / len(words)) >= TOPIC_FLOOR

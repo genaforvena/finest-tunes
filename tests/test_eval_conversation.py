@@ -159,6 +159,16 @@ def test_blank_reply_is_never_on_topic():
         assert checks["on_topic"] is False
 
 
+def test_invisible_only_reply_is_blank():
+    # A reader sees nothing in these, so they are blank for the non-empty bar (and so a topic failure), not
+    # non-empty and undecided: otherwise they would slip the 100% non-empty bar.
+    for reply in ("\u200b", "\ufeff\u00a0", "\u0301"):
+        checks = ec.check_reply(reply, "What about the bike chain?", ["My bike chain keeps slipping badly."])
+        assert checks["non_empty"] is False
+        assert checks["on_topic"] is False
+    # a visible character beside the invisible ones still counts
+    assert ec.check_reply("\u200b ok \u200b", "Really?", [])["non_empty"] is True
+
 
 def test_min_content_words_moves_a_short_reply_into_the_topic_denominator():
     # A two-content-word reply is undecided by default and counted (as a failure) at a minimum of 2: the bar's
