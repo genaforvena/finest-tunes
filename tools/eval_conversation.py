@@ -171,14 +171,18 @@ def reuse_share(reply: str, recent: list[str]) -> float | None:
 def dominant_script(text: str) -> str | None:
     """The dominant script family of `text` by letter count, None when it has no letters.
 
-    A family is the first word of a character's Unicode name, lowercased ("GREEK SMALL LETTER ALPHA" is
-    "greek"), so Greek and Arabic are told apart instead of both being "other". Han, hiragana and katakana
-    share the family "cjk": a Japanese sentence mixes them, and calling that a script mismatch would be
-    wrong. A character with no name is "other". A tie breaks by the larger family name, never by text order.
+    Each character is read through its compatibility decomposition first (NFKC), so a fullwidth or
+    halfwidth form of a letter is the same script as the plain letter ("Ｗ" is latin, not "fullwidth"),
+    and a letter followed by a combining accent is latin like the precomposed one. A family is the first
+    word of a character's Unicode name, lowercased ("GREEK SMALL LETTER ALPHA" is "greek"), so Greek and
+    Arabic are told apart instead of both being "other". Han, hiragana and katakana share the family "cjk":
+    a Japanese sentence mixes them, and calling that a script mismatch would be wrong. A character that
+    draws nothing after the decomposition (a lone combining mark) is skipped; one with no name is "other".
+    A tie breaks by the larger family name, never by text order.
     """
 
     counts: dict[str, int] = {}
-    for ch in text:
+    for ch in unicodedata.normalize("NFKC", text):
         if not ch.isalpha():
             continue
         try:

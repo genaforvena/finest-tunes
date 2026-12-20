@@ -117,12 +117,22 @@ def test_same_script_does_not_count_two_different_scripts_as_one():
     assert ec.check_reply("مرحبا", "Καλημέρα", [])["same_script"] is False
 
 
-def test_same_script_counts_compatibility_forms_as_another_script():
-    # The script is read from each character's Unicode name without normalizing first, so a fullwidth or
-    # halfwidth form of the same letters is a different family: "Ｗｈｙ" is "fullwidth", "ﾊﾛｰ" is
-    # "halfwidth" against the katakana's "cjk". A model that writes in those forms fails the check.
-    assert ec.check_reply("Ｗｈｙ", "Why?", [])["same_script"] is False
-    assert ec.check_reply("ﾊﾛｰ", "ハロー", [])["same_script"] is False
+def test_same_script_reads_compatibility_forms_as_their_letters():
+    # The script is read through NFKC first, so a fullwidth or halfwidth form of the same letters is the
+    # same family as the plain ones: "Ｗｈｙ" is latin like "Why", and halfwidth katakana is cjk like the
+    # full-width katakana. A model that writes in those forms is not failed for it.
+    assert ec.check_reply("Ｗｈｙ", "Why?", [])["same_script"] is True
+    assert ec.check_reply("ﾊﾛｰ", "ハロー", [])["same_script"] is True
+    # A real script difference is still caught.
+    assert ec.check_reply("مرحبا", "Why?", [])["same_script"] is False
+
+
+def test_same_script_reads_a_combining_accent_as_its_letter():
+    # NFD text ("e" plus a combining acute) is latin, like the precomposed "é"; the combining mark itself
+    # draws nothing after the decomposition, so it is not counted as a script of its own.
+    assert ec.dominant_script("e\u0301") == ec.dominant_script("\u00e9") == "latin"
+    assert ec.check_reply("cafe\u0301", "caf\u00e9?", [])["same_script"] is True
+    assert ec.dominant_script("\u0301") is None
 
 
 def test_echo_check_does_not_pass_a_doubled_one_word_incoming():
