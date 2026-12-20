@@ -679,3 +679,24 @@ def test_template_head_check_is_undecided_when_the_only_turn_was_cut():
     assert ec.template_head_kept(whole, "system:" + default_head + "\nuser:short question\nuser:" + "x" * 400,
                                  default_head) is True
     assert ec.template_head_kept(whole, "user:short question\nuser:" + "x" * 400, default_head) is False
+
+
+def test_head_check_survives_a_tokenizer_that_does_not_round_trip():
+    # The base's slow LlamaTokenizer decodes `<|im_start|>system` as `<|im_start|> system`, so decoding then
+    # re-encoding changes the ids: a text comparison would call every prompt cut. Ids and positions must not.
+    class LossyTok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            body = "".join(f"<{m['role']}>{m['content']}</{m['role']}>\n" for m in turns)
+            return "<system>you are a helpful assistant.</system>\n" + body + "<assistant>"
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return list(text)
+
+        def decode(self, ids):
+            return "".join(ids).replace("<system>", "<system> ")  # a space the encoder would keep as a token
+
+    messages = [{"role": "user", "content": "hello there"}, {"role": "assistant", "content": "hi"},
+                {"role": "user", "content": "how are you"}]
+    assert ec.prompt_head_kept(LossyTok(), messages, 1000) is True
+    cut = [{"role": "user", "content": "x" * 400}, {"role": "user", "content": "short"}]
+    assert ec.prompt_head_kept(LossyTok(), cut, 30) is False

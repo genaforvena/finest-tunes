@@ -254,21 +254,42 @@ def template_head_kept(messages: list[dict[str, str]], rendered: str, default_he
 def prompt_head_kept(tokenizer: Any, messages: list[dict[str, str]], room: int) -> bool | None:
     """Whether the prompt the bot would send for `messages` within `room` positions keeps its template head.
 
-    Renders the prompt with finest_tunes.bot.prompt_ids (the bot's own truncation) and compares it with the
-    template's default head (what it renders for one turn with no system message), so the check runs in a real
-    run, not only in a test that hands it a prompt."""
+    Renders the prompt with finest_tunes.bot.prompt_ids (the bot's own truncation) and checks that the head comes
+    before every turn, so the check runs in a real run, not only in a test that hands it a prompt. A chat with its
+    own system turn is judged by the wall's position (a turn may quote its words). Without one the head is the
+    template preamble, compared on token ids: the base's slow LlamaTokenizer does not round-trip (decoding then
+    re-encoding changes tokens), so a decoded-text comparison called every prompt cut. Undecided (None) when no
+    turn after the first is present whole, since then the prompt's start is not known to be intact."""
     from finest_tunes.bot import prompt_ids
 
-    rendered = tokenizer.decode(prompt_ids(tokenizer, messages, room))
-    # The template's default head is what it emits before any turn: the common prefix of a user-turn and an
-    # assistant-turn render, which stops right where the two role tags differ.
-    def render(role: str) -> str:
-        return tokenizer.apply_chat_template([{"role": role, "content": "x"}], tokenize=False,
-                                             add_generation_prompt=True, enable_thinking=False)
+    kept = prompt_ids(tokenizer, messages, room)
+    rendered = tokenizer.decode(kept)
 
-    a, b = render("user"), render("assistant")
-    default_head = a[:next((i for i, (p, q) in enumerate(zip(a, b, strict=False)) if p != q), min(len(a), len(b)))]
-    return template_head_kept(messages, rendered, default_head)
+    def find(m: dict[str, str]) -> int | None:
+        at = rendered.find(m.get("content") or "")
+        return at if at >= 0 else None
+
+    if not any(find(m) is not None for m in messages[1:] if m.get("content")):
+        return None
+    if messages and messages[0].get("role") == "system":
+        if not messages[0].get("content", "").strip():
+            return True
+        at = find(messages[0])
+        if at is None:
+            return False
+        return at < min(i for m in messages[1:] if (i := find(m)) is not None)
+
+    def encode(turns: list[dict[str, str]]) -> list[int]:
+        text = tokenizer.apply_chat_template(turns, tokenize=False, add_generation_prompt=True,
+                                             enable_thinking=False)
+        return list(tokenizer.encode(text, add_special_tokens=False))
+
+    a, b = encode([{"role": "user", "content": "x"}]), encode([{"role": "assistant", "content": "x"}])
+    head_len = next((i for i, (p, q) in enumerate(zip(a, b, strict=False)) if p != q), min(len(a), len(b)))
+    full = encode(messages)
+    common = next((i for i, (p, q) in enumerate(zip(kept, full, strict=False)) if p != q),
+                  min(len(kept), len(full)))
+    return common >= head_len
 
 
 def check_reply(reply: str, incoming: str, recent: list[str],
