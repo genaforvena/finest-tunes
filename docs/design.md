@@ -261,6 +261,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    multisets (the long chat repeats a fixed pool), and a random shuffle is sometimes the identity
    (0-5 of 704 over 5 seeds), which is why the earlier "1 did before" moved with the seed. On the
    720 stored replies, 0 verdicts flip.
+   A short incoming repeated with filler is also an echo: when the reply has every incoming word and
+   no content word the incoming lacks, it fails even under `ECHO_SHARE` ("Why not" for "Why?"), because
+   on a one-word incoming the share alone passes it. An answer that brings one new content word is
+   judged by the share ("Yes works" for "Yes" passes).
    Two more floor variants were tried on the same 720 stored replies and rejected (the trainer's own
    sweep, replayed from the committed `check_reply`; no acceptance row records their counts yet):
    dropping the 4-letter minimum (then subtracting stopwords) gives own-chat 594 of 699 but

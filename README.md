@@ -47,8 +47,8 @@ what is `verified` there.
    text to reuse, and it leaves replies with fewer than three content words out of its rate
    (`--min-content-words` changes that; the summary also prints the rate with those counted as
    failures). The not-echo check counts the answered message only as whole words, so "is a test"
-   does not count inside "tester", and it also flags the incoming repeated with its words in another
-   order (row 3.7). The summary
+   does not count inside "tester", it flags the incoming repeated with its words in another order, and a
+   short incoming repeated with filler ("Why not" for "Why?") is an echo too (row 3.7). The summary
    also splits on topic by script, because the floor matches exact words and Russian inflects, so it
    is harder on Russian replies; read that rate per script, not only pooled. A reply that only reuses
    words already in the chat passes whether or not it answers: 271 of the 711 stored replies at min 1
