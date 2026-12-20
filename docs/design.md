@@ -95,6 +95,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    reply sets at min 1 the pooled on-topic rate is 76.2%, the 95% Wilson interval 73.0-79.2%, and a
    bootstrap that resamples whole chats 43.4-88.9% (per-chat rates from 4 of 23 to the long chat's
    384 of 400). Read a bar against the worst chat, not only the pooled count.
+   An on-topic pass is also weak evidence that the clone answered: of the 711 stored replies judged at
+   min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
+   the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
+   pass against 212 of 331 below. The floor rewards reusing earlier text, so a bar read on the pooled
+   rate inherits that (`test_topic_floor_passes_a_pure_copy_of_the_chat_known_limit`).
    The first two runs are recorded in [acceptance.md](acceptance.md): the seeded baseline passes the not-echo,
    same-script and context-sensitivity bars but misses on topic (28.6% against 70%), and the current adapter clears
    on topic (76.9%) but is below the context-sensitivity bar (19.5% against 60%). A sign check on the
