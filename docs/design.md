@@ -274,6 +274,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    records the script of the message answered and `summarise` prints
    `on_topic_by_script` beside the pooled rate. A pooled rate over mixed scripts is not a topic
    reading until it is read per script.
+   The same floor is a bag-of-words overlap, so it also passes a reply that only reuses the chat's words
+   in the chat's order: `summarise` therefore prints `on_topic_by_reuse` beside it, split at a reuse
+   share (word bigrams of the reply found in the chat) of 0.5. On the eight stored reply sets at min 1,
+   323 replies are mostly reused and all 323 pass, against 216 of 381 mostly new ones, so an on-topic
+   pass on the reused side is weak evidence of an answer.
    Base against adapter on the same twelve short chats (window 50, min 1, seed 0) is not a clean
    fine-tune verdict either: the base run was cut by the 150 s wall on 28 of its 40 replies (median
    283.5 tokens, 4 at the 512 cap) and the adapter's are terse (median 10.5), so the two sets sit in

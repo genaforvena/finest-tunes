@@ -214,6 +214,30 @@ def test_topic_floor_does_not_pass_on_russian_pronoun_and_adverb_filler():
     assert ru["on_topic"] is not True
 
 
+def test_reuse_share_separates_a_copy_from_new_words():
+    chat = ["We planted tomatoes near the fence last spring.", "The fence needs paint before winter."]
+    assert ec.reuse_share("The fence needs paint before winter.", chat) == 1.0
+    assert ec.reuse_share("Paint the fence in October, when the rain stops.", chat) < ec.REUSE_SHARE
+    assert ec.reuse_share("ok", chat) is None  # no bigram to judge
+
+
+def test_summarise_splits_on_topic_by_reuse():
+    # An on-topic pass for a reply that mostly reuses the chat is weak evidence of an answer, so the
+    # summary keeps the two apart instead of letting one pooled rate stand for both.
+    records = [
+        {"checks": {"on_topic": True}, "reuse_share": 1.0, "margin": None},
+        {"checks": {"on_topic": True}, "reuse_share": 0.8, "margin": None},
+        {"checks": {"on_topic": False}, "reuse_share": 0.1, "margin": None},
+        {"checks": {"on_topic": None}, "reuse_share": 0.0, "margin": None},
+        {"checks": {"on_topic": True}, "margin": None},
+    ]
+    s = ec.summarise(records)
+    assert s["on_topic_by_reuse"] == {
+        "mostly_new": {"applicable": 1, "passed": 0, "rate": 0.0},
+        "mostly_reused": {"applicable": 2, "passed": 2, "rate": 1.0},
+    }
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)

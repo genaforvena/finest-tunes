@@ -81,6 +81,9 @@ RUSSIAN_STOPWORDS = frozenset(
     "ну вот вообще же ли бы мол типа короче давай пожалуйста плиз".split()
 )
 STOPWORDS = ENGLISH_STOPWORDS | RUSSIAN_STOPWORDS
+# Share of a reply's word bigrams found in the chat above which an on-topic pass mostly reflects reused text.
+# On the eight stored reply sets at min 1, on topic is 323 of 323 at or above it against 216 of 381 below.
+REUSE_SHARE = 0.5
 
 # Twelve synthetic chats. Kinds: question, follow_up (refers back to turn N-2), hold (stays on one topic),
 # short (who/where/why, one word or two). Written for the tests; no real data.
@@ -146,6 +149,22 @@ def tokens(text: str) -> list[str]:
 
 def content_words(text: str) -> set[str]:
     return {t for t in tokens(text) if len(t) >= CONTENT_MIN_LEN}
+
+
+def reuse_share(reply: str, recent: list[str]) -> float | None:
+    """Share of the reply's word bigrams that also occur in the chat so far; None when the reply has no bigram.
+
+    A reply near 1.0 is mostly the chat's own words in the chat's own order (a copy or a rearrangement), so its
+    on-topic pass is weak evidence that it answered. `on_topic` alone cannot tell that: it is a bag-of-words
+    overlap. On the eight stored reply sets at min 1, 323 replies are at or above the 0.5 split and all 323 are on
+    topic, against 216 of 381 below it, so a pooled on-topic rate read without this is mostly a reuse rate."""
+    rep = tokens(reply)
+    if len(rep) < 2:
+        return None
+    chat = tokens(" ".join(recent))
+    seen = {tuple(chat[i:i + 2]) for i in range(len(chat) - 1)}
+    grams = [tuple(rep[i:i + 2]) for i in range(len(rep) - 1)]
+    return sum(1 for g in grams if g in seen) / len(grams)
 
 
 def dominant_script(text: str) -> str | None:
@@ -276,7 +295,8 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
             recent = [m["content"] for m in history]  # the whole chat so far within the window, oldest first
             checks = check_reply(reply, incoming, recent, min_content_words=min_content_words)
             record = {"dialogue": dialogue["name"], "turn": turn, "script": dominant_script(incoming),
-                      "checks": checks, "margin": None, "cut_by_time": ended == "time"}
+                      "checks": checks, "margin": None, "cut_by_time": ended == "time",
+                      "reuse_share": reuse_share(reply, recent)}
             if loglik is not None:
                 margin = context_margin(loglik, history, reply, seed=chat_id * 1000 + turn)
                 checks["context_sensitive"] = None if margin is None else margin >= MARGIN
@@ -318,6 +338,17 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     for row in by_script.values():
         row["rate"] = round(row["passed"] / row["applicable"], 3)
     out["on_topic_by_script"] = dict(sorted(by_script.items()))
+    reuse: dict[str, dict[str, int]] = {}
+    for r in records:
+        judged, share = r["checks"].get("on_topic"), r.get("reuse_share")
+        if judged is None or share is None:
+            continue
+        row = reuse.setdefault("mostly_reused" if share >= REUSE_SHARE else "mostly_new", {"applicable": 0, "passed": 0})
+        row["applicable"] += 1
+        row["passed"] += bool(judged)
+    for row in reuse.values():
+        row["rate"] = round(row["passed"] / row["applicable"], 3)
+    out["on_topic_by_reuse"] = dict(sorted(reuse.items()))
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
     return out
