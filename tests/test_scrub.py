@@ -111,3 +111,13 @@ def test_a_handle_glued_to_a_cyrillic_word_is_still_scrubbed():
     # An ASCII word or an earlier `@` still makes it part of something larger, and it stays.
     assert scrub.scrub("user@synth_user").text == "user@synth_user"
     assert scrub.scrub("a@b@synth_user").text == "a@b@synth_user"
+
+
+def test_an_email_whose_local_part_is_cyrillic_is_scrubbed_whole():
+    # A Cyrillic local part was not an email to the ASCII class, so only the `@example` looked like a
+    # handle and the scrub left `мой<HANDLE>.com`, a bare domain. The local part may be any word char,
+    # so the whole address goes, the Cyrillic word included.
+    out = scrub.scrub("мой@example.com")
+    assert out.text == "<EMAIL>"
+    assert out.counts == Counter(email=1)
+    assert "example" not in out.text and "com" not in out.text
