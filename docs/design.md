@@ -142,11 +142,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    `RUSSIAN_STOPWORDS`), so a reply that shares only "that", "have" or "they" no longer passes: replayed on
    the same 720 stored replies with the English list, own-chat passes 533 of 649 (82.1%, was 554 of 672)
    and foreign-context passes fall from 47 of 672 (7.0%) to 13 of 649 (2.0%). The Russian list (2026-12-20)
-   moves 6 verdicts of the eight stored reply sets and the pooled Cyrillic rate not at all (14 of 77
-   either way; the Russian model replies mostly inflect, so the list rarely meets the exact token it
-   would need), but it stops filler like "там было когда" from counting as content. It removes
-   function-word false positives; it does not turn the floor into a topic test, and every on-topic
-   number recorded before it was measured without it.
+   moves 6 verdicts of the eight stored reply sets, all in Cyrillic replies: pooled Cyrillic passes
+   32 of 59 become 35 of 58 at the default min 3 (33 of 78 become 36 of 77 at min 1), while the Latin
+   rate is unchanged (501 of 590). The Russian model replies mostly inflect, so the list rarely meets
+   the exact token it would need, but it stops filler like "там было когда" from counting as content. It
+   removes function-word false positives; it does not turn the floor into a topic test, and every
+   on-topic number recorded before it was measured without it.
    The floor stays 0.1 (`TOPIC_FLOOR` in the tool): 0.2 above is a measured trade-off, not the
    current setting, and every recorded on-topic number is at 0.1. Moving the bar is a separate
    decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
