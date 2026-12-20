@@ -105,6 +105,14 @@ def test_echo_check_does_not_pass_a_doubled_one_word_incoming():
     assert ec.check_reply("Why not indeed", "Why?", [])["not_echo"] is True
 
 
+def test_echo_exemption_for_a_new_word_ignores_the_stopword_list():
+    # The repeats rule exempts a reply that adds any word the incoming lacks and is not a stopword, so the
+    # verdict on a one-word incoming depends on that list, not on whether the reply answers: "Yes works" and
+    # "What now" repeat and pass or fail only because "works" is not listed and "now" is.
+    assert ec.check_reply("Yes works", "Yes", [])["not_echo"] is True
+    assert ec.check_reply("What now", "What?", [])["not_echo"] is False
+
+
 def test_topic_floor_fails_a_reply_with_no_shared_words_and_passes_one_with_shared_words():
     recent = ["My bike chain keeps slipping badly.", "I cleaned it yesterday after work."]
     off = ec.check_reply("Pancakes need flour and warm milk always.", "Maybe?", recent)
