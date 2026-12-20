@@ -102,6 +102,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
    pass against 212 of 331 below. The floor rewards reusing earlier text, so a bar read on the pooled
    rate inherits that (`test_topic_floor_passes_a_pure_copy_of_the_chat_known_limit`).
+   A reply with no content word of its own is the same weakness in another shape: 271 of the 711 stored
+   replies at min 1 use only words already in the chat, and all 271 are on topic, against 268 of the 440
+   that bring at least one new word (60.9%). So the pooled 75.8% becomes 60.9% if those replies are
+   left undecided, and 37.7% if they count as failures
+   (`test_topic_floor_passes_a_reply_with_no_content_word_of_its_own_known_limit`). Read the bar on
+   the replies that bring a word of their own.
    The first two runs are recorded in [acceptance.md](acceptance.md): the seeded baseline passes the not-echo,
    same-script and context-sensitivity bars but misses on topic (28.6% against 70%), and the current adapter clears
    on topic (76.9%) but is below the context-sensitivity bar (19.5% against 60%). A sign check on the
