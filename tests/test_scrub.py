@@ -121,3 +121,14 @@ def test_an_email_whose_local_part_is_cyrillic_is_scrubbed_whole():
     assert out.text == "<EMAIL>"
     assert out.counts == Counter(email=1)
     assert "example" not in out.text and "com" not in out.text
+
+
+def test_an_email_whose_domain_is_cyrillic_is_scrubbed_whole():
+    # The same trap on the other side of the `@`: a Cyrillic domain was not an email, and the local part
+    # then looked like nothing at all, so the whole address stayed. `.рф` is a real country domain.
+    for text in ("привет@мир.рф", "почта@мир.ru"):
+        out = scrub.scrub(text)
+        assert out.text == "<EMAIL>"
+        assert out.counts == Counter(email=1)
+    # A trailing sentence dot is not part of the address.
+    assert scrub.scrub("contact: мой@мир.ru.").text == "contact: <EMAIL>."
