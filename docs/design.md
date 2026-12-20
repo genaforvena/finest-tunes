@@ -154,7 +154,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    The bar's denominator also hides replies: `on_topic` is undecided (left out of its rate) when a
    reply has fewer than 3 content words after the stopword list (`MIN_CONTENT_WORDS`, the default of
    `--min-content-words`), so 71 of the same 720 stored replies are silently skipped, up to 19 of 90
-   (21.1%) in one run at scale 0.75.
+   (21.1%) in one run at scale 0.75. A blank reply is never undecided: it counts as a topic failure
+   (a reply of punctuation only is still undecided, it is not blank).
    Every skipped reply is short (median 4 tokens, at most 14), and 8 have no content word at all. The
    applicable-only rate is 533 of 649 (82.1%); counting every skipped reply as a failure gives 533 of
    720 (74.0%), the worst case. A short reply therefore never lowers the bar, and a reader should
