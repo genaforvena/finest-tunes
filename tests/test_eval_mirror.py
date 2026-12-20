@@ -93,6 +93,17 @@ def test_empty_clone_is_insufficient():
     # (found by keeper: it was omitted entirely).
     assert rep["clone_within_spread"] is None
 
+@pytest.mark.parametrize("splits", [0, 1])
+def test_too_few_splits_is_insufficient_not_a_crash(splits):
+    # Fewer than two splits gives no percentiles: `spread` is empty or one long, and indexing it raised
+    # IndexError from the CLI's own --splits flag (found by evaluator).
+    rng = random.Random(8)  # noqa: S311 -- seeded evaluation data
+    owner = _messages(rng, 60, WORDS_A)
+    clone = _messages(rng, 40, WORDS_A)
+    rep = em.evaluate(owner, clone, splits=splits, min_n=30)
+    assert rep["verdict"] == "INSUFFICIENT"
+    assert rep["clone_within_spread"] is None
+
 
 def test_blank_clone_replies_are_far_not_close():
     # A clone that emits blank replies must not score as identical to the owner (found by evaluator).

@@ -120,6 +120,12 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
         report["verdict"] = "INSUFFICIENT"
         return report
     spread = null_spread(owner, seed, splits)
+    if len(spread) < 2:
+        # A null of fewer than two distances has no percentiles: --splits 0 or 1 raised IndexError
+        # from the CLI's own default-able flag (found by evaluator).
+        report["clone_within_spread"] = None
+        report["verdict"] = "INSUFFICIENT"
+        return report
     o_prof = set_profile(owner)
     c_prof = set_profile(clone)
     d_clone = set_distance(o_prof, c_prof)
