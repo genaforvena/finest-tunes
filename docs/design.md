@@ -98,6 +98,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    bootstrap 52.3-92.3%. `tools/replay_on_topic_interval.py` reproduces both intervals from the stored
    reply sets; the bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the
    seed with it. Read a bar against the worst chat, not only the pooled count.
+   The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3,
+   the long chat is 382 of 391 on topic and the twelve short chats run from 18.8% (s06-hold-flat) to
+   84.6% (s05-hold-bike); ten of the twelve are below the 70% bar (docs/acceptance.md, row 3.7).
    An on-topic pass is also weak evidence that the clone answered: of the 711 stored replies judged at
    min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
