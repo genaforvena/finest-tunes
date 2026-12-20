@@ -83,6 +83,10 @@ def test_reordered_incoming_is_an_echo_beside_new_words():
     assert ec.check_reply("foxtrot echo delta charlie bravo alpha zulu", incoming, [incoming])["not_echo"] is False
 
 
+def test_reordered_incoming_is_an_echo_even_with_no_answer_in_it():
+    # The incoming's words in another order, with no word of its own: an echo, not a reply.
+    incoming = "where is the bike lock"
+    assert ec.check_reply("the lock is where bike", incoming, [])["not_echo"] is False
 
 
 def test_script_mismatch_is_flagged():
