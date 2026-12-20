@@ -358,10 +358,11 @@ below the 60% bar. `--min-content-words` moves that minimum (default 3): at 1 ev
 with any content word is judged, so a short answer counts instead of leaving the denominator. With the real adapter
 it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 
-`on_topic_by_script` splits the on-topic rate by the script of the message answered (`latin`,
-`cyrillic`, `none`): the floor matches exact words against an English and a Russian stopword list, and
-Russian inflects, so it is harder on Russian, and a pooled rate over mixed scripts hides that. Read on
-topic per script, not only pooled.
+`on_topic_by_script` splits the on-topic rate by the script family of the message answered, the first
+word of a letter's Unicode name (`latin`, `cyrillic`, `greek`, `arabic`, `cjk` for Han/hiragana/katakana,
+`none`): the floor matches exact words against an English and a Russian stopword list, and Russian
+inflects, so it is harder on Russian, and a pooled rate over mixed scripts hides that. Read on topic per
+script, not only pooled.
 
 `on_topic_by_reuse` splits the same judged replies at a reuse share of 0.5 (the share of a reply's
 word bigrams that also occur in the chat): `mostly_reused` on one side, `mostly_new` on the other. An

@@ -169,7 +169,13 @@ def reuse_share(reply: str, recent: list[str]) -> float | None:
 
 
 def dominant_script(text: str) -> str | None:
-    """'cyrillic' or 'latin' by letter count, 'other' for other letters, None when there are no letters."""
+    """The dominant script family of `text` by letter count, None when it has no letters.
+
+    A family is the first word of a character's Unicode name, lowercased ("GREEK SMALL LETTER ALPHA" is
+    "greek"), so Greek and Arabic are told apart instead of both being "other". Han, hiragana and katakana
+    share the family "cjk": a Japanese sentence mixes them, and calling that a script mismatch would be
+    wrong. A character with no name is "other". A tie breaks by the larger family name, never by text order.
+    """
 
     counts: dict[str, int] = {}
     for ch in text:
@@ -179,11 +185,12 @@ def dominant_script(text: str) -> str | None:
             name = unicodedata.name(ch)
         except ValueError:
             name = "OTHER"
-        key = "cyrillic" if name.startswith("CYRILLIC") else "latin" if name.startswith("LATIN") else "other"
+        key = name.split()[0].lower()
+        key = "cjk" if key in ("cjk", "hiragana", "katakana") else key
         counts[key] = counts.get(key, 0) + 1
     if not counts:
         return None
-    return max(counts, key=lambda k: (counts[k], k))  # a tie breaks by name, never by text order
+    return max(counts, key=lambda k: (counts[k], k))
 
 
 # Fixed llama.cpp sampling seed for eval replies: two runs with the same adapter and window compare, not sampling noise.
