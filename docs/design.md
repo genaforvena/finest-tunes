@@ -136,6 +136,14 @@ text and failed in real use. So six independent checks, and the model counts onl
    same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect. Of those
    40 replies 12 have no margin to compute (turn 0 has one turn of history), so counting them as failures
    gives 55.0%, below the 60% bar: read that bar on the conservative rate too (docs/recipe.md).
+   The context-sensitive bar is not passed for free: with the corrected baseline, a scorer that ignores
+   the messages and scores only the reply, or reads only the last turn, passes 0 of 77, so passing it
+   needs the earlier turns' contents in their real order. But a fixed order can still be gamed: a scorer
+   that rewards exactly the words of the turn just before the answered one, answered by repeating it,
+   passes 25 of 77 (32.5% of the replies it could judge, 27.8% counting the unjudged replies as failures;
+   20 of the 49 long-chat replies, 0 of 28 short-chat ones) though it is on topic 0% of the time, and the
+   same reader repeating the *first* turn passes 29 of 77 (37.7% / 32.2%). Both are below 60%, but not 0,
+   so read a margin pass together with the other checks (docs/acceptance.md, row 3.7).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
    28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
