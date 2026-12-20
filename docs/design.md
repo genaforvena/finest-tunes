@@ -187,9 +187,14 @@ text and failed in real use. So six independent checks, and the model counts onl
    The floor matches exact tokens and the stopword list is English, so it is harder on Russian: an
    equally coherent Russian reply usually inflects the context's words instead of repeating them.
    On twelve hand-written English/Russian reply pairs with the same content (deterministic replay of
-   `check_reply`, no model, no real data) English passes 9 of 12 and Russian 7 of 12, and in the
-   stored short-chat runs the Russian chats give 0 of 7 judged replies on topic against 3 of 28 for
-   the Latin ones. Read the on-topic rate per script, not only pooled.
+   `check_reply`, no model, no real data) English passes 9 of 12 and Russian 7 of 12. In the stored
+   short-chat runs (window 50 and window 8, min 1) the Russian chats give 0 of 7 judged replies on
+   topic against 3 of 28 for the Latin ones, and pooled over the eight stored reply sets (replayed
+   through `check_reply`) it is 26 of 44 (59.1%) Cyrillic against 487 of 530 (91.9%) Latin. So
+   `run_dialogues` records the script of the message answered and `summarise` prints
+   `on_topic_by_script` beside the pooled rate. A pooled rate over mixed scripts is not a topic
+   reading until it is read per script.
+
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if

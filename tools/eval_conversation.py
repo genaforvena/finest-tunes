@@ -248,8 +248,8 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
             reply, ended = str(got), getattr(got, "ended", None)
             recent = [m["content"] for m in history]  # the whole chat so far within the window, oldest first
             checks = check_reply(reply, incoming, recent, min_content_words=min_content_words)
-            record = {"dialogue": dialogue["name"], "turn": turn, "checks": checks, "margin": None,
-                      "cut_by_time": ended == "time"}
+            record = {"dialogue": dialogue["name"], "turn": turn, "script": dominant_script(incoming),
+                      "checks": checks, "margin": None, "cut_by_time": ended == "time"}
             if loglik is not None:
                 margin = context_margin(loglik, history, reply, seed=chat_id * 1000 + turn)
                 checks["context_sensitive"] = None if margin is None else margin >= MARGIN
@@ -263,7 +263,9 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     """Counts and pass rates per check. No text.
 
     `rate` counts applicable replies only; `rate_if_undecided_failed` counts every undecided reply as a
-    failure, so a check whose `None` replies are silently skipped cannot read as cleared on the subset alone."""
+    failure, so a check whose `None` replies are silently skipped cannot read as cleared on the subset alone.
+    `on_topic_by_script` splits on topic by the script of the message answered: the stopword list is English,
+    so the floor is harder on Russian and a pooled rate can hide that."""
     out: dict[str, Any] = {"replies": len(records), "cut_by_time": sum(1 for r in records if r.get("cut_by_time"))}
     names = sorted({k for r in records for k in r["checks"]})
     for name in names:
@@ -272,6 +274,17 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
         out[name] = {"applicable": len(vals), "passed": passed,
                      "rate": round(passed / len(vals), 3) if vals else None,
                      "rate_if_undecided_failed": round(passed / len(records), 3) if records else None}
+    by_script: dict[str, dict[str, int]] = {}
+    for r in records:
+        script, judged = r.get("script") or "none", r["checks"].get("on_topic")
+        if judged is None:
+            continue
+        row = by_script.setdefault(script, {"applicable": 0, "passed": 0})
+        row["applicable"] += 1
+        row["passed"] += bool(judged)
+    for row in by_script.values():
+        row["rate"] = round(row["passed"] / row["applicable"], 3)
+    out["on_topic_by_script"] = dict(sorted(by_script.items()))
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
     return out

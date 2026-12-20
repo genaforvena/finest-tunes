@@ -209,6 +209,7 @@ def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
     assert seen[0][1] == ["user"]
     assert seen[1][1] == ["user", "assistant", "user"]
     assert seen[2][1] == ["user", "assistant", "user", "assistant", "user"]
+    assert [r["script"] for r in records] == ["latin", "latin", "latin"]
 
 
 def test_run_dialogues_keeps_only_the_memory_window_of_turns():
@@ -262,7 +263,27 @@ def test_summarise_reports_counts_and_rates_without_text():
     assert s["not_echo"] == {"applicable": 2, "passed": 1, "rate": 0.5, "rate_if_undecided_failed": 0.5}
     assert s["same_script"] == {"applicable": 1, "passed": 1, "rate": 1.0, "rate_if_undecided_failed": 0.5}
     assert s["mean_margin_nats_per_token"] == 0.04
+    assert s["on_topic_by_script"] == {}
     assert "Seven" not in json.dumps(s)
+
+
+def test_summarise_splits_on_topic_by_the_script_answered():
+    # The floor is harder on Russian (English stopwords, exact tokens), so a pooled rate must not hide it:
+    # two Latin replies pass, one Russian and one undecided reply are counted apart.
+    records = [
+        {"script": "latin", "checks": {"on_topic": True}, "margin": None},
+        {"script": "latin", "checks": {"on_topic": True}, "margin": None},
+        {"script": "cyrillic", "checks": {"on_topic": False}, "margin": None},
+        {"script": "cyrillic", "checks": {"on_topic": None}, "margin": None},
+        {"script": None, "checks": {"on_topic": True}, "margin": None},
+    ]
+    s = ec.summarise(records)
+    assert s["on_topic"] == {"applicable": 4, "passed": 3, "rate": 0.75, "rate_if_undecided_failed": 0.6}
+    assert s["on_topic_by_script"] == {
+        "cyrillic": {"applicable": 1, "passed": 0, "rate": 0.0},
+        "latin": {"applicable": 2, "passed": 2, "rate": 1.0},
+        "none": {"applicable": 1, "passed": 1, "rate": 1.0},
+    }
 
 
 def test_load_dialogues_accepts_the_shape_and_rejects_others(tmp_path):
