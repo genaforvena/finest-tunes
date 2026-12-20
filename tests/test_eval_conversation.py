@@ -94,6 +94,16 @@ def test_topic_floor_fails_a_reply_with_no_shared_words_and_passes_one_with_shar
     assert on["on_topic"] is True
 
 
+def test_topic_floor_passes_a_pure_copy_of_the_chat_known_limit():
+    # Known limit, pinned so a change is deliberate: the floor asks whether a reply's words occur in the chat,
+    # and a reply that is only the chat's own earlier turns (no answer at all) passes it. On the eight stored
+    # reply sets at min 1, every one of the 273 replies with a verbatim run of 12+ words from the chat is on
+    # topic, against 269 of the 438 without one, so the floor mostly rewards having earlier text to reuse.
+    recent = ["The oven runs hot, so be careful.", "Should I add more sugar?"]
+    parrot = " ".join(recent)
+    assert ec.check_reply(parrot, "And the lemon, how many?", recent)["on_topic"] is True
+
+
 def test_topic_matches_the_whole_chat_not_only_the_last_turns():
     # The topic was set earlier in the chat; a coherent answer may echo it without any word from the last turns.
     earlier = ["My bike chain keeps slipping badly.", "We should look at it on saturday.", "Fine."]
