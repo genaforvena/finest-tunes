@@ -658,3 +658,17 @@ def test_template_head_check_rejects_a_cut_prompt_that_quotes_the_head_later():
     with_wall = [{"role": "system", "content": "wall text"}] + messages
     assert ec.template_head_kept(with_wall, kept, default_head) is False
     assert ec.template_head_kept(with_wall, "system:wall text\n" + cut, default_head) is True
+
+
+def test_template_head_check_is_undecided_when_the_only_turn_was_cut():
+    # One turn longer than the room: prompt_ids keeps its end, so the turn's start (and the head) is gone.
+    # The turn quotes the head near its end, where it survives: a found head is not proof when no turn is whole.
+    default_head = "you are a helpful assistant."
+    messages = [{"role": "user", "content": "word " * 900 + "you are a helpful assistant."}]
+    cut = "word " * 900 + "you are a helpful assistant."
+    assert ec.template_head_kept(messages, cut, default_head) is None
+    # a whole turn still found after the head keeps the decisive True/False
+    whole = [{"role": "user", "content": "short question"}, {"role": "user", "content": "x" * 400}]
+    assert ec.template_head_kept(whole, "system:" + default_head + "\nuser:short question\nuser:" + "x" * 400,
+                                 default_head) is True
+    assert ec.template_head_kept(whole, "user:short question\nuser:" + "x" * 400, default_head) is False

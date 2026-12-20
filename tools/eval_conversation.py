@@ -235,7 +235,9 @@ def template_head_kept(messages: list[dict[str, str]], rendered: str, default_he
     preamble. Truncation that cuts the prompt's start can remove it, and then the reply is judged on a prompt the
     bot never sends. `rendered` is the prompt text the reply model received. A head found anywhere is not
     enough: a turn can quote its words (a user writing "you are a helpful assistant" made a cut prompt pass), so
-    the head must occur before the first turn's text. None when there is no head to compare against."""
+    the head must occur before the first turn's text. A turn whose own start was cut cannot be found in
+    `rendered` at all, and the head quoted inside it would then pass: undecided (None) when no turn is found,
+    since the prompt's start is not known to be intact. None when there is no head to compare against."""
     head = (messages[0]["content"] if messages and messages[0].get("role") == "system" else default_head).strip()
     if not head:
         return None
@@ -243,7 +245,9 @@ def template_head_kept(messages: list[dict[str, str]], rendered: str, default_he
     if at < 0:
         return False
     first_turn = min((i for m in messages[1:] if m.get("content") and (i := rendered.find(m["content"])) >= 0),
-                     default=len(rendered))
+                     default=None)
+    if first_turn is None:
+        return None
     return at < first_turn
 
 
