@@ -31,11 +31,22 @@ Nothing here needs the Mishe tooling that maintains this repository: a plain che
 below are enough.
 Steps 1 to 7 have commands; step 8 (replies from your account) is pieces with tests and no command yet.
 
-You need Python 3.10 or newer (see `pyproject.toml`), `git`, and (for the GPU steps) one 12 GB CUDA GPU. The data and test
-steps need nothing else; training and serving install their own packages. Keep about 12 GB of free disk
-(the 8.3 GB base weights plus a run directory of a few GB: each saved checkpoint is about 0.5 GB, so
-delete old ones when space is tight); a 1,344-step real LoRA run took about five hours on one 12 GB GPU
-(roughly 14 seconds a step), while the CPU smoke run takes minutes.
+You need:
+
+- Python 3.10 or newer (`pyproject.toml` says `requires-python = ">=3.10"`);
+- `git`;
+- no account for steps 1, 3 and 4 (and the data and test steps in general): they run with the standard
+  library alone. The tokenizer files download from a public Hugging Face repo, so no Hugging Face
+  account or token is needed for them; `transformers` and its packages are installed by the steps
+  that need them;
+- for the real data, your own Telegram export (step 2) or a Telethon session, which logs in as your
+  account;
+- for the GPU steps, one 12 GB CUDA GPU, and about 12 GB of free disk (the 8.3 GB base weights plus a
+  run directory of a few GB: each saved checkpoint is about 0.5 GB, so delete old ones when space is
+  tight). A 1,344-step real LoRA run took about five hours on one 12 GB GPU (roughly 14 seconds a
+  step); the CPU smoke run takes minutes;
+- the owner for four rows (3.6, 4.5, 5.2, 7.7): someone has to take the blind test, judge the clone,
+  decide about sharing the adapter and give the go-ahead for the first real run against the account.
 
 ```sh
 git clone <this repository>
