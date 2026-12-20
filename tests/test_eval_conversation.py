@@ -331,9 +331,11 @@ def test_summarise_splits_on_topic_by_chat():
     ]
     s = ec.summarise(records)
     assert s["on_topic"] == {"applicable": 3, "passed": 2, "rate": 0.667, "rate_if_undecided_failed": 0.5}
+    # Each chat also carries the conservative rate the bar reads: undecided replies count as failures.
     assert s["on_topic_by_chat"] == {
-        "s01": {"applicable": 2, "passed": 1, "rate": 0.5},
-        "s13-long": {"applicable": 1, "passed": 1, "rate": 1.0},
+        "s01": {"applicable": 2, "passed": 1, "replies": 2, "rate": 0.5, "rate_if_undecided_failed": 0.5},
+        "s13-long": {"applicable": 1, "passed": 1, "replies": 2, "rate": 1.0,
+                     "rate_if_undecided_failed": 0.5},
     }
     # A real run's chat key is the bot's chat id (an int); the summary keys are strings and still sort.
     numeric = ec.summarise([{"dialogue": 12345, "checks": {"on_topic": True}, "margin": None},
@@ -383,6 +385,25 @@ def test_bar_verdict_reads_the_exact_count_not_the_rounded_rate():
                                       + [{"checks": {"same_script": False}, "margin": None}]
                                       + [{"checks": {}, "margin": None}]))
     assert thin["same_script"] == {"bar": 0.95, "rate": 0.905, "pass": False}
+
+
+def test_bar_verdict_worst_chat_fails_undecided_replies():
+    # The per-chat reading must count undecided replies as failures like the pool: a chat with 19 passes
+    # and 81 undecided replies is 0.19, so it fails the 70% bar even though its judged replies all pass.
+    records = ([{"dialogue": "half", "checks": {"on_topic": True}, "margin": None}] * 19
+               + [{"dialogue": "half", "checks": {"on_topic": None}, "margin": None}] * 81
+               + [{"dialogue": "full", "checks": {"on_topic": True}, "margin": None}] * 200)
+    s = ec.summarise(records)
+    assert s["on_topic"]["rate_if_undecided_failed"] == 0.73  # the pool clears 70%
+    v = ec.bar_verdict(s)["on_topic"]
+    assert v["worst_chat"] == {"chat": "half", "rate": 0.19, "pass": False}
+    assert v["pass"] is False
+    # A chat whose replies were all undecided is 0 of its replies, not a clean chat: the per-chat rate
+    # has no judged reply to show (None) while the conservative one is 0.0.
+    s2 = ec.summarise([{"dialogue": "c", "checks": {"on_topic": None}, "margin": None}])
+    assert s2["on_topic_by_chat"]["c"] == {"applicable": 0, "passed": 0, "replies": 1, "rate": None,
+                                          "rate_if_undecided_failed": 0.0}
+    assert ec.bar_verdict(s2)["on_topic"]["worst_chat"] == {"chat": "c", "rate": 0.0, "pass": False}
 
 
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():

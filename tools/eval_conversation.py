@@ -448,16 +448,21 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     out["on_topic_by_reuse"] = dict(sorted(reuse.items()))
     # Per chat, because the pooled rate is carried by the fifty-turn chat: at the default min 3 the long chat
     # is 382 of 391 on topic and ten of the twelve short chats are below the 70% bar (docs/acceptance.md, 3.7).
+    # Counted the way the bar reads it: undecided replies count as failures, so a chat whose replies were
+    # mostly undecided cannot read as a clean chat (19 of 100 passing, 81 undecided, is 0.19, not 1.0).
     by_chat: dict[str, dict[str, int]] = {}
     for r in records:
+        row = by_chat.setdefault(str(r.get("dialogue") or "none"),
+                                 {"applicable": 0, "passed": 0, "replies": 0})
+        row["replies"] += 1
         judged = r["checks"].get("on_topic")
         if judged is None:
             continue
-        row = by_chat.setdefault(str(r.get("dialogue") or "none"), {"applicable": 0, "passed": 0})
         row["applicable"] += 1
         row["passed"] += bool(judged)
     for row in by_chat.values():
-        row["rate"] = round(row["passed"] / row["applicable"], 3)
+        row["rate"] = round(row["passed"] / row["applicable"], 3) if row["applicable"] else None
+        row["rate_if_undecided_failed"] = round(row["passed"] / row["replies"], 3)
     out["on_topic_by_chat"] = dict(sorted(by_chat.items()))
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
@@ -480,9 +485,10 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
 
     For on_topic the pooled rate is not the whole reading: it is carried by the fifty-turn chat, so the
     verdict also names the worst chat's rate and fails when a chat is below the bar even if the pool
-    clears it (if a chat has judged replies at all). A check with no applicable reply is undecided, never
-    passed. `passed` is true only when every check clears. A `rate` is rounded for display; `pass` is read
-    from the exact counts, so a chat at 0.95 displayed can fail a 95% bar when its count is under it."""
+    clears it (every chat has replies, so every chat is judged). A check with no applicable reply is
+    undecided, never passed. `passed` is true only when every check clears. A `rate` is rounded for display;
+    `pass` is read from the exact counts, so a chat at 0.95 displayed can fail a 95% bar when its count is
+    under it."""
 
     out: dict[str, Any] = {}
     replies = summary.get("replies") or 0
@@ -492,16 +498,19 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
             out[name] = {"bar": bar, "rate": None, "pass": None}
             continue
         rate = row["rate_if_undecided_failed"]
-        # The conservative rate is passed over every record; read it from the counts when they are there.
-        cleared = (_clears(row["passed"], replies, bar) if replies and "passed" in row
-                   else rate >= bar)
+        # The rate is passed over every record; when the counts are there they are exact and also say
+        # whether any reply was judged at all (a run of all-undecided replies is not a 0% failure).
+        cleared = (_clears(row["passed"], replies, bar) if replies and row.get("applicable")
+                   and "passed" in row else rate >= bar)
         entry: dict[str, Any] = {"bar": bar, "rate": rate, "pass": cleared}
         if name == "on_topic":
             per_chat = summary.get("on_topic_by_chat") or {}
             if per_chat:
-                worst = min(per_chat, key=lambda k: Fraction(per_chat[k]["passed"], per_chat[k]["applicable"]))
-                worst_clears = _clears(per_chat[worst]["passed"], per_chat[worst]["applicable"], bar)
-                entry["worst_chat"] = {"chat": worst, "rate": per_chat[worst]["rate"], "pass": worst_clears}
+                worst = min(per_chat, key=lambda k: Fraction(per_chat[k]["passed"], per_chat[k]["replies"]))
+                row = per_chat[worst]
+                worst_clears = _clears(row["passed"], row["replies"], bar)
+                entry["worst_chat"] = {"chat": worst,
+                                       "rate": row["rate_if_undecided_failed"], "pass": worst_clears}
                 entry["pass"] = entry["pass"] and worst_clears
         out[name] = entry
     out["passed"] = all(v["pass"] for v in out.values())
