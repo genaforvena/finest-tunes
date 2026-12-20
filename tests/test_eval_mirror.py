@@ -89,6 +89,9 @@ def test_below_min_n_gives_no_verdict():
 def test_empty_clone_is_insufficient():
     rep = em.evaluate(["a b c d e"] * 40, [], splits=10, min_n=30)
     assert rep["verdict"] == "INSUFFICIENT"
+    # The empty side takes the early return; the closeness key must still be present and null
+    # (found by keeper: it was omitted entirely).
+    assert rep["clone_within_spread"] is None
 
 
 def test_blank_clone_replies_are_far_not_close():

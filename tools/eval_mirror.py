@@ -114,6 +114,9 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
     """Return a report dict of counts and distances. Never includes text."""
     report = {"owner_n": len(owner), "clone_n": len(clone), "min_n": min_n}
     if len(owner) < 4 or not clone:
+        # Same contract as the min-n branch: no closeness answer without both sides, but the key is
+        # always present so a consumer reads null, not a KeyError (found by keeper).
+        report["clone_within_spread"] = None
         report["verdict"] = "INSUFFICIENT"
         return report
     spread = null_spread(owner, seed, splits)
