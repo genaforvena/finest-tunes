@@ -435,6 +435,19 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     for row in reuse.values():
         row["rate"] = round(row["passed"] / row["applicable"], 3)
     out["on_topic_by_reuse"] = dict(sorted(reuse.items()))
+    # Per chat, because the pooled rate is carried by the fifty-turn chat: at the default min 3 the long chat
+    # is 382 of 391 on topic and ten of the twelve short chats are below the 70% bar (docs/acceptance.md, 3.7).
+    by_chat: dict[str, dict[str, int]] = {}
+    for r in records:
+        judged = r["checks"].get("on_topic")
+        if judged is None:
+            continue
+        row = by_chat.setdefault(str(r.get("dialogue") or "none"), {"applicable": 0, "passed": 0})
+        row["applicable"] += 1
+        row["passed"] += bool(judged)
+    for row in by_chat.values():
+        row["rate"] = round(row["passed"] / row["applicable"], 3)
+    out["on_topic_by_chat"] = dict(sorted(by_chat.items()))
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
     return out

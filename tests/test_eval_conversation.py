@@ -321,6 +321,26 @@ def test_summarise_splits_on_topic_by_reuse():
     }
 
 
+def test_summarise_splits_on_topic_by_chat():
+    # The pooled rate can be carried by one chat (the fifty-turn one), so each chat gets its own count.
+    records = [
+        {"dialogue": "s01", "checks": {"on_topic": True}, "margin": None},
+        {"dialogue": "s01", "checks": {"on_topic": False}, "margin": None},
+        {"dialogue": "s13-long", "checks": {"on_topic": True}, "margin": None},
+        {"dialogue": "s13-long", "checks": {"on_topic": None}, "margin": None},
+    ]
+    s = ec.summarise(records)
+    assert s["on_topic"] == {"applicable": 3, "passed": 2, "rate": 0.667, "rate_if_undecided_failed": 0.5}
+    assert s["on_topic_by_chat"] == {
+        "s01": {"applicable": 2, "passed": 1, "rate": 0.5},
+        "s13-long": {"applicable": 1, "passed": 1, "rate": 1.0},
+    }
+    # A real run's chat key is the bot's chat id (an int); the summary keys are strings and still sort.
+    numeric = ec.summarise([{"dialogue": 12345, "checks": {"on_topic": True}, "margin": None},
+                            {"dialogue": 999, "checks": {"on_topic": False}, "margin": None}])
+    assert list(numeric["on_topic_by_chat"]) == ["12345", "999"]
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)

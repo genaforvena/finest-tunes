@@ -374,6 +374,12 @@ whether the reply's words occur in the chat. A reply with no bigram (one word or
 side. On the eight stored reply sets at `--min-content-words` 1, all 323 mostly-reused replies are on
 topic against 216 of 381 mostly-new ones, so read the pooled rate with that split, not alone.
 
+`on_topic_by_chat` is the same judged replies counted per chat, keyed by the chat's name or id. The
+pooled rate is not an average over chats: the fifty-turn chat alone is 400 of 720 stored replies, so
+read the bar against the worst chat. At the default minimum on the eight stored reply sets the worst
+chat is 0% in seven of the eight runs (12 or 13 chats each) and the best is 100%, while the pooled
+rate is 82.4% (533 of 647).
+
 A run can stall with no reply and no error message. On an idle GPU one short-chat run produced
 nothing for about 15 minutes and was stopped, while the same script finished in 157 s and 172 s on
 other runs, and the 172 s rerun's summary is byte-identical to the 157 s one: the stall is
