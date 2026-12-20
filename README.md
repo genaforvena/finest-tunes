@@ -49,8 +49,9 @@ what is `verified` there.
    failures). The not-echo check counts the answered message only as whole words, so "is a test"
    does not count inside "tester", it flags the incoming repeated with its words in another order, and a
    short incoming repeated with filler ("Why not" for "Why?") is an echo too (row 3.7). The summary
-   also splits on topic by script, because the floor matches exact words and Russian inflects, so it
-   is harder on Russian replies; read that rate per script, not only pooled. A reply that only reuses
+   also splits on topic by script (a fullwidth letter or one with a combining accent counts as its
+   plain script), because the floor matches exact words and Russian inflects, so it is harder on
+   Russian replies; read that rate per script, not only pooled. A reply that only reuses
    words already in the chat passes whether or not it answers: 271 of the 711 stored replies at min 1
    bring no new content word and all pass, so the pooled rate falls from 75.8% to 60.9% (or 37.7% if
    they count as failures) when they are set aside. A pooled on-topic rate
