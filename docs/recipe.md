@@ -365,9 +365,9 @@ topic per script, not only pooled.
 `on_topic_by_reuse` splits the same judged replies at a reuse share of 0.5 (the share of a reply's
 word bigrams that also occur in the chat): `mostly_reused` on one side, `mostly_new` on the other. An
 on-topic pass on the reused side is weak evidence that the reply answered, because the floor only asks
-whether the reply's words occur in the chat. On the eight stored reply sets at `--min-content-words` 1,
-all 323 mostly-reused replies are on topic against 216 of 381 mostly-new ones, so read the pooled rate
-with that split, not alone.
+whether the reply's words occur in the chat. A reply with no bigram (one word or none) is in neither
+side. On the eight stored reply sets at `--min-content-words` 1, all 323 mostly-reused replies are on
+topic against 216 of 381 mostly-new ones, so read the pooled rate with that split, not alone.
 
 A run can stall with no reply and no error message. On an idle GPU one short-chat run produced
 nothing for about 15 minutes and was stopped, while the same script finished in 157 s and 172 s on
