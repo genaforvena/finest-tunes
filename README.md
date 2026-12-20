@@ -35,8 +35,10 @@ what is `verified` there.
    window of 50 turns the fifty-turn chat passes the on-topic check (42 of 50) but the twelve short
    chats do not (3 of 35 at seed 0, 5 of 35 at seed 1), so the shortfall is the short chats'. The
    untuned base model misses the same on-topic bar on those chats (23 of 40), so the floor is not
-   only an adapter problem; its run and the adapter's differ in reply length, so the two are not
-   compared directly yet. The on-topic check is also weaker than its name says: it counts shared
+   only an adapter problem. Capping both runs at 32 new tokens keeps the base's lead (on topic 23 of
+   40 against the adapter's 3 of 34, base ahead in 10 of 12 chats), so it is not only the base's longer
+   replies; the cap bounds length without matching it (the base hit the cap on all 40 replies, the
+   adapter stopped early on 34). The on-topic check is also weaker than its name says: it counts shared
    words (after dropping common function words), so it mostly rewards having earlier text to
    reuse, and it leaves replies with fewer than three content words out of its rate
    (`--min-content-words` changes that; the summary also prints the rate with those counted as
