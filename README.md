@@ -54,7 +54,9 @@ what is `verified` there.
    is not a binomial one: replies in a chat share its history and style, and the fifty-turn chat is
    400 of 720 stored replies, so the stored sets' 75.8% has a Wilson interval of 72.5-78.8% but a
    chat-cluster bootstrap of 42.5-88.6%. Read the bar against the worst chat too, not only the pooled
-   count. A blank reply counts as a topic failure, not an undecided reply.
+   count. A blank reply counts as a topic failure, not an undecided reply, and a reply of only
+   invisible characters (a control character such as NUL included) is blank too, so it cannot slip
+   the non-empty bar.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
