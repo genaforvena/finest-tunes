@@ -362,6 +362,23 @@ def test_bar_verdict_reads_the_worst_chat_and_the_conservative_rate():
     assert ec.bar_verdict(thin)["non_empty"] == {"bar": 1.0, "rate": 0.5, "pass": False}
 
 
+def test_bar_verdict_reads_the_exact_count_not_the_rounded_rate():
+    # 113 of 119 same-script replies is 0.9496: it displays as 0.95 but does not clear a 95% bar.
+    records = ([{"checks": {"same_script": True}, "margin": None}] * 113
+               + [{"checks": {"same_script": False}, "margin": None}] * 6)
+    s = ec.summarise(records)
+    assert s["same_script"]["rate"] == 0.95  # rounded for display
+    assert ec.bar_verdict(s)["same_script"] == {"bar": 0.95, "rate": 0.95, "pass": False}
+    # Exactly at the bar clears it: 19 of 20 is 0.95.
+    at = ec.bar_verdict(ec.summarise([{"checks": {"same_script": True}, "margin": None}] * 19
+                                    + [{"checks": {"same_script": False}, "margin": None}]))
+    assert at["same_script"]["pass"] is True
+    # The worst chat is chosen and judged on its count too: 142 of 203 is 0.6995, which displays 0.7.
+    chat = [{"dialogue": "c", "checks": {"on_topic": i < 142}, "margin": None} for i in range(203)]
+    v = ec.bar_verdict(ec.summarise(chat))["on_topic"]
+    assert v["worst_chat"] == {"chat": "c", "rate": 0.7, "pass": False}
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)

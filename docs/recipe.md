@@ -389,6 +389,10 @@ passes. The bars are a floor, not a verdict that the clone answers well: the on-
 bag-of-words overlap, so it cannot tell an answer from the same words rearranged, and the owner's blind
 test (row 3.6) is the check that reads that.
 
+The displayed rates are rounded to three places, but `pass` is read from the exact counts: 113 of 119
+same-script replies prints 0.95 and does not clear the 95% bar, while 19 of 20 does. So a rate that
+reads exactly at a bar can still be a fail; read the count if it matters.
+
 A run can stall with no reply and no error message. On an idle GPU one short-chat run produced
 nothing for about 15 minutes and was stopped, while the same script finished in 157 s and 172 s on
 other runs, and the 172 s rerun's summary is byte-identical to the 157 s one: the stall is

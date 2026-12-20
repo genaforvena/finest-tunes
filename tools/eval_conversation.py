@@ -29,6 +29,7 @@ import sys
 import unicodedata
 from collections import Counter
 from collections.abc import Callable
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -463,29 +464,45 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     return out
 
 
+def _clears(passed: int, total: int, bar: float) -> bool:
+    """Whether `passed` of `total` reaches `bar`, compared as exact counts.
+
+    The displayed rates are rounded to three places, so a count just under a bar can read as clearing it
+    (113 of 119 is 0.9496 and prints 0.95). The bar is on the ratio itself, written exactly from its decimal
+    text (0.95 is 19/20), so 19 of 20 clears it and 113 of 119 does not."""
+    if total <= 0:
+        return False
+    return Fraction(passed, total) >= Fraction(str(bar))
+
+
 def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
     """Each check's rate against its bar, read conservatively: undecided replies count as failures.
 
     For on_topic the pooled rate is not the whole reading: it is carried by the fifty-turn chat, so the
     verdict also names the worst chat's rate and fails when a chat is below the bar even if the pool
     clears it (if a chat has judged replies at all). A check with no applicable reply is undecided, never
-    passed. `passed` is true only when every check clears."""
+    passed. `passed` is true only when every check clears. A `rate` is rounded for display; `pass` is read
+    from the exact counts, so a chat at 0.95 displayed can fail a 95% bar when its count is under it."""
 
     out: dict[str, Any] = {}
+    replies = summary.get("replies") or 0
     for name, bar in BARS.items():
         row = summary.get(name)
         if not row or row.get("rate_if_undecided_failed") is None:
             out[name] = {"bar": bar, "rate": None, "pass": None}
             continue
         rate = row["rate_if_undecided_failed"]
-        entry: dict[str, Any] = {"bar": bar, "rate": rate, "pass": rate >= bar}
+        # The conservative rate is passed over every record; read it from the counts when they are there.
+        cleared = (_clears(row["passed"], replies, bar) if replies and "passed" in row
+                   else rate >= bar)
+        entry: dict[str, Any] = {"bar": bar, "rate": rate, "pass": cleared}
         if name == "on_topic":
             per_chat = summary.get("on_topic_by_chat") or {}
             if per_chat:
-                worst = min(per_chat, key=lambda k: per_chat[k]["rate"])
-                entry["worst_chat"] = {"chat": worst, "rate": per_chat[worst]["rate"],
-                                      "pass": per_chat[worst]["rate"] >= bar}
-                entry["pass"] = entry["pass"] and entry["worst_chat"]["pass"]
+                worst = min(per_chat, key=lambda k: Fraction(per_chat[k]["passed"], per_chat[k]["applicable"]))
+                worst_clears = _clears(per_chat[worst]["passed"], per_chat[worst]["applicable"], bar)
+                entry["worst_chat"] = {"chat": worst, "rate": per_chat[worst]["rate"], "pass": worst_clears}
+                entry["pass"] = entry["pass"] and worst_clears
         out[name] = entry
     out["passed"] = all(v["pass"] for v in out.values())
     return out
