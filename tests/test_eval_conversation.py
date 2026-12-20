@@ -145,6 +145,15 @@ def test_topic_floor_does_not_pass_on_russian_function_words_alone():
     assert ru_on["on_topic"] is True
 
 
+@pytest.mark.xfail(reason="the Russian list lacks relative pronouns and adverbs (который, тогда, потом, тут), "
+                         "so filler still counts as topic (evaluator, 2026-12-20)", strict=False)
+def test_topic_floor_does_not_pass_on_russian_pronoun_and_adverb_filler():
+    # Same shape as the test above with other common function words: the reply shares nothing but filler.
+    ru = ec.check_reply("Который тогда потом тут ведь значит просто.", "Правда?",
+                        ["Мы тут потом который значит просто."])
+    assert ru["on_topic"] is not True
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)
