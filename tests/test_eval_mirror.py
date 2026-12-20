@@ -81,6 +81,9 @@ def test_below_min_n_gives_no_verdict():
     clone = _messages(rng, 10, WORDS_A)
     rep = em.evaluate(owner, clone, splits=50, min_n=30)
     assert rep["verdict"] == "INSUFFICIENT"
+    # A boolean "true" next to INSUFFICIENT reads as "close anyway": with too few texts there is no
+    # closeness answer, only diagnostic distances (reported by a user of the tool).
+    assert rep["clone_within_spread"] is None
 
 
 def test_empty_clone_is_insufficient():

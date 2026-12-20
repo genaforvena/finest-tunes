@@ -127,10 +127,7 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
         "owner_vs_owner_median": round(statistics.median(spread), 4),
         "owner_vs_owner_p95": round(hi, 4),
         "owner_vs_clone": round(d_clone, 4),
-        # One-sided on purpose: a clone closer to the owner than the null is not a failure (too-close
-        # copying is row 3.4's job). The null uses halves of the owner's set, so its sample noise is
-        # larger than the clone-vs-owner comparison; the one-sided bar is the conservative direction.
-        "clone_within_spread": d_clone <= hi,
+        "clone_within_spread": None,
         "owner_means": {k: round(v, 3) for k, v in o_prof["means"].items()},
         "clone_means": {k: round(v, 3) for k, v in c_prof["means"].items()},
     })
@@ -139,10 +136,16 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
     blank = sum(1 for x in clone if not x.strip())
     report["clone_blank"] = blank
     if min(len(owner), len(clone)) < min_n:
+        # Too few texts: the null comes from halves of a handful of messages, so a boolean "close"
+        # beside INSUFFICIENT would overstate what the numbers support. Distances stay as diagnostics.
         report["verdict"] = "INSUFFICIENT"
     elif blank:
         report["verdict"] = "FAR"
     else:
+        # One-sided on purpose: a clone closer to the owner than the null is not a failure (too-close
+        # copying is row 3.4's job). The null uses halves of the owner's set, so its sample noise is
+        # larger than the clone-vs-owner comparison; the one-sided bar is the conservative direction.
+        report["clone_within_spread"] = d_clone <= hi
         report["verdict"] = "CLOSE" if report["clone_within_spread"] else "FAR"
     return report
 

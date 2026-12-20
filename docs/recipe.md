@@ -404,7 +404,9 @@ replies, on length, script share, punctuation, emoji, terminal punctuation and c
 and prints counts and distances as JSON, never text. It has no absolute bar: it builds a null from
 your own messages split at random into halves, and the clone counts as CLOSE only if its distance to
 you is no farther than the 95th percentile of that owner-versus-owner spread. Below 30 texts on
-either side it gives no verdict (`INSUFFICIENT`); with enough texts, any blank reply (empty or
+either side it gives no verdict (`INSUFFICIENT`) and `clone_within_spread` is null: the distances
+are still printed as diagnostics, but the spread comes from halves of a handful of messages, so it
+is not a closeness answer. With enough texts, any blank reply (empty or
 whitespace) in the clone's list makes it FAR instead of CLOSE (`clone_blank` counts them). The
 probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
 bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
