@@ -218,9 +218,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    counts each undecided reply as a failure): per stored run, on topic is 78.9-86.7% applicable and
    64.4-86.7% worst case, so every run clears 70% on the applicable rate while four sit at or under
    it worst case (scale 0.75, 64.4%; scale 1.0, 66.7%; scale 0.60 seed 1, 68.9%; seed 2, 70.0%).
-   Which rate answers the 70% bar is a wording decision: the bar is a share of replies, so
-   `rate_if_undecided_failed` is the conservative reading of it, and `rate` is the one the bar has been
-   read against so far. A run is not on-topic-cleared until that reading is settled.
+   Which rate answers the 70% bar is settled: the bar is a share of replies, so
+   `rate_if_undecided_failed` is the reading, and `bar_verdict` in the summary reads every check
+   against it (`rate` is still printed for comparison). The bar is compared as an exact count, not
+   the rounded rate, so a displayed 0.95 can fail a 95% bar (docs/recipe.md).
    The undecided replies are all function words: of the 720 stored replies at min 1, 9 are undecided, and
    every one has no content word left after the stopword list (9 of 9; 3 of them are nothing but
    stopwords). Without any stopword list 4 of the 9 would be judged, all 4 failures; with the English list
