@@ -97,6 +97,14 @@ def test_same_script_does_not_count_two_different_scripts_as_one():
     assert ec.check_reply("مرحبا", "Καλημέρα", [])["same_script"] is False
 
 
+def test_same_script_counts_compatibility_forms_as_another_script():
+    # The script is read from each character's Unicode name without normalizing first, so a fullwidth or
+    # halfwidth form of the same letters is a different family: "Ｗｈｙ" is "fullwidth", "ﾊﾛｰ" is
+    # "halfwidth" against the katakana's "cjk". A model that writes in those forms fails the check.
+    assert ec.check_reply("Ｗｈｙ", "Why?", [])["same_script"] is False
+    assert ec.check_reply("ﾊﾛｰ", "ハロー", [])["same_script"] is False
+
+
 def test_echo_check_does_not_pass_a_doubled_one_word_incoming():
     # A one-word incoming has one word to cover, so the share alone passes any reply that repeats it and
     # adds filler: "Why not" against "Why?" is the incoming doubled. A reply that brings a new content word
