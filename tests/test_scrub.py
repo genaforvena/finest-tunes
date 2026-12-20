@@ -54,6 +54,19 @@ def test_a_long_digit_run_with_separators_is_scrubbed_quickly():
     assert time.perf_counter() - start < 2.0
 
 
+def test_a_long_unseparated_digit_run_is_scrubbed_quickly():
+    # The separator group was optional per digit, so a run with no separators at all backtracked
+    # quadratically: 160k digits took about 20 s before the fix, 0.1 s after it.
+    import time
+
+    text = "1" * 160000
+    start = time.perf_counter()
+    out = scrub.scrub(text)
+    assert time.perf_counter() - start < 2.0
+    assert out.text == text  # longer than any phone or card number, so nothing is replaced
+    assert not out.counts
+
+
 def test_a_decimal_is_ordinary_text_and_not_a_phone():
     out = scrub.scrub("pi is 3.14159265358979 and 0.5")
     assert out.text == "pi is 3.14159265358979 and 0.5"
