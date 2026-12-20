@@ -184,6 +184,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    (что, как, там, ...) changes almost nothing (537 of 647 own, 76 foreign) because most of them are
    shorter than four letters and the length filter already drops them. Applying the stopword list
    before or after the length filter is a no-op for the same reason.
+   The floor matches exact tokens and the stopword list is English, so it is harder on Russian: an
+   equally coherent Russian reply usually inflects the context's words instead of repeating them.
+   On twelve hand-written English/Russian reply pairs with the same content (deterministic replay of
+   `check_reply`, no model, no real data) English passes 9 of 12 and Russian 7 of 12, and in the
+   stored short-chat runs the Russian chats give 0 of 7 judged replies on topic against 3 of 28 for
+   the Latin ones. Read the on-topic rate per script, not only pooled.
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
