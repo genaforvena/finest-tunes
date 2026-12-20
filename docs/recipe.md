@@ -374,11 +374,13 @@ whether the reply's words occur in the chat. A reply with no bigram (one word or
 side. On the eight stored reply sets at `--min-content-words` 1, all 323 mostly-reused replies are on
 topic against 216 of 381 mostly-new ones, so read the pooled rate with that split, not alone.
 
-`on_topic_by_chat` is the same judged replies counted per chat, keyed by the chat's name or id. The
-pooled rate is not an average over chats: the fifty-turn chat alone is 400 of 720 stored replies, so
-read the bar against the worst chat. At the default minimum on the eight stored reply sets the worst
-chat is 0% in seven of the eight runs (12 or 13 chats each) and the best is 100%, while the pooled
-rate is 82.4% (533 of 647).
+`on_topic_by_chat` is the same replies counted per chat, keyed by the chat's name or id, with
+`applicable`, `passed`, `replies`, `rate` (judged replies only, null when none was judged) and
+`rate_if_undecided_failed`. The pooled rate is not an average over chats: the fifty-turn chat alone
+is 400 of 720 stored replies, so read the bar against the worst chat, picked on
+`rate_if_undecided_failed` like the pool. At the default minimum on the eight stored reply sets the
+worst chat is 0% in seven of the eight runs (12 or 13 chats each) and the best is 100%, while the
+pooled rate is 82.4% (533 of 647).
 
 The summary's `bar` block (`bar_verdict`) is each check's rate against the row's pass bar (`BARS`:
 non-empty and not echo 100%, same script 95%, on topic 70%, context-sensitive 60%), read on

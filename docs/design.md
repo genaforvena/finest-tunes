@@ -222,6 +222,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    `rate_if_undecided_failed` is the reading, and `bar_verdict` in the summary reads every check
    against it (`rate` is still printed for comparison). The bar is compared as an exact count, not
    the rounded rate, so a displayed 0.95 can fail a 95% bar (docs/recipe.md).
+   The per-chat reading of on topic uses that same rate: the worst chat is the one with the lowest
+   `rate_if_undecided_failed` (a chat with 19 passes and 81 undecided replies is 0.19, not a clean
+   1.0), and a chat with no judged reply is 0.0 of its replies rather than left out.
    The undecided replies are all function words: of the 720 stored replies at min 1, 9 are undecided, and
    every one has no content word left after the stopword list (9 of 9; 3 of them are nothing but
    stopwords). Without any stopword list 4 of the 9 would be judged, all 4 failures; with the English list
