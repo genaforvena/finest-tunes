@@ -282,8 +282,8 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     failure, so a check whose `None` replies are silently skipped cannot read as cleared on the subset alone.
     A `rate` is a point estimate over replies, not independent samples: a reply's turns share its chat's
     history and style, and in the fifty-turn chat one chat is 400 of 720 stored replies, so the pooled
-    on-topic rate's spread is far wider than a binomial interval on the same count (stored sets: 76.2%
-    pooled, 95% Wilson 73.0-79.2%, chat-cluster bootstrap 43.4-88.9%). Read a bar against the worst chat,
+    on-topic rate's spread is far wider than a binomial interval on the same count (stored sets: 75.8%
+    pooled, 95% Wilson 72.5-78.8%, chat-cluster bootstrap 42.5-88.6%). Read a bar against the worst chat,
     not only the pooled count.
     `on_topic_by_script` splits on topic by the script of the message answered: the stopword list is English,
     so the floor is harder on Russian and a pooled rate can hide that."""
