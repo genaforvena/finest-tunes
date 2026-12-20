@@ -63,6 +63,9 @@ what is `verified` there.
    only the pooled count. A blank reply counts as a topic failure, not an undecided reply, and a reply
    of only invisible characters (a control character such as NUL included) is blank too, so it cannot
    slip the non-empty bar.
+   The summary also gives each check's verdict against its bar, read on the conservative rate
+   (undecided replies count as failures) and on exact counts, with the worst chat's on-topic rate
+   named: a pooled number at or above a bar can still fail, so a chat below it fails the check.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
