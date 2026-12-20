@@ -93,10 +93,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    A pooled rate is a point estimate over replies, not independent samples: a chat's turns share its
    history and style, and the fifty-turn chat alone is 400 of 720 stored replies. The eight stored
    reply sets at min 1 give a pooled 75.8% on topic (539 of 711), 95% Wilson 72.5-78.8%, and a
-   42.5-88.6% bootstrap that resamples whole chats at seed 0 (per-chat rates from 4 of 23 to the long
-   chat's 383 of 400; the seed is not recorded anywhere, and no committed code computes the
-   bootstrap, so the interval is not reproducible from the repository alone). Read a bar against the
-   worst chat, not only the pooled count.
+   42.5-88.6% bootstrap that resamples whole chats at seed 0, 2000 resamples (per-chat rates from 4 of 23
+   to the long chat's 383 of 400). At the default min 3 it is 533 of 647 (82.4%), Wilson 79.3-85.1%,
+   bootstrap 52.3-92.3%. `tools/replay_on_topic_interval.py` reproduces both intervals from the stored
+   reply sets; the bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the
+   seed with it. Read a bar against the worst chat, not only the pooled count.
    An on-topic pass is also weak evidence that the clone answered: of the 711 stored replies judged at
    min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
