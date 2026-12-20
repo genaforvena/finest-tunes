@@ -156,11 +156,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    (1 pass-to-fail, 5 fail-to-pass or undecided). It was then extended with relative pronouns and adverbs
    (который, тогда, потом, тут) and particles and fillers (ведь, значит, просто, ну, вот, вообще, же, ли,
    бы, мол, типа, короче, давай, пожалуйста, плиз) after an evaluator xfail showed the first list still
-   let filler pass: that moves 4 more verdicts at min 3 (all pass-to-fail or pass-to-undecided, none
-   fail-to-pass) and 3 at min 1. With the extended list, by the script of the message answered, Cyrillic
-   passes 33 of 58 at the default min 3 (34 of 77 at min 1) and Latin 500 of 589 (505 of 634). Pooled it
-   is 533 of 647 at min 3 (539 of 711 at min 1), against 536 of 648 (542 of 711) with the first list
-   and 554 of 672 (no list). The rate moves by fewer than the verdict count because
+   let filler pass: that moves 4 verdicts at min 3 and 3 at min 1, all pass-to-fail or
+   pass-to-undecided, none fail-to-pass. With the extended list, by the script of the message answered,
+   Cyrillic passes 33 of 58 at the default min 3 (34 of 77 at min 1) and Latin 500 of 589 (505 of 634).
+   Pooled it is 533 of 647 at min 3 (539 of 711 at min 1), against 536 of 648 (542 of 711) with the
+   first list and 554 of 672 with no list. The rate moves by fewer than the verdict count because
    a flipped reply also changes whether it is judgeable. The Russian model
    replies mostly inflect, so the list rarely meets the exact token it would need, but it stops filler
    like "там было когда" from counting as content. It removes function-word false positives; it does
