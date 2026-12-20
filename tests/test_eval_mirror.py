@@ -112,6 +112,9 @@ def test_blank_clone_replies_are_far_not_close():
     rep = em.evaluate(owner, clone, splits=10, min_n=30)
     assert rep["clone_blank"] == 40
     assert rep["verdict"] == "FAR"
+    # FAR here means "not answered", not "measured far": the key stays null like the INSUFFICIENT branches,
+    # so a consumer that reads the boolean alone never reads a blank clone as within the spread.
+    assert rep["clone_within_spread"] is None
 
 
 def test_report_never_contains_input_text():
