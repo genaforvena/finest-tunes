@@ -30,7 +30,8 @@ what is `verified` there.
    test for you to take (its score reports the chance baseline beside your count, so an uneven key
    cannot read as skill), a memorisation probe, scripted multi-turn chats that check the bot stays
    coherent in context (each reply also scored for being likelier in its real context than in a
-   shuffled one, and for staying on topic against the chat so far), and a mirror probe that
+   shuffled one, for staying on topic against the chat so far, and for keeping the prompt's template
+   head at its start), and a mirror probe that
    compares the clone's style with yours against how much your own messages vary (it gives no
    verdict below 30 texts a side, and a blank clone reply is FAR, never CLOSE). The scripted
    chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
