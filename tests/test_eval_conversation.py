@@ -106,6 +106,15 @@ def test_short_reply_is_not_judged_on_topic():
     assert ec.check_reply("Yes, sure.", "Really?", ["My bike chain keeps slipping."])["on_topic"] is None
 
 
+def test_blank_reply_is_never_on_topic():
+    # A blank reply has no content word, so it was undecided and dropped out of the on-topic denominator instead
+    # of counting as a failure: a run with 2 of 30 blank replies could then clear the bar on the rest alone.
+    for reply in ("", "   "):
+        checks = ec.check_reply(reply, "What about the bike chain?", ["My bike chain keeps slipping badly."])
+        assert checks["non_empty"] is False
+        assert checks["on_topic"] is False
+
+
 
 def test_min_content_words_moves_a_short_reply_into_the_topic_denominator():
     # A two-content-word reply is undecided by default and counted (as a failure) at a minimum of 2: the bar's

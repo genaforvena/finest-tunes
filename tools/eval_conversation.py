@@ -211,9 +211,11 @@ def check_reply(reply: str, incoming: str, recent: list[str],
     covered = occurrences * len(in_words)
     not_echo = norm_reply != norm_in and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
     words = content_words(reply) - STOPWORDS
-    if len(words) >= min_content_words and recent:
+    if not non_empty:
+        on_topic: bool | None = False  # an empty reply is a failure, never an undecided reply
+    elif len(words) >= min_content_words and recent:
         ctx_words = set().union(*(content_words(t) for t in recent)) - STOPWORDS
-        on_topic: bool | None = (len(words & ctx_words) / len(words)) >= TOPIC_FLOOR
+        on_topic = (len(words & ctx_words) / len(words)) >= TOPIC_FLOOR
     else:
         on_topic = None
     return {"non_empty": non_empty, "same_script": same_script, "not_echo": not_echo, "on_topic": on_topic}
