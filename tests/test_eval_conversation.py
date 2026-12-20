@@ -158,14 +158,11 @@ def test_topic_floor_does_not_pass_on_russian_function_words_alone():
                         ["Я там был и они сказали что."])
     assert en["on_topic"] is None
     assert ru["on_topic"] is None
-    # A Russian reply that does share a content word with the chat is still judged.
     ru_on = ec.check_reply("Сказали, что поезд опоздал.", "Правда?",
                            ["Поезд снова опоздал, они сказали что."])
     assert ru_on["on_topic"] is True
 
 
-@pytest.mark.xfail(reason="the Russian list lacks relative pronouns and adverbs (который, тогда, потом, тут), "
-                         "so filler still counts as topic (evaluator, 2026-12-20)", strict=False)
 def test_topic_floor_does_not_pass_on_russian_pronoun_and_adverb_filler():
     # Same shape as the test above with other common function words: the reply shares nothing but filler.
     ru = ec.check_reply("Который тогда потом тут ведь значит просто.", "Правда?",

@@ -47,8 +47,8 @@ what is `verified` there.
    also splits on topic by script, because the floor matches exact words and Russian inflects, so it
    is harder on Russian replies; read that rate per script, not only pooled. A pooled on-topic rate
    is not a binomial one: replies in a chat share its history and style, and the fifty-turn chat is
-   400 of 720 stored replies, so the stored sets' 76.2% has a Wilson interval of 73.0-79.2% but a
-   chat-cluster bootstrap of 43.4-88.9%. Read the bar against the worst chat too, not only the pooled
+   400 of 720 stored replies, so the stored sets' 75.8% has a Wilson interval of 72.5-78.8% but a
+   chat-cluster bootstrap of 42.5-88.6%. Read the bar against the worst chat too, not only the pooled
    count. A blank reply counts as a topic failure, not an undecided reply.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
