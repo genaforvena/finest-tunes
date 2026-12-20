@@ -256,7 +256,12 @@ def check_reply(reply: str, incoming: str, recent: list[str],
     shared = sum(min(n, incoming_counts[w]) for w, n in reply_counts.items())
     if shared >= len(in_words):
         covered = max(covered, shared)
-    not_echo = norm_reply != norm_in and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
+    # A reply that has every incoming word and no content word the incoming lacks is the incoming
+    # repeated with filler ("Why not" for "Why?"), whatever the share: on a one-word incoming the share
+    # alone passes it. An answer that brings a new content word is judged by the share below.
+    extra_content = [w for w in (reply_counts - incoming_counts) if w not in STOPWORDS]
+    repeats = bool(in_words) and shared >= len(in_words) and not extra_content
+    not_echo = norm_reply != norm_in and not repeats and covered / (len(norm_reply.split()) or 1) <= ECHO_SHARE
     words = content_words(reply) - STOPWORDS
     if not non_empty:
         on_topic: bool | None = False  # a blank (or invisible-only) reply is a failure, never an undecided reply

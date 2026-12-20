@@ -97,12 +97,12 @@ def test_same_script_does_not_count_two_different_scripts_as_one():
     assert ec.check_reply("مرحبا", "Καλημέρα", [])["same_script"] is False
 
 
-@pytest.mark.xfail(strict=True, reason="a one-word incoming is 'covered' by any reply that repeats it, so a doubled echo passes")
 def test_echo_check_does_not_pass_a_doubled_one_word_incoming():
-    # A one-word incoming has one word to cover, so any reply that repeats it and adds more words has a cover
-    # share under 0.5 and passes: "Why not" against "Why?" is the incoming doubled with filler. The echo rule is
-    # meant to catch the message repeated back, so this is the hole it leaves on short incomings.
+    # A one-word incoming has one word to cover, so the share alone passes any reply that repeats it and
+    # adds filler: "Why not" against "Why?" is the incoming doubled. A reply that brings a new content word
+    # is an answer and is judged by the share.
     assert ec.check_reply("Why not", "Why?", [])["not_echo"] is False
+    assert ec.check_reply("Why not indeed", "Why?", [])["not_echo"] is True
 
 
 def test_topic_floor_fails_a_reply_with_no_shared_words_and_passes_one_with_shared_words():
