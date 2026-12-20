@@ -94,6 +94,15 @@ def test_topic_floor_fails_a_reply_with_no_shared_words_and_passes_one_with_shar
     assert on["on_topic"] is True
 
 
+def test_topic_floor_keeps_a_reply_at_a_tenth_of_its_words_shared():
+    # The bar is 0.1, inclusive: one shared content word out of exactly ten is at it. On the 77 stored
+    # Cyrillic replies cut at min 1 the same boundary is the gap the docs quote: 34 pass at 0.1, 14 at 0.2.
+    recent = ["The kettle needs a new lid and the garden tap drips badly."]
+    ten_words = "kettle orchard violin glacier compass lantern pottery saddle tundra walnut"
+    assert ec.check_reply(ten_words, "Anything new?", recent)["on_topic"] is True
+    assert ec.check_reply(ten_words + " meadow", "Anything new?", recent)["on_topic"] is False
+
+
 def test_topic_floor_passes_a_pure_copy_of_the_chat_known_limit():
     # Known limit, pinned so a change is deliberate: the floor asks whether a reply's words occur in the chat,
     # and a reply that is only the chat's own earlier turns (no answer at all) passes it. On the eight stored
