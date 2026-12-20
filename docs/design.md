@@ -194,6 +194,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    `run_dialogues` records the script of the message answered and `summarise` prints
    `on_topic_by_script` beside the pooled rate. A pooled rate over mixed scripts is not a topic
    reading until it is read per script.
+   Base against adapter on the same twelve short chats (window 50, min 1, seed 0) is not a clean
+   fine-tune verdict either: the base run was cut by the 150 s wall on 28 of its 40 replies (median
+   283.5 tokens, 4 at the 512 cap) and the adapter's are terse (median 10.5), so the two sets sit in
+   different length regimes. The base is also below the on-topic bar (23 of 40, 57.5%) and at or above
+   the adapter in every chat; among its cut replies 23 pass on topic against 0 of the 12 uncut, so
+   truncation is not what inflates it. Length alone does not decide the floor (the adapter's short
+   replies pass 3 of 35), but a comparison between the two runs needs the same generation budget.
 
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
