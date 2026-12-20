@@ -377,6 +377,12 @@ def test_bar_verdict_reads_the_exact_count_not_the_rounded_rate():
     chat = [{"dialogue": "c", "checks": {"on_topic": i < 142}, "margin": None} for i in range(203)]
     v = ec.bar_verdict(ec.summarise(chat))["on_topic"]
     assert v["worst_chat"] == {"chat": "c", "rate": 0.7, "pass": False}
+    # The exact count is still read over every reply: 19 of 20 clears 0.95, but with one undecided
+    # reply the conservative rate is 19 of 21 and it does not.
+    thin = ec.bar_verdict(ec.summarise([{"checks": {"same_script": True}, "margin": None}] * 19
+                                      + [{"checks": {"same_script": False}, "margin": None}]
+                                      + [{"checks": {}, "margin": None}]))
+    assert thin["same_script"] == {"bar": 0.95, "rate": 0.905, "pass": False}
 
 
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
