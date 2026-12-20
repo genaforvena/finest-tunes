@@ -406,8 +406,10 @@ your own messages split at random into halves, and the clone counts as CLOSE onl
 you is no farther than the 95th percentile of that owner-versus-owner spread. Below 30 texts on
 either side it gives no verdict (`INSUFFICIENT`) and `clone_within_spread` is null: the distances
 are still printed as diagnostics, but the spread comes from halves of a handful of messages, so it
-is not a closeness answer. With enough texts, any blank reply (empty or
-whitespace) in the clone's list makes it FAR instead of CLOSE (`clone_blank` counts them), and
+is not a closeness answer. With enough texts, any blank reply in the clone's list makes it FAR
+instead of CLOSE (`clone_blank` counts them): blank means no visible character, the same rule as the
+conversation scorer, so empty, whitespace, a zero-width space, a BOM, a lone combining mark or a
+control character all count. And
 `clone_within_spread` stays null there too: a blank clone is not within your spread, it is not
 measured against it.
 The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the

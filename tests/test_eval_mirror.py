@@ -117,6 +117,17 @@ def test_blank_clone_replies_are_far_not_close():
     assert rep["clone_within_spread"] is None
 
 
+def test_invisible_only_clone_replies_count_as_blank():
+    # The same rule as the conversation scorer: a zero-width space, BOM, combining mark or control
+    # character draws nothing, so a clone that emits only those is blank, not a plausible sample.
+    owner = ["a b c d e"] * 40
+    for invisible in ("\u200b", "\ufeff", "\u0301", "\x00", "\x07", "\u00ad"):
+        rep = em.evaluate(owner, [invisible] * 40, splits=10, min_n=30)
+        assert rep["clone_blank"] == 40, repr(invisible)
+        assert rep["verdict"] == "FAR"
+        assert rep["clone_within_spread"] is None
+
+
 def test_report_never_contains_input_text():
     rng = random.Random(7)  # noqa: S311 -- seeded evaluation data
     owner = _messages(rng, 40, WORDS_A)

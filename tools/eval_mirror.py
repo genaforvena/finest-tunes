@@ -21,6 +21,13 @@ import sys
 import unicodedata
 from collections import Counter
 
+
+def _has_visible(text):
+    """Whether `text` holds a character a reader can see, the same rule as tools/eval_conversation.py:
+    whitespace and Cc, Cf, Mn, Me draw nothing, so an invisible-only reply counts as blank here too."""
+    return any(not (ch.isspace() or unicodedata.category(ch) in ("Cc", "Cf", "Mn", "Me")) for ch in text)
+
+
 _TERMINAL = set(".!?…")
 _PUNCT_RE = re.compile(r"[.,!?;:…\-—–\"'«»()]")
 
@@ -142,7 +149,7 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
     })
     # A blank clone reply is not a mirror of anything: the profile of an empty string is zero, so
     # without this guard a clone that emits nothing would score as identical to the owner.
-    blank = sum(1 for x in clone if not x.strip())
+    blank = sum(1 for x in clone if not _has_visible(x))
     report["clone_blank"] = blank
     if min(len(owner), len(clone)) < min_n:
         # Too few texts: the null comes from halves of a handful of messages, so a boolean "close"
