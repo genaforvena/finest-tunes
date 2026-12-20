@@ -183,7 +183,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
    The bar's denominator also hides replies: `on_topic` is undecided (left out of its rate) when a
    reply has fewer than 3 content words after the stopword list (`MIN_CONTENT_WORDS`, the default of
-   `--min-content-words`), so 71 of the same 720 stored replies are silently skipped, up to 19 of 90
+   `--min-content-words`), so 73 of the same 720 stored replies are silently skipped, up to 19 of 90
    (21.1%) in one run at scale 0.75. A blank reply is never undecided: it counts as a topic failure
    (a reply of punctuation only is still undecided, it is not blank). A reply of nothing but invisible
    characters (zero-width space, a BOM with a no-break space, a lone combining mark) is blank too
@@ -191,8 +191,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    undecided on topic, so it would not have counted against the 100% non-empty bar. It is now non-empty
    False and on topic False, pinned by `test_invisible_only_reply_is_blank`. None of the 720 stored
    replies is like that, so no recorded number moves.
-   Every skipped reply is short (median 4 tokens, at most 14), and 8 have no content word at all. The
-   applicable-only rate is 533 of 649 (82.1%); counting every skipped reply as a failure gives 533 of
+   Every skipped reply is short (median 5 tokens, at most 14), and 9 have no content word at all. The
+   applicable-only rate is 533 of 647 (82.4%); counting every skipped reply as a failure gives 533 of
    720 (74.0%), the worst case. A short reply therefore never lowers the bar, and a reader should
    treat the on-topic rate as a rate over judgeable replies, not over all replies. Whether the skip
    is right is the question of the bar's wording, not of the tool alone, so the summary now prints
