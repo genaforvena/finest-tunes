@@ -256,8 +256,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    repeats the incoming shuffled passed not-echo (pinned by `test_reordered_incoming_message_is_an_echo`,
    once an xfail). When the reply's words fully cover the incoming as a multiset, that coverage also
    counts toward the share. A quote of the incoming inside a longer answer still passes (its covered
-   share stays under `ECHO_SHARE`), and all 703 shuffled copies of the 3+-word incomings in the stored
-   sets now fail not-echo (0 did before). On the 720 stored replies, 0 verdicts flip.
+   share stays under `ECHO_SHARE`), and all 704 shuffled copies of the 3+-word incomings in the stored
+   sets now fail not-echo (1 did before). On the 720 stored replies, 0 verdicts flip.
    Two more floor variants were tried on the same 720 stored replies and rejected (the trainer's own
    sweep, replayed from the committed `check_reply`; no acceptance row records their counts yet):
    dropping the 4-letter minimum (then subtracting stopwords) gives own-chat 594 of 699 but
