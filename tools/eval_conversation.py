@@ -251,6 +251,26 @@ def template_head_kept(messages: list[dict[str, str]], rendered: str, default_he
     return at < first_turn
 
 
+def prompt_head_kept(tokenizer: Any, messages: list[dict[str, str]], room: int) -> bool | None:
+    """Whether the prompt the bot would send for `messages` within `room` positions keeps its template head.
+
+    Renders the prompt with finest_tunes.bot.prompt_ids (the bot's own truncation) and compares it with the
+    template's default head (what it renders for one turn with no system message), so the check runs in a real
+    run, not only in a test that hands it a prompt."""
+    from finest_tunes.bot import prompt_ids
+
+    rendered = tokenizer.decode(prompt_ids(tokenizer, messages, room))
+    # The template's default head is what it emits before any turn: the common prefix of a user-turn and an
+    # assistant-turn render, which stops right where the two role tags differ.
+    def render(role: str) -> str:
+        return tokenizer.apply_chat_template([{"role": role, "content": "x"}], tokenize=False,
+                                             add_generation_prompt=True, enable_thinking=False)
+
+    a, b = render("user"), render("assistant")
+    default_head = a[:next((i for i, (p, q) in enumerate(zip(a, b, strict=False)) if p != q), min(len(a), len(b)))]
+    return template_head_kept(messages, rendered, default_head)
+
+
 def check_reply(reply: str, incoming: str, recent: list[str],
                 min_content_words: int = MIN_CONTENT_WORDS) -> dict[str, bool | None]:
     """Deterministic checks for one reply. `incoming` is the message it answers; `recent` the chat so far,
@@ -312,12 +332,21 @@ def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
 
 
 def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: LogLikFn | None = None,
-                  memory_window: int = 50, min_content_words: int = MIN_CONTENT_WORDS) -> list[dict[str, Any]]:
+                  memory_window: int = 50, min_content_words: int = MIN_CONTENT_WORDS,
+                  tokenizer: Any = None) -> list[dict[str, Any]]:
     """Play every dialogue through the bot's ChatContext and score each reply. Returns one record per turn.
 
     A reply may be a plain string, or a finest_tunes.bot.Reply that also says how generation ended ("stop", "cap",
     "time"); a reply ended by the time wall is flagged `cut_by_time` in its record, so a run can tell a truncation
-    from a short answer instead of counting both alike."""
+    from a short answer instead of counting both alike.
+
+    With a `tokenizer` the prompt the reply model receives is rendered the way the bot renders it
+    (finest_tunes.bot.prompt_ids, room MAX_POSITIONS - MAX_NEW_TOKENS) and the head check runs per turn:
+    `template_head_kept` in the record's checks, so a prompt that lost its template head at the start shows up in a
+    real run instead of only in a test. Without one, the check is left out (an injected fake reply has no prompt).
+    """
+    from finest_tunes.bot import MAX_NEW_TOKENS, MAX_POSITIONS
+
     records: list[dict[str, Any]] = []
     for chat_id, dialogue in enumerate(dialogues):
         ctx = ChatContext(memory_window)
@@ -328,6 +357,8 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
             reply, ended = str(got), getattr(got, "ended", None)
             recent = [m["content"] for m in history]  # the whole chat so far within the window, oldest first
             checks = check_reply(reply, incoming, recent, min_content_words=min_content_words)
+            if tokenizer is not None:
+                checks["template_head_kept"] = prompt_head_kept(tokenizer, history, MAX_POSITIONS - MAX_NEW_TOKENS)
             record = {"dialogue": dialogue["name"], "turn": turn, "script": dominant_script(incoming),
                       "checks": checks, "margin": None, "cut_by_time": ended == "time",
                       "reuse_share": reuse_share(reply, recent)}
@@ -413,7 +444,7 @@ def make_loglik(tokenizer: Any, model: Any) -> LogLikFn:
 
 
 def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
-         loglik: LogLikFn | None = None) -> int:
+         loglik: LogLikFn | None = None, tokenizer: Any = None) -> int:
     """Driver: play the synthetic chats (and any --dialogues file) through the bot's memory window and print the
     counts and rates as JSON. Never prints message or reply text. reply_fn and loglik may be injected (tests);
     otherwise they come from the adapter at --base/--adapter (needs torch and a GPU)."""
@@ -436,6 +467,7 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
     p.add_argument("--out", type=Path, help="also write the summary JSON here")
     args = p.parse_args(argv)
 
+    tok = tokenizer
     if args.llama_url:
         # The same HTTP reply path the clone bot uses; the server owns the weights, this process needs no GPU.
         if args.base is None:
@@ -443,14 +475,15 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
         from transformers import AutoTokenizer
 
         from finest_tunes.bot import make_llama_reply
-        tok = AutoTokenizer.from_pretrained(args.base, trust_remote_code=True, use_fast=False)
+        tok = tok or AutoTokenizer.from_pretrained(args.base, trust_remote_code=True, use_fast=False)
         reply_fn = reply_fn or make_llama_reply(tok, args.llama_url, seed=EVAL_LLAMA_SEED)
         args.no_loglik = True  # the llama.cpp path returns no per-token likelihood of the real context
     elif reply_fn is None or (loglik is None and not args.no_loglik):
         if args.base is None or args.adapter is None:
             p.error("--base and --adapter are required unless --llama-url or injected reply_fn and loglik are given")
         from finest_tunes.bot import load_model, make_reply
-        tok, model = load_model(args.base, args.adapter)
+        loaded_tok, model = load_model(args.base, args.adapter)
+        tok = tok or loaded_tok
         reply_fn = reply_fn or seeded_reply(make_reply(tok, model), EVAL_LLAMA_SEED)
         if loglik is None and not args.no_loglik:
             loglik = make_loglik(tok, model)
@@ -459,7 +492,8 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
     if args.dialogues is not None:
         dialogues += load_dialogues(args.dialogues)
     records = run_dialogues(dialogues, reply_fn, None if args.no_loglik else loglik,
-                            memory_window=args.memory_window, min_content_words=args.min_content_words)
+                            memory_window=args.memory_window, min_content_words=args.min_content_words,
+                            tokenizer=tok)
     summary = summarise(records)
     summary["chats"] = len(dialogues)
     summary["memory_window"] = args.memory_window

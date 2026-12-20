@@ -417,6 +417,11 @@ python3 tools/eval_conversation.py --base <base model directory> --llama-url htt
 ```
 
 Its tests run with `python3 -m pytest tests/test_eval_conversation.py` and need no GPU.
+The summary also carries `template_head_kept`: for every reply the tool renders the prompt the bot would
+send (its own truncation at the 8192-position bound minus the reply cap) and checks that the chat template's
+head is still at its start. A prompt cut at its start is the case the bot's window can produce with one
+oversized turn, and it is reported rather than assumed. The first turn of a chat is undecided (there is no
+second turn to locate the head against).
 
 The mirror-probe scorer (row 3.8) compares two JSON lists of texts, your own messages and the clone's
 replies, on length, script share, punctuation, emoji, terminal punctuation and character trigrams,

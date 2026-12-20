@@ -614,34 +614,41 @@ def test_seeded_reply_sets_torch_seed_per_turn(monkeypatch):
 
 
 def test_fifty_turn_chat_keeps_its_last_turn_and_template_head():
-    # The row's own wording: the full bot window must keep its last turn and template head. A fake tokenizer
+    # The row's own wording: the full bot window must keep its last turn and template head, and a real run must
+    # report it (the head check is wired into run_dialogues, not only called from a test). A fake tokenizer
     # renders like the model's template (a default system head, then the turns), one token per character.
-    default_head = "you are a helpful assistant."
-
     class Tok:
         def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
-            head = (turns[0]["content"] if turns and turns[0]["role"] == "system" else default_head)
-            body = "".join(f"{m['role']}:{m['content']}\n" for m in turns)
-            return f"system:{head}\n" + body + "assistant:"
+            head = (turns[0]["content"] if turns and turns[0]["role"] == "system" else "you are a helpful assistant.")
+            # Each turn is delimited, so a turn's text is found only where the whole turn survived (a content
+            # that is a prefix of another, like "hello" of "hello there", cannot match at the wrong turn).
+            body = "".join(f"<{m['role']}>{m['content']}</{m['role']}>\n" for m in turns)
+            return f"<system>{head}</system>\n" + body + "<assistant>"
 
         def encode(self, text, add_special_tokens=False):  # noqa: ARG002
             return list(text)
 
+        def decode(self, ids):
+            return "".join(ids)
+
     seen = []
 
     def reply(chat_id, messages):
-        prompt = "".join(Tok().encode(Tok().apply_chat_template(messages)))
-        seen.append((len(messages), ec.template_head_kept(messages, prompt, default_head),
-                     ec.LONG_SCRIPT["turns"][-1] in prompt))
+        seen.append((len(messages), messages[-1]["content"]))
         return "the valve and the pump are fine"
 
-    ec.run_dialogues([ec.LONG_SCRIPT], reply, memory_window=50)
+    records = ec.run_dialogues([ec.LONG_SCRIPT], reply, memory_window=50, tokenizer=Tok())
     assert len(seen) == 50
     assert seen[-1][0] == 50  # the bot's full window: nothing older than fifty messages is sent
-    assert seen[-1][1] is True  # the template head survives the full window
-    assert seen[-1][2] is True  # the newest user turn is still in the prompt
-    # a prompt cut at its start loses the head, and the check says so
-    assert ec.template_head_kept([{"role": "user", "content": "x"}], "assistant:" + "x" * 500, default_head) is False
+    assert seen[-1][1] == ec.LONG_SCRIPT["turns"][-1]  # the newest user turn is still the one answered
+    # turn 0 has one turn of history only: with no second turn to locate, the head check is undecided (None)
+    assert records[0]["checks"]["template_head_kept"] is None
+    assert all(r["checks"]["template_head_kept"] is True for r in records[1:])  # head kept through the window
+    # one turn longer than the room is cut at its start: the run reports it instead of claiming a head
+    oversized = [{"name": "big", "turns": ["word " * 9000]}]
+    assert ec.run_dialogues(oversized, reply, tokenizer=Tok())[0]["checks"]["template_head_kept"] is not True
+    # without a tokenizer there is no prompt to judge, so the check is left out rather than assumed
+    assert "template_head_kept" not in ec.run_dialogues([ec.SCRIPTS[0]], reply)[0]["checks"]
 
 
 def test_template_head_check_rejects_a_cut_prompt_that_quotes_the_head_later():
