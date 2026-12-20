@@ -409,9 +409,8 @@ are still printed as diagnostics, but the spread comes from halves of a handful 
 is not a closeness answer. With enough texts, any blank reply in the clone's list makes it FAR
 instead of CLOSE (`clone_blank` counts them): blank means no visible character, the same rule as the
 conversation scorer, so empty, whitespace, a zero-width space, a BOM, a lone combining mark or a
-control character all count. And
-`clone_within_spread` stays null there too: a blank clone is not within your spread, it is not
-measured against it.
+control character all count. `clone_within_spread` stays null there too: a blank clone is not within
+your spread, it is not measured against it.
 The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
 bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
 is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-prompt one to
