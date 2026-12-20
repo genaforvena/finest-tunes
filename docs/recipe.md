@@ -348,7 +348,7 @@ on-topic check skips a reply with fewer than 3 content words (a blank reply is n
 as a failure), so the two rates differ and the bar should be
 read against the conservative one. The context-sensitivity check is skipped too when the history cannot be
 shuffled (a first turn has one turn of history, or every earlier turn has the same text): on the short-chat
-runs 28 of 40 replies are judged at a rate of 78.6%, but 55.0% if the 12 skipped ones count as failures,
+runs 28 of 40 replies are judged and 22 pass (78.6%), but 55.0% if the 12 skipped ones count as failures,
 below the 60% bar. `--min-content-words` moves that minimum (default 3): at 1 every reply
 with any content word is judged, so a short answer counts instead of leaving the denominator. With the real adapter
 it needs the GPU; `--no-loglik` skips the context-sensitivity check.
