@@ -147,10 +147,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    `RUSSIAN_STOPWORDS`), so a reply that shares only "that", "have" or "they" no longer passes: replayed on
    the same 720 stored replies with the English list, own-chat passes 533 of 649 (82.1%, was 554 of 672)
    and foreign-context passes fall from 47 of 672 (7.0%) to 13 of 649 (2.0%). The Russian list (2026-12-20)
-   moves 6 verdicts of the eight stored reply sets, all in Cyrillic replies: by the script of the
-   message answered, Cyrillic passes 32 of 59 become 35 of 58 at the default min 3 (33 of 78 become
-   36 of 77 at min 1), while Latin is unchanged (501 of 590 at min 3, 506 of 634 at min 1). Pooled it
-   is 533 of 649 become 536 of 648 at min 3 (539 of 712 become 542 of 711 at min 1). The Russian model
+   moves 6 verdicts of the eight stored reply sets, all in Cyrillic replies, net 3 passes gained
+   (1 pass-to-fail, 5 fail-to-pass or undecided): by the script of the message answered, Cyrillic
+   passes 32 of 59 become 35 of 58 at the default min 3 (33 of 78 become 36 of 77 at min 1), while
+   Latin is unchanged (501 of 590 at min 3, 506 of 634 at min 1). Pooled it is 533 of 649 become 536
+   of 648 at min 3 (539 of 712 become 542 of 711 at min 1). The rate moves by 3 rather than 6 because
+   a flipped reply also changes whether it is judgeable. The Russian model
    replies mostly inflect, so the list rarely meets the exact token it would need, but it stops filler
    like "там было когда" from counting as content. It removes function-word false positives; it does
    not turn the floor into a topic test, and every on-topic number recorded before it was measured
