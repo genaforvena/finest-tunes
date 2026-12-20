@@ -82,3 +82,13 @@ def test_spaced_phone_with_dots_still_scrubs_even_though_it_has_a_dot_and_a_spac
     out = scrub.scrub("call 555. 010. 1234 now")
     assert out.text == "call <PHONE> now"
     assert out.counts["phone"] == 1
+
+
+def test_a_number_glued_to_a_cyrillic_word_is_still_scrubbed():
+    # `\w` in the boundary lookarounds made a Cyrillic letter count as part of the number, so a phone written
+    # right after a Russian word was left in place; the boundary is ASCII now.
+    out = scrub.scrub("звони9271234567")
+    assert out.text == "звони<PHONE>"
+    assert out.counts["phone"] == 1
+    # An ASCII letter glued to the run is still a word, and stays one.
+    assert scrub.scrub("x9271234567").text == "x9271234567"
