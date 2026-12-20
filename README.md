@@ -38,7 +38,9 @@ what is `verified` there.
    function words), so it mostly rewards having earlier text to reuse, and it leaves replies with
    fewer than three content words out of its rate (`--min-content-words` changes that; the summary
    also prints the rate with those counted as failures). The not-echo check counts the answered
-   message only as whole words, so "is a test" does not count inside "tester" (row 3.7).
+   message only as whole words, so "is a test" does not count inside "tester" (row 3.7). The summary
+   also splits on topic by script, because the floor is English-worded and so harder on Russian
+   replies; read that rate per script, not only pooled.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns

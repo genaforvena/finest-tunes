@@ -338,6 +338,10 @@ read against the conservative one. `--min-content-words` moves that minimum (def
 with any content word is judged, so a short answer counts instead of leaving the denominator. With the real adapter
 it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 
+`on_topic_by_script` splits the on-topic rate by the script of the message answered (`latin`,
+`cyrillic`, `none`): the floor matches exact words against an English stopword list, so it is harder on
+Russian, and a pooled rate over mixed scripts hides that. Read on topic per script, not only pooled.
+
 A run can stall with no reply and no error message. On an idle GPU one short-chat run produced
 nothing for about 15 minutes and was stopped, while the same script finished in 157 s and 172 s on
 other runs, and the 172 s rerun's summary is byte-identical to the 157 s one: the stall is
