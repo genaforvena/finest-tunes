@@ -144,6 +144,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    20 of the 49 long-chat replies, 0 of 28 short-chat ones) though it is on topic 0% of the time, and the
    same reader repeating the *first* turn passes 29 of 77 (37.7% / 32.2%). Both are below 60%, but not 0,
    so read a margin pass together with the other checks (docs/acceptance.md, row 3.7).
+   Two limits of that margin: the adversarial scorers are stand-ins, not models, so the counts say what
+   a scorer of that shape can pass, not what a reader understands; and the margin is computed only where
+   the history can be shuffled, so like the on-topic bar it is a rate over judgeable replies (read the
+   conservative rate too, docs/recipe.md).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
    28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
