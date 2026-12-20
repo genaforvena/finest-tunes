@@ -100,3 +100,14 @@ def test_a_phone_with_a_cyrillic_word_after_it_is_still_scrubbed():
     out = scrub.scrub("позвони9271234567пожалуйста")
     assert out.text == "позвони<PHONE>пожалуйста"
     assert out.counts["phone"] == 1
+
+
+def test_a_handle_glued_to_a_cyrillic_word_is_still_scrubbed():
+    # Same Unicode `\w` trap as the digit run: a Cyrillic letter before `@name` counted as a word
+    # character, so the handle after a Russian word was left in place. The boundary is ASCII now.
+    out = scrub.scrub("пиши@synth_user")
+    assert out.text == "пиши<HANDLE>"
+    assert out.counts["handle"] == 1
+    # An ASCII word or an earlier `@` still makes it part of something larger, and it stays.
+    assert scrub.scrub("user@synth_user").text == "user@synth_user"
+    assert scrub.scrub("a@b@synth_user").text == "a@b@synth_user"
