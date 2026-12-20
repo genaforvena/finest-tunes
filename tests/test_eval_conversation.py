@@ -76,6 +76,15 @@ def test_reordered_incoming_message_is_an_echo():
     assert ec.check_reply("bike lock where is the", incoming, [])["not_echo"] is False
 
 
+def test_reordered_incoming_is_an_echo_beside_new_words():
+    # The share alone would pass this reply (6 of 7 words are new), so only the full-cover rule can flag
+    # it: every word of the incoming is present, in another order, plus one new word.
+    incoming = "alpha bravo charlie delta echo foxtrot"
+    assert ec.check_reply("foxtrot echo delta charlie bravo alpha zulu", incoming, [incoming])["not_echo"] is False
+
+
+
+
 def test_script_mismatch_is_flagged():
     checks = ec.check_reply("Да, в семь.", "Can you make it at seven?", [])
     assert checks["same_script"] is False
@@ -90,6 +99,13 @@ def test_script_tie_breaks_by_name_not_by_text_order():
     # half latin, half cyrillic letters: the same word set must get the same script whichever comes first
     assert ec.dominant_script("Ok да") == ec.dominant_script("да Ok") == "latin"
     assert ec.dominant_script("привет world") == "cyrillic"  # six cyrillic letters beat five latin ones
+
+
+def test_han_and_kana_share_one_family():
+    # A Japanese sentence mixes Han, hiragana and katakana; their Unicode names start with three different
+    # words, so a script mismatch between "こんにちは" and "ハロー" would be wrong. Each alone is "cjk".
+    assert ec.dominant_script("こんにちは") == ec.dominant_script("ハロー") == "cjk"
+    assert ec.check_reply("ハロー", "こんにちは", [])["same_script"] is True
 
 
 def test_same_script_does_not_count_two_different_scripts_as_one():
