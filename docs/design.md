@@ -90,6 +90,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    message it answers, not an echo, on topic and likelier in its real context than in a shuffled one.
    It is the check closest to how the clone is used; the bars (non-empty 100%, not echo 100%, same
    script 95%, on topic 70%, context-sensitive 60%) are fixed, and the baseline run already falls short.
+   A pooled rate is a point estimate over replies, not independent samples: a chat's turns share its
+   history and style, and the fifty-turn chat alone is 400 of 720 stored replies. On the eight stored
+   reply sets at min 1 the pooled on-topic rate is 76.2%, the 95% Wilson interval 73.0-79.2%, and a
+   bootstrap that resamples whole chats 43.4-88.9% (per-chat rates from 4 of 23 to the long chat's
+   384 of 400). Read a bar against the worst chat, not only the pooled count.
    The first two runs are recorded in [acceptance.md](acceptance.md): the seeded baseline passes the not-echo,
    same-script and context-sensitivity bars but misses on topic (28.6% against 70%), and the current adapter clears
    on topic (76.9%) but is below the context-sensitivity bar (19.5% against 60%). A sign check on the
