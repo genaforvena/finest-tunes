@@ -104,6 +104,18 @@ def test_topic_floor_passes_a_pure_copy_of_the_chat_known_limit():
     assert ec.check_reply(parrot, "And the lemon, how many?", recent)["on_topic"] is True
 
 
+def test_topic_floor_passes_a_reply_with_no_content_word_of_its_own_known_limit():
+    # Known limit, pinned so a change is deliberate: the floor only asks whether the reply's words occur in the
+    # chat, so a reply made entirely of chat words (a rearrangement, not a copy of one run) passes it with no
+    # answer of its own. On the eight stored reply sets at min 1, all 271 replies with no content word outside
+    # the chat are on topic, against 268 of the 440 that bring one (gap +0.39, chat-cluster 95% +0.26 to +0.58):
+    # the floor mostly rewards reusing the chat's words, so an on-topic pass is weak evidence of an answer.
+    recent = ["We planted tomatoes near the fence last spring.", "The fence needs paint before winter."]
+    rearrangement = "Before winter, paint the fence near the tomatoes we planted last spring."
+    answered = "Paint the fence in October, when the rain stops."
+    assert ec.check_reply(rearrangement, "What about the fence?", recent)["on_topic"] is True
+    assert ec.check_reply(answered, "What about the fence?", recent)["on_topic"] is True
+
 def test_topic_matches_the_whole_chat_not_only_the_last_turns():
     # The topic was set earlier in the chat; a coherent answer may echo it without any word from the last turns.
     earlier = ["My bike chain keeps slipping badly.", "We should look at it on saturday.", "Fine."]
