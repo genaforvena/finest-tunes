@@ -176,11 +176,14 @@ def dominant_script(text: str) -> str | None:
     and a letter followed by a combining accent is latin like the precomposed one. A family is the first
     word of a character's Unicode name, lowercased ("GREEK SMALL LETTER ALPHA" is "greek"), so Greek and
     Arabic are told apart instead of both being "other". Han, hiragana and katakana share the family "cjk":
-    a Japanese sentence mixes them, and calling that a script mismatch would be wrong. The prolonged sound
-    mark is named KATAKANA-HIRAGANA PROLONGED SOUND MARK, a fourth first word that is kana too; without it
-    an ordinary word like コーヒー (two katakana, one mark) would be read as a different script from
-    ﾊﾛｰ. A character that draws nothing after the decomposition (a lone combining mark) is skipped; one
-    with no name is "other". A tie breaks by the larger family name, never by text order.
+    a Japanese sentence mixes them, and calling that a script mismatch would be wrong. So do the marks
+    that stand in for them and are named neither: the prolonged sound mark (KATAKANA-HIRAGANA), the
+    iteration marks 々 and 〆 (IDEOGRAPHIC), ゝ and ヽ (kana, already), and the vertical kana repeats
+    (VERTICAL, which repeat the kana above them). Any character whose name words include IDEOGRAPHIC or
+    KANA is cjk. Without this 人々 (one Han, one mark) or コーヒー (two katakana, one mark) would be read
+    as another script from 人 or from ﾊﾛｰ. A character that draws nothing after the decomposition (a lone
+    combining mark) is skipped; one with no name is "other". A tie breaks by the larger family name,
+    never by text order.
     """
 
     counts: dict[str, int] = {}
@@ -191,8 +194,10 @@ def dominant_script(text: str) -> str | None:
             name = unicodedata.name(ch)
         except ValueError:
             name = "OTHER"
-        key = name.split()[0].lower()
-        key = "cjk" if key in ("cjk", "hiragana", "katakana", "katakana-hiragana") else key
+        words = name.split()
+        key = words[0].lower()
+        if key in ("cjk", "hiragana", "katakana", "katakana-hiragana") or {"IDEOGRAPHIC", "KANA"} & set(words):
+            key = "cjk"
         counts[key] = counts.get(key, 0) + 1
     if not counts:
         return None

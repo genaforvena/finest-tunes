@@ -120,6 +120,16 @@ def test_the_prolonged_sound_mark_is_kana_too():
     assert ec.check_reply("コーヒー", "こんにちは", [])["same_script"] is True
 
 
+def test_the_ideographic_iteration_mark_is_han():
+    # 々 (IDEOGRAPHIC ITERATION MARK) repeats the Han character before it, and ゝ repeats a hiragana:
+    # their names start with "IDEOGRAPHIC" or a kana word, not "CJK", so 人々 had family "ideographic"
+    # and a Han reply to it was a script mismatch. The marks belong to the cjk family.
+    assert ec.dominant_script("人々") == ec.dominant_script("人は多い") == "cjk"
+    assert ec.check_reply("人は多い", "人々", ["人々"])["same_script"] is True
+    assert ec.dominant_script("ところゝ") == "cjk"
+    assert ec.dominant_script("ｶﾞｰｰ") == "cjk"  # halfwidth kana and prolonged marks
+
+
 def test_same_script_does_not_count_two_different_scripts_as_one():
     # Greek and Arabic are different script families, so a reply in the wrong script fails the check.
     assert ec.check_reply("مرحبا", "Καλημέρα", [])["same_script"] is False
