@@ -445,7 +445,8 @@ or a long wall with a long turn). In that cut the newest turn can lose all of it
 may answer a prompt with none of your message in it. `/reset` or `/clear` wipes one chat (its
 turns and its wall) and answers `context cleared`; `/wall` shows the wall. The per-chat state is
 saved after every change under
-`--state-dir` (default `$FT_HOME/bot/state/conversation.json`, mode 600: it holds message text, so
+`--state-dir` (a directory, default `$FT_HOME/bot/state`; the file is `conversation.json`,
+mode 600: it holds message text, so
 keep it private), so a restart keeps the thread. A failed generation sends nothing and logs only
 the exception's type; a failed summary keeps the turns for the next try. It needs `torch`,
 `transformers` and `peft` (the `--llama-url` path needs only `transformers` for the tokenizer). While it generates, the chat shows
