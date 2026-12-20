@@ -92,9 +92,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    script 95%, on topic 70%, context-sensitive 60%) are fixed, and the baseline run already falls short.
    A pooled rate is a point estimate over replies, not independent samples: a chat's turns share its
    history and style, and the fifty-turn chat alone is 400 of 720 stored replies. On the eight stored
-   reply sets at min 1 the pooled on-topic rate is 76.2%, the 95% Wilson interval 73.0-79.2%, and a
-   bootstrap that resamples whole chats 43.4-88.9% (per-chat rates from 4 of 23 to the long chat's
-   384 of 400). Read a bar against the worst chat, not only the pooled count.
+   reply sets at min 1 the pooled on-topic rate is 75.8% (539 of 711), the 95% Wilson interval
+   72.5-78.8%, and a bootstrap that resamples whole chats 42.9-88.6% (per-chat rates from 4 of 23 to
+   the long chat's 383 of 400). Read a bar against the worst chat, not only the pooled count.
    An on-topic pass is also weak evidence that the clone answered: of the 711 stored replies judged at
    min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
