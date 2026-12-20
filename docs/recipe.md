@@ -352,7 +352,14 @@ the 22 to 31 seen during the longer stalls, three runs still hung in `TopK` (94.
 slow draw a property of the loaded process: two loaded-model reruns on 2026-12-19 took 0.1 to 0.4 s
 per draw on the same row (one fresh-vector draw 0.23 s), with 5 GiB of the 12 GB device still free
 and no change in allocator counters before or after a draw, so the earlier 13 s and 5.7 s draws did
-not reproduce and were most likely host contention, which the host probes also point to. Host contention is a factor, not a proven single cause. On 2026-12-20 two loaded-model runs on a busy host (load average 8 to 14, two CPUs, no compute app on the GPU) each finished one forward pass (1.8 to 2.2 s) and then did not finish the first `TopKLogitsWarper` call within the remaining 240 to 270 s, even though the installed warper is only `torch.topk`, a comparison and `masked_fill` and bare `torch.topk` on the same row is fast; a repeat run that would time the sub-ops separately hit the same wall before writing them. The stall is intermittent and row 3.7 keeps the record. If no reply arrives, check
+not reproduce and were most likely host contention, which the host probes also point to. Host
+contention is a factor, not a proven single cause. On 2026-12-20 two loaded-model runs on a
+busy host (load average 8 to 14, two CPUs, no compute app on the GPU) each finished one forward
+pass (1.8 to 2.2 s) and then did not finish the first `TopKLogitsWarper` call within the
+remaining 240 to 270 s, even though the installed warper is only `torch.topk`, a comparison and
+`masked_fill`, and bare `torch.topk` on the same row is fast; a repeat run that would time the
+sub-ops separately hit the same wall before writing them. The stall is intermittent and row 3.7
+keeps the record. If no reply arrives, check
 `nvidia-smi` and the machine's load, stop the run and start it again before suspecting your setup;
 never kill another process to get room.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
