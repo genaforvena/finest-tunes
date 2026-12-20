@@ -1,5 +1,6 @@
 """Row 3.3: the blind test writes pairs and a separate key, and scores guesses against the key. Synthetic text only."""
 import json
+import math
 import stat
 
 import pytest
@@ -80,9 +81,21 @@ def test_replies_must_line_up_by_context():
 def test_perfect_and_chance_guesses_score_as_expected():
     _, key = eb.make_pairs(REAL, MODEL, seed=3)
     perfect = eb.score(dict(key), key)
-    assert perfect == {"pairs": 20, "correct": 20, "correct_rate": 1.0}
+    assert (perfect["pairs"], perfect["correct"], perfect["correct_rate"]) == (20, 20, 1.0)
+    assert perfect["p_one_sided"] == 1 / 2**20
     wrong = {pid: ("b" if side == "a" else "a") for pid, side in key.items()}
     assert eb.score(wrong, key)["correct_rate"] == 0.0
+
+
+def test_score_reports_the_chance_baseline_a_raw_count_hides():
+    # A key lopsided toward "b": an all-"b" guesser scores 8 of 10 with no skill, and the
+    # report says so, while a coin-flipping guesser reaches that by chance 5.5% of the time.
+    key = {f"{i:05d}": ("a" if i < 2 else "b") for i in range(10)}
+    s = eb.score({pid: "b" for pid in key}, key)
+    assert (s["correct"], s["chance_correct"]) == (8, 8)
+    assert s["p_one_sided"] == pytest.approx(sum(math.comb(10, k) for k in range(8, 11)) / 1024)
+    all_a = eb.score({pid: "a" for pid in key}, key)
+    assert (all_a["correct"], all_a["chance_correct"]) == (2, 8)
 
 
 def test_incomplete_or_malformed_guesses_are_refused():

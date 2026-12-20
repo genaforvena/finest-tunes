@@ -319,6 +319,10 @@ python3 -m finest_tunes.eval_blind make --real <real.jsonl> --model <model.jsonl
     # add --trim when the model's replies are much shorter than yours: both sides are cut to the
     # shorter length, so length alone does not give the real reply away
 python3 -m finest_tunes.eval_blind score --guesses <guesses.json> --key <key.json>
+    # the score is a JSON line: pairs, correct, correct_rate, chance_correct, chance_rate,
+    # p_one_sided. chance_correct is what a guesser who only names the key's larger side gets
+    # without reading anything, and p_one_sided is the chance a coin flipper scores that high;
+    # read the guess against those, not against half.
 # conversation coherence over the scripted chats (row 3.7; --llama-url for the bot's own reply path)
 python3 tools/eval_conversation.py --base <base model directory> --adapter <adapter directory> --out <summary.json>
 # memorisation probe over sampled replies (row 3.4; standard library only)

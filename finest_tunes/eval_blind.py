@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import random
 import sys
@@ -89,7 +90,13 @@ def _private_write(path: str | Path, data: Any) -> None:
 
 
 def score(guesses: dict[str, str], key: dict[str, str]) -> dict[str, Any]:
-    """Compare guesses with the key. Every key id must be guessed; a guess must be "a" or "b"."""
+    """Compare guesses with the key. Every key id must be guessed; a guess must be "a" or "b".
+
+    The raw count alone is easy to misread: a key with more "a" sides gives an all-"a" guesser
+    more than half. So the report also gives `chance_correct`, the best a guesser who never reads
+    the texts can do by always naming the key's larger side, and `p_one_sided`, the chance that
+    a coin-flipping guesser scores at least `correct` of the pairs.
+    """
     if not key:
         raise BlindError("the key has no pairs: nothing to score")
     missing = sorted(set(key) - set(guesses))
@@ -103,7 +110,12 @@ def score(guesses: dict[str, str], key: dict[str, str]) -> dict[str, Any]:
         raise BlindError("a guess must be \"a\" or \"b\"")
     n = len(key)
     correct = sum(1 for pid, side in key.items() if guesses[pid] == side)
-    return {"pairs": n, "correct": correct, "correct_rate": round(correct / n, 4)}
+    a_side = sum(1 for side in key.values() if side == "a")
+    chance = max(a_side, n - a_side)
+    tail = sum(math.comb(n, k) for k in range(correct, n + 1)) / 2**n
+    return {"pairs": n, "correct": correct, "correct_rate": round(correct / n, 4),
+            "chance_correct": chance, "chance_rate": round(chance / n, 4),
+            "p_one_sided": tail}
 
 
 def main(argv: list[str] | None = None) -> int:
