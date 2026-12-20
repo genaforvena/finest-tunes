@@ -125,6 +125,19 @@ def test_topic_floor_passes_a_reply_with_no_content_word_of_its_own_known_limit(
     assert ec.check_reply(rearrangement, "What about the fence?", recent)["on_topic"] is True
     assert ec.check_reply(answered, "What about the fence?", recent)["on_topic"] is True
 
+
+def test_topic_floor_on_the_long_chat_accepts_any_reply_from_its_word_pool_known_limit():
+    # Known limit, pinned so a change is deliberate: every turn of the fifty-turn chat draws from one fixed
+    # word pool, so any reply built from pool words shares every content word with the chat and passes,
+    # whatever it answers. Twelve nonsense replies (the previous turn's tail plus one pool word) are 12 of 12
+    # on topic. The short chats are not vacuous: another chat's text as the reply passes 1 of 6 there (s05,
+    # which shares "bike" and "gears" with it). So the long chat's on-topic rate measures vocabulary overlap
+    # with a fixed pool, not topic.
+    chat = ec.LONG_SCRIPT["turns"]
+    # Three pool words that are content words after the stopword list, so the reply is judged.
+    assert ec.check_reply("gears wheels brakes.", "Anything new?", chat,
+                          min_content_words=1)["on_topic"] is True
+
 def test_topic_matches_the_whole_chat_not_only_the_last_turns():
     # The topic was set earlier in the chat; a coherent answer may echo it without any word from the last turns.
     earlier = ["My bike chain keeps slipping badly.", "We should look at it on saturday.", "Fine."]

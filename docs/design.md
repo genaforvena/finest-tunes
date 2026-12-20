@@ -193,6 +193,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    but the twelve short chats are 3 of 35 (8.6%), so pooled they are 45 of 85 (52.9%), below the bar.
    A second seed on the short chats (seed 1) is 5 of 35 (14.3%) against 3 of 35 at seed 0: the
    shortfall is the short chats' at either seed, not one unlucky sample.
+   The long chat is vacuous for this floor: its fifty turns draw from one fixed 22-word pool, so any reply
+   of pool words shares every content word with the chat and passes. Twelve nonsense replies (the previous
+   turn's tail plus one pool word) are 12 of 12 on topic, and "gears wheels brakes." passes against the
+   whole chat. The short chats are not vacuous: another chat's text as the reply passes 1 of 6 there
+   (s05, which shares "bike" and "gears" with it). So the long chat's 84.0% measures vocabulary overlap
+   with a fixed pool, not topic (`test_topic_floor_on_the_long_chat_accepts_any_reply_from_its_word_pool_known_limit`).
+
    The not-echo check was strict in the same way: it failed a reply that quoted the message it answers
    inside a longer answer, and all 17 stored failures were exactly that (the incoming 4-8 words appeared
    as a contiguous run inside an 8-322 token reply; only one had the incoming as a whole sentence).
