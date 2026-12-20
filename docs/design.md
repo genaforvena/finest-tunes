@@ -188,6 +188,15 @@ text and failed in real use. So six independent checks, and the model counts onl
    Which rate answers the 70% bar is a wording decision: the bar is a share of replies, so
    `rate_if_undecided_failed` is the conservative reading of it, and `rate` is the one the bar has been
    read against so far. A run is not on-topic-cleared until that reading is settled.
+   The undecided replies are all function words: of the 720 stored replies at min 1, 9 are undecided, and
+   every one has no content word left after the stopword list (9 of 9; 3 of them are nothing but
+   stopwords). Without any stopword list 4 of the 9 would be judged, all 4 failures; with the English list
+   only 1 ("Why?") is judged, a failure; the Russian list makes the other 8 undecidable, since their
+   content words ("она", "как", "нет") are Russian function words. So the skip hides 9 replies that would
+   not pass: the worst-case rate, 74.9% pooled (539 of 720 at min 1), is the honest reading for them, and
+   the applicable rate 75.8% (539 of 711) is not inflated by a reply the list would have passed.
+   A non-empty reply left with no content word could also be a failure instead of undecided; that is the
+   same wording question as above and would move these 9 only.
    The long and short chats are now reported apart at window 50, min 1 (window 50 is the bot's
    default, min 1 stops the content-word skip): the fifty-turn chat clears on topic 42 of 50 (84.0%)
    but the twelve short chats are 3 of 35 (8.6%), so pooled they are 45 of 85 (52.9%), below the bar.
