@@ -198,9 +198,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    On twelve hand-written English/Russian reply pairs with the same content (deterministic replay of
    `check_reply`, no model, no real data) English passes 9 of 12 and Russian 7 of 12. In the stored
    short-chat runs (window 50 and window 8, min 1) the Russian chats give 0 of 7 judged replies on
-   topic against 3 of 28 for the Latin ones, and pooled over the eight stored reply sets (replayed
-   through `check_reply`) it is 26 of 44 (59.1%) Cyrillic against 487 of 530 (91.9%) Latin. So
-   `run_dialogues` records the script of the message answered and `summarise` prints
+   topic against 3 of 28 for the Latin ones. Over the eight stored reply sets (replayed through
+   `check_reply`) the pooled on-topic rate is 536 of 648 at min 3 and 542 of 711 at min 1; split by
+   the script of the message answered it is 35 of 58 Cyrillic against 501 of 590 Latin at min 3
+   (36 of 77 against 506 of 634 at min 1). The earlier "26 of 44 Cyrillic against 487 of 530 Latin"
+   could not be reproduced: the committed replay gives 36 of 77 and 506 of 634 at min 1, and no
+   script pairing or minimum tried gives 44 judged Cyrillic replies. Dropped. So `run_dialogues`
+   records the script of the message answered and `summarise` prints
    `on_topic_by_script` beside the pooled rate. A pooled rate over mixed scripts is not a topic
    reading until it is read per script.
    Base against adapter on the same twelve short chats (window 50, min 1, seed 0) is not a clean
