@@ -162,7 +162,7 @@ def test_blank_reply_is_never_on_topic():
 def test_invisible_only_reply_is_blank():
     # A reader sees nothing in these, so they are blank for the non-empty bar (and so a topic failure), not
     # non-empty and undecided: otherwise they would slip the 100% non-empty bar.
-    for reply in ("\u200b", "\ufeff\u00a0", "\u0301"):
+    for reply in ("\u200b", "\ufeff\u00a0", "\u0301", "\x00", "\x07\x00"):
         checks = ec.check_reply(reply, "What about the bike chain?", ["My bike chain keeps slipping badly."])
         assert checks["non_empty"] is False
         assert checks["on_topic"] is False

@@ -4,7 +4,8 @@ Runs scripted multi-turn chats through the bot's own context path (finest_tunes.
 window the bot uses) and scores each reply with deterministic checks and one likelihood check.
 
 Checks per reply (a check is "not applicable" when it cannot be decided, and is then left out of its rate):
-  non_empty      the reply has a visible character (invisible-only: zero-width, BOM, combining mark, counts as blank)
+  non_empty      the reply has a visible character (invisible-only: zero-width, BOM, control character, combining
+                 mark, counts as blank)
   same_script    the reply's dominant letter script equals the script of the message it answers
   not_echo       the reply is not the message it answers repeated back (a question quoted inside a longer
                  answer is not an echo)
@@ -41,10 +42,11 @@ CONTENT_MIN_LEN = 4
 
 
 def _has_visible(text: str) -> bool:
-    """Whether `text` holds a character a reader can see. A zero-width space, a BOM, a no-break space or a lone
-    combining mark draws nothing, so a reply of only those is blank for the non-empty bar, not non-empty."""
+    """Whether `text` holds a character a reader can see. A zero-width space, a BOM, a no-break space, a lone
+    combining mark or a control character (NUL, BEL; Cc, not just the Cf format characters) draws nothing, so a
+    reply of only those is blank for the non-empty bar, not non-empty."""
 
-    return any(not (ch.isspace() or unicodedata.category(ch) in ("Cf", "Mn", "Me")) for ch in text)
+    return any(not (ch.isspace() or unicodedata.category(ch) in ("Cc", "Cf", "Mn", "Me")) for ch in text)
 
 
 TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far

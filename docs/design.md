@@ -186,11 +186,14 @@ text and failed in real use. So six independent checks, and the model counts onl
    `--min-content-words`), so 73 of the same 720 stored replies are silently skipped, up to 19 of 90
    (21.1%) in one run at scale 0.75. A blank reply is never undecided: it counts as a topic failure
    (a reply of punctuation only is still undecided, it is not blank). A reply of nothing but invisible
-   characters (zero-width space, a BOM with a no-break space, a lone combining mark) is blank too
-   (`_has_visible`; trainer, 2026-12-20): an evaluator fuzz found it counted as non-empty and was
-   undecided on topic, so it would not have counted against the 100% non-empty bar. It is now non-empty
-   False and on topic False, pinned by `test_invisible_only_reply_is_blank`. None of the 720 stored
-   replies is like that, so no recorded number moves.
+   characters (zero-width space, a BOM with a no-break space, a lone combining mark, a control character
+   such as NUL or BEL) is blank too (`_has_visible`; trainer, 2026-12-20): an evaluator fuzz found it
+   counted as non-empty and was undecided on topic, so it would not have counted against the 100%
+   non-empty bar. It is now non-empty False and on topic False, pinned by
+   `test_invisible_only_reply_is_blank`. Control characters (Cc) were added later the same day, when the
+   Cc category turned up still counted as visible (a NUL-only reply was non-empty and undecided); the
+   format characters (Cf) alone do not cover them. None of the 720 stored replies is like that, so no
+   recorded number moves.
    Every skipped reply is short (median 5 tokens, at most 14), and 9 have no content word at all. The
    applicable-only rate is 533 of 647 (82.4%); counting every skipped reply as a failure gives 533 of
    720 (74.0%), the worst case. A short reply therefore never lowers the bar, and a reader should
