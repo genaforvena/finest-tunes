@@ -182,7 +182,7 @@ for messages in ([{'role': 'user', 'content': 'hi'}],
     print(repr(p[-30:]))
     assert p.endswith(suffix), (messages[-1]['role'] if messages else None, repr(p[-30:]))
     full = t.apply_chat_template(messages + [reply], tokenize=False)
-    assert full.startswith(p), ('not a prefix', repr(p[-30:]))
+    assert t.encode(full, add_special_tokens=False)[:len(t.encode(p, add_special_tokens=False))] == t.encode(p, add_special_tokens=False), ('not a token prefix', repr(p[-30:]))
 EOF
 ```
 
@@ -206,13 +206,15 @@ If the suffix is missing or doubled, prepare stops with
 If the suffix is right but the template renders an assistant turn differently from the generation prompt,
 so the prompt is not a prefix of the full conversation, it stops with
 `PrepareError: chat template: prompt tokens are not a prefix of the full conversation`. Prepare checks
-the encoded token ids; the check above compares the text, which is a close approximation. The suffix
-message also names the chat id, the expected suffix and the prompt's tail shape (letters masked as
+the encoded token ids, not the text: a tokenizer may merge the prompt's last characters with the
+reply's first ones, so the text can be a prefix while the ids differ. This check is the one that
+decides, and the text check above is only an approximation (it can pass where prepare then stops).
+The suffix message also names the chat id, the expected suffix and the prompt's tail shape (letters masked as
 `x`, so no message text reaches an error or a log). Common causes: the template ignores `enable_thinking`
 and keeps thinking mode on, it emits the block twice (once for an assistant turn and once for the
 generation prompt), it emits the block in only one of those two places, or it ends after the opener
-without the closer. Encoding and decoding the text again proves nothing: the check is on the rendered
-string.
+without the closer. Encoding and decoding the text again proves nothing: the check is on the token ids
+of the rendered text.
 
 For the synthetic example without any tokenizer directory, `tools/recipe_check.py` (above) is the
 stand-in path: it runs prepare with an in-memory ChatML tokenizer, the same one the tests use, so no
