@@ -540,6 +540,10 @@ def test_margin_reports_the_rank_beside_the_mean_and_a_run_carries_it():
     assert summary["mean_margin_beats"] == round(expected, 2)
     assert summary["mean_margin_beats"] < ec.MARGIN_SHUFFLES / 2  # a mean counter must not hide a low rank
 
+    # Every record carries both margin keys, so a summarise change that drops one is caught: with .get a
+    # missing margin_beats reads as None and is skipped, and the mean silently covers fewer replies.
+    assert all({"margin", "margin_beats"} <= set(r) for r in records)
+
 
 def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
     seen = []
