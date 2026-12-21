@@ -165,6 +165,14 @@ text and failed in real use. So six independent checks, and the model counts onl
    a scorer of that shape can pass, not what a reader understands; and the margin is computed only where
    the history can be shuffled, so like the on-topic bar it is a rate over judgeable replies (read the
    conservative rate too, docs/recipe.md).
+  The serving path finally ran at window 50 with the real adapter in llama.cpp (scale 0.5, 13 chats,
+  90 replies in 213 s, none cut by the wall): non-empty, not-echo, same-script and template head all
+  clear, and on topic is 71 of 87 pooled (81.6%). It still fails the bar, because the bar also judges
+  every chat and three short ones are 0 of 2, 1 of 4 and 1 of 3; the pooled rate is mostly the long
+  chat (49 of 50), and cyrillic is 3 of 8 where latin is 68 of 79 (docs/acceptance.md, row 3.7).
+  Context-sensitivity is not measured on that path (the llama.cpp server returns no likelihood of the
+  real context), and an earlier run that stalled on a long-chat reply was a reused server's state:
+  a fresh server finished the run.
   The margin's baseline is the mean over 20 shuffles instead of one draw: with one draw the one-turn
   stand-in's pass count moved 20 to 31 of 77 over eight seeds (25 on the run's own), so a single pass was
   partly a lucky permutation; at 20 draws it is 61 of 77 and stable across seed strides, and the k=3 and
