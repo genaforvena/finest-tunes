@@ -122,7 +122,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    were corrected (the shuffle now permutes only the contents of the non-system turns, keeping the head,
    roles and last turn), and at the corrected baseline the adapter is 67 of 77 (87.0%) context-sensitive
    at window 50 on the in-process transformers path at the delivered adapter scale (PEFT scaling 2.0):
-   19.5% is an old-baseline number and not comparable. Its on topic there was 24.6%. The same window-50
+   19.5% is an old-baseline number and not comparable. Its on topic there was 24.6% under the
+   2026-12-16 floor; the same stored replies score 41.5% under the current floor (stopword list,
+   Russian filler, no-new-word rule), so that figure moved with the check, not the model (a matched
+   rerun reproduces every other count of the stored run exactly). The same window-50
    path with other scales and seeds varies sharply: at scale 0.5, seed 1 clears on topic (84.1%) but
    misses context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
    (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%). At
