@@ -480,10 +480,11 @@ conversation scorer, so empty, whitespace, a zero-width space, a BOM, a lone com
 control character all count. `clone_within_spread` stays null there too: a blank clone is not within
 your spread, it is not measured against it.
 Read CLOSE as a weak bar on small sets: the null splits your set into halves, so each side is half size,
-and the trigram distance grows as a set's profile sharpens with size. On 200 synthetic texts the
-half-split p95 is 1.047 where a full-size null gives 0.50, and 47 of 50 synthetic clones drawn from the
-same distribution pass it. FAR stays trustworthy; a CLOSE at 30 to 100 texts a side says little
-(docs/acceptance.md, row 3.8).
+and the trigram distance grows as a set's profile sharpens with size. On synthetic texts the half-split
+p95 sits well above a full-size null's (0.104 against 0.077 for a uniform 13-word vocabulary, 0.186
+against 0.135 for a heavy-tailed one), and every synthetic clone drawn from the same distribution
+passed it, so a CLOSE there is expected even for a poor clone. FAR stays trustworthy; a CLOSE at 30 to
+100 texts a side says little (docs/acceptance.md, row 3.8).
 The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
 bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
 is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-prompt one to

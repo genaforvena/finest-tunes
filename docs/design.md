@@ -353,7 +353,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
    against a null made from your own messages split at random into halves: the clone is CLOSE only if
    it is no farther from you than you are from yourself (the null's 95th percentile). It asks whether
-   the clone looks like a plausible sample of you, not merely unlike a stranger.
+   the clone looks like a plausible sample of you, not merely unlike a stranger. The half-split null
+   inflates that bar (each side is half size, and the trigram term grows with set size), so a CLOSE is
+   weak evidence; FAR is the trustworthy verdict (row 3.8).
    The synthetic prompt pools are the evaluator's, and the bot has no built-in default:
    `examples/mirror_prompts/prompts.json` is a ready-made pool of 72, and `tools/mirror_prompts.py`
    holds 65 general, public-register prompts (English and Russian, questions, small talk, tasks,
