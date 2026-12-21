@@ -40,8 +40,9 @@ what is `verified` there.
   fixed 22-word pool, so any reply of pool words shares every content word with the chat and the
   floor is vacuous there (docs/design.md). The
    untuned base model misses the same on-topic bar on those chats (23 of 40), so the floor is not
-   only an adapter problem. Capping both runs at 32 new tokens keeps the base's lead (on topic 23 of
-   40 against the adapter's 3 of 34, base ahead in 10 of 12 chats), so it is not only the base's longer
+   only an adapter problem. Capping both runs at 32 new tokens keeps the base's lead (on topic 22 of
+   40 against the adapter's 3 of 34, base at or above the adapter in every chat, strictly ahead in
+   8), so it is not only the base's longer
    replies; the cap bounds length without matching it (the base hit the cap on all 40 replies, the
    adapter stopped early on 34). The on-topic check is also weaker than its name says: it counts shared
    words (after dropping common English and Russian function words), so it mostly rewards having earlier

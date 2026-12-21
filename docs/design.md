@@ -304,9 +304,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    the adapter in every chat; among its cut replies 23 pass on topic against 0 of the 12 uncut, so
    truncation is not what inflates it. Length alone does not decide the floor (the adapter's short
    replies pass 3 of 35). A rerun with `max_new_tokens` 32 on both sides keeps the base's lead (on
-   topic 23 of 40 against the adapter's 3 of 34, base ahead in 10 of 12 chats), so the gap is not only
-   the base's longer replies; the cap bounds length without matching it (the base hit it on all 40
-   replies, the adapter stopped early on 34).
+   topic 22 of 40 against the adapter's 3 of 34, base at or above the adapter in every chat, strictly
+   ahead in 8), so the gap is not only the base's longer replies; the cap bounds length without
+   matching it (the base hit it on all 40 replies, the adapter stopped early on 34).
 
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
