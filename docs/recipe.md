@@ -410,7 +410,13 @@ The summary's `bar` block (`bar_verdict`) is each check's rate against the row's
 non-empty and not echo 100%, same script 95%, on topic 70%, context-sensitive 60%), read on
 `rate_if_undecided_failed`, never on the applicable-only rate. For on topic it also names the worst
 chat and fails when that chat is below the bar, since the pooled rate can clear it on the fifty-turn
-chat alone. `pass` is null when a check judged nothing, and `bar.passed` is true only when every check
+chat alone; that reading does not depend on the pooled row, so a stored summary that kept the
+per-chat counts but lost the pooled `on_topic` counts still reports the worst chat, and a chat under
+the bar fails the check while a chat that clears leaves the check at the pool's verdict (undecided
+when there is none). A per-chat row from before `replies` and `rate_if_undecided_failed` were kept is
+read from its `applicable`, `passed` and displayed `rate`, and a chat with no judged reply (every
+reply undecided) is read at 0.0, the conservative rate's reading, rather than 0 of 0. `pass` is null
+when a check judged nothing, and `bar.passed` is true only when every check
 passes. The run's template head is read there too (`template_head_kept`, 100% of the prompts that could
 be judged): it is not one of the five scores but the row requires it, so a run that lost it does not
 pass even when every rate clears. Turn 0 of each chat is undecided by design (one turn of history), so

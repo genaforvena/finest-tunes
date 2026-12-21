@@ -72,8 +72,9 @@ what is `verified` there.
    The summary also gives each check's verdict against its bar, read on the conservative rate
    (undecided replies count as failures) and on exact counts when a run record kept them (an older
    record kept only the rates, and its displayed rate is read instead), with the worst chat's on-topic rate
-   named: a pooled number at or above a bar can still fail, so a chat below it fails the check. It
-   reads the template head too: a run fails when any prompt it could judge lost the chat template's
+   named: a pooled number at or above a bar can still fail, so a chat below it fails the check even
+   when the pooled counts are missing from an older record (a chat with no judged reply reads 0.0).
+   It reads the template head too: a run fails when any prompt it could judge lost the chat template's
    head at its start, even when every rate clears; a prompt whose turns were all cut is left
    undecided rather than passed (turn 0 of a chat is undecided there by design).
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
