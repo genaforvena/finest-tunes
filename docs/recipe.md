@@ -438,7 +438,9 @@ keeps the record. If no reply arrives, check
 never kill another process to get room.
 `--dialogues <file>` also scores extra chats from a private JSON file, in addition to the thirteen
 built in: a list of objects with a string `name` and a list of string `turns`, the same shape as the
-scripted ones (say held-out owner chats from `$FT_HOME`), kept out of the repository.
+scripted ones (say held-out owner chats from `$FT_HOME`), kept out of the repository. Their `name` is
+never printed: the summary labels them `private-1`, `private-2`, ... by position, since a real chat's
+title or a person's name would otherwise land in the counts output.
 With `--llama-url` the replies come from a llama.cpp server that has the adapter loaded (the bot's
 own reply path), so no GPU is needed in this process: it still needs `--base` for the tokenizer, and
 the context-sensitivity check is skipped because that path returns no per-token likelihood.

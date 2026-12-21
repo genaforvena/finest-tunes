@@ -652,6 +652,21 @@ def test_main_plays_thirteen_chats_and_prints_counts_only(tmp_path, capsys):
     assert "valve" not in printed and "Message 0" not in printed  # no reply or message text in the output
 
 
+def test_main_does_not_print_the_name_of_a_private_dialogue(tmp_path, capsys):
+    # --dialogues takes held-out owner chats from $FT_HOME; their "name" can be a real chat title or
+    # person, and the output is counts only, so it is labelled by position, never by that name.
+    private = tmp_path / "private.json"
+    private.write_text(json.dumps([{"name": "Zubareva_Family_Chat", "turns": ["hello there friend"]}]),
+                       encoding="utf-8")
+    assert ec.main(["--memory-window", "8", "--no-loglik", "--dialogues", str(private)],
+                   reply_fn=lambda chat_id, messages: "ok " + "word " * 10) == 0
+    printed = capsys.readouterr().out
+    summary = json.loads(printed)
+    assert summary["chats"] == 14
+    assert "Zubareva_Family_Chat" not in printed
+    assert "private-1" in summary["on_topic_by_chat"]
+
+
 def test_main_window_fifty_keeps_the_long_chat_whole_and_uses_loglik(capsys):
     seen_max = []
 

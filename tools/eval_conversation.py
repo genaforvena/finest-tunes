@@ -617,7 +617,9 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
 
     dialogues = list(SCRIPTS) + [LONG_SCRIPT]
     if args.dialogues is not None:
-        dialogues += load_dialogues(args.dialogues)
+        # A private dialogue's "name" can be a real chat title or person, and the summary prints per-chat
+        # keys, so the private ones are labelled by position instead.
+        dialogues += [dict(d, name=f"private-{n}") for n, d in enumerate(load_dialogues(args.dialogues), 1)]
     records = run_dialogues(dialogues, reply_fn, None if args.no_loglik else loglik,
                             memory_window=args.memory_window, min_content_words=args.min_content_words,
                             tokenizer=tok)
