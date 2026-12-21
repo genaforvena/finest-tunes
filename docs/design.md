@@ -97,7 +97,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    reply sets at min 1 give a pooled 75.8% on topic (539 of 711), 95% Wilson 72.5-78.8%, and a
    42.5-88.6% bootstrap that resamples whole chats at seed 0, 2000 resamples (per-chat rates from 4 of 23
    to the long chat's 383 of 400). At the default min 3 it is 533 of 647 (82.4%), Wilson 79.3-85.1%,
-   bootstrap 52.3-92.3%. `tools/replay_on_topic_interval.py` reproduces both intervals from the stored
+   bootstrap 52.3-92.3% (both at seed 0, 2000 resamples). `tools/replay_on_topic_interval.py` reproduces both intervals from the stored
    reply sets; the bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the
    seed with it. Read a bar against the worst chat, not only the pooled count.
    The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3,
