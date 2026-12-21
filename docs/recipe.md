@@ -357,8 +357,9 @@ fifty-turn) through the bot's memory window and prints counts and rates as JSON,
 folds them into a conversation wall sent as a system turn. On the public chats at 50 only the fifty-turn chat
 differs (the bare window sends 50 messages; the bot's context holds 60 at its peak: 50 verbatim, the wall turn
 and up to nine pending turns), and at 8 the bare window keeps 520 messages where the bot's context holds
-2136; a wall-folding variant gave the same summary on a stand-in reader, so read a rate as the verbatim
-window's, not the walled bot context's. A reply that hits the
+2136; a wall-folding variant gave the same summary on a stand-in reader (every rate and the mean margin
+equal), so no recorded rate moves, but read a rate as the verbatim window's, not the walled bot context's.
+A reply that hits the
 150 s wall (`REPLY_WALL_SECONDS`) is counted as `cut_by_time` in its record and in the summary, so a
 truncated reply is not read as a short answer. Each check is summarised as `rate` over the replies it could
 judge, and as `rate_if_undecided_failed`, which counts every reply it left undecided as a failure: the
