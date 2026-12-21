@@ -176,7 +176,8 @@ text and failed in real use. So six independent checks, and the model counts onl
   a fresh server finished the run.
   The margin's baseline is the mean over 20 shuffles instead of one draw: with one draw the one-turn
   stand-in's pass count moved 20 to 31 of 77 over eight seeds (25 on the run's own), so a single pass was
-  partly a lucky permutation; at 20 draws it is 61 of 77 and stable across seed strides, and the k=3 and
+  partly a lucky permutation; at 20 draws it is 61 of 77, within one reply over eight seed strides
+  (the docstring's "+-1" bound, not constancy: one stride gives 60), and the k=3 and
   k=5 readers now pass 61 of 64 and 51 of 51, above the 60% bar. So averaging removed the seed noise but
   made the leak easier to pass: the statement above that no stand-in clears 60% holds only for one draw,
   and the parity leak is not a baseline artifact (docs/acceptance.md, row 3.7).
