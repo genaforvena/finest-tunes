@@ -626,6 +626,32 @@ def test_context_sensitive_needs_the_rank_too_not_only_the_mean():
     assert high["checks"]["context_sensitive"] is True
 
 
+def test_the_rank_cut_is_exactly_18_of_20():
+    # The gate test above only says "a rank gates", so RANK_BEATS could move to 19 (or 0) unnoticed.
+    # The documented cut is 18 of 20 (docs/recipe.md), and a tie is not a win: 18 wins + 1 tie + 1 loss
+    # counts 18, which passes, while 17 wins does not.
+    def reader(wins):
+        calls = [0]
+
+        def loglik(messages, reply):
+            calls[0] += 1
+            n = len(reply.split())
+            if calls[0] == 1:
+                return -1.0 * n, n
+            k = calls[0] - 2
+            return (-2.0 if k < wins else 0.0 if k == wins else 1.0) * n, n
+
+        return loglik
+
+    messages = [{"role": "system", "content": "head"}] + [
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"turn {i}"} for i in range(12)]
+    assert ec.RANK_BEATS == 18
+    margin, beats = ec.context_margin(reader(18), messages, "x y z", seed=1)
+    assert (beats, margin >= ec.MARGIN) == (18, True)  # the tie at draw 19 is not a win
+    margin, beats = ec.context_margin(reader(17), messages, "x y z", seed=1)
+    assert (beats, margin >= ec.MARGIN) == (17, True)
+
+
 def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
     seen = []
 
