@@ -406,6 +406,25 @@ def test_bar_verdict_worst_chat_fails_undecided_replies():
     assert ec.bar_verdict(s2)["on_topic"]["worst_chat"] == {"chat": "c", "rate": 0.0, "pass": False}
 
 
+def test_bar_verdict_fails_a_run_that_lost_its_template_head():
+    # The row requires the fifty-turn chat to keep its template head, so a run that lost it cannot pass,
+    # even when every rate in BARS clears: the head check had no bar and was ignored by the verdict.
+    checks = {"non_empty": True, "not_echo": True, "same_script": True, "on_topic": True,
+              "context_sensitive": True}
+    lost = [{"dialogue": "s01", "turn": t, "checks": dict(checks, template_head_kept=t > 0), "margin": 0.5}
+            for t in range(10)]
+    v = ec.bar_verdict(ec.summarise(lost))
+    assert v["template_head_kept"] == {"bar": 1.0, "rate": 0.9, "rate_if_undecided_failed": 0.9, "pass": False}
+    assert v["passed"] is False
+    # A prompt the head cannot be judged on (turn 0, one turn of history) is undecided, not a failure.
+    kept = [dict(r, checks=dict(r["checks"], template_head_kept=None if r["turn"] == 0 else True)) for r in lost]
+    assert ec.bar_verdict(ec.summarise(kept))["template_head_kept"] == {
+        "bar": 1.0, "rate": 1.0, "rate_if_undecided_failed": 0.9, "pass": True}
+    # A run with no tokenizer records no head check at all, and then the verdict is undecided on it too.
+    bare = [{"dialogue": "s01", "turn": 0, "checks": dict(checks), "margin": None}]
+    assert ec.bar_verdict(ec.summarise(bare))["template_head_kept"] == {"bar": 1.0, "rate": None, "pass": None}
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)

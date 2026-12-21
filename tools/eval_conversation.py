@@ -488,7 +488,9 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
     clears it (every chat has replies, so every chat is judged). A check with no applicable reply is
     undecided, never passed. `passed` is true only when every check clears. A `rate` is rounded for display;
     `pass` is read from the exact counts, so a chat at 0.95 displayed can fail a 95% bar when its count is
-    under it."""
+    under it. The template head is a condition of the run, not one of the row's five scores, but the row
+    requires it: a run that lost it fails even when every rate clears. It is read on the prompts that could
+    be judged (turn 0 is undecided by design), and a run that never checked it is undecided on it."""
 
     out: dict[str, Any] = {}
     replies = summary.get("replies") or 0
@@ -513,6 +515,19 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
                                        "rate": row["rate_if_undecided_failed"], "pass": worst_clears}
                 entry["pass"] = entry["pass"] and worst_clears
         out[name] = entry
+    # The head check has no entry in BARS (it is not one of the five scores) but the row requires it,
+    # so it is read here too. Not on the conservative rate: turn 0 of every chat is undecided by design
+    # (one turn of history), so a 100% bar there could never pass a real run. Every prompt that could be
+    # judged must keep its head, and a run that judged none is undecided. Limit: a run that judged one
+    # prompt and could not judge the rest would read as a pass; such a prompt is the oversized one, and
+    # its other checks fail long before this one.
+    head = summary.get("template_head_kept")
+    if not head or not head.get("applicable"):
+        out["template_head_kept"] = {"bar": 1.0, "rate": None, "pass": None}
+    else:
+        out["template_head_kept"] = {"bar": 1.0, "rate": head["rate"],
+                                     "rate_if_undecided_failed": head["rate_if_undecided_failed"],
+                                     "pass": _clears(head["passed"], head["applicable"], 1.0)}
     out["passed"] = all(v["pass"] for v in out.values())
     return out
 

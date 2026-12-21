@@ -387,7 +387,11 @@ non-empty and not echo 100%, same script 95%, on topic 70%, context-sensitive 60
 `rate_if_undecided_failed`, never on the applicable-only rate. For on topic it also names the worst
 chat and fails when that chat is below the bar, since the pooled rate can clear it on the fifty-turn
 chat alone. `pass` is null when a check judged nothing, and `bar.passed` is true only when every check
-passes. The bars are a floor, not a verdict that the clone answers well: the on-topic floor is a
+passes. The run's template head is read there too (`template_head_kept`, 100% of the prompts that could
+be judged): it is not one of the five scores but the row requires it, so a run that lost it does not
+pass even when every rate clears. Turn 0 of each chat is undecided by design (one turn of history), so
+it is the one check read on the applicable rate, and its entry prints both. The bars are a floor, not
+a verdict that the clone answers well: the on-topic floor is a
 bag-of-words overlap, so it cannot tell an answer from the same words rearranged, and the owner's blind
 test (row 3.6) is the check that reads that.
 
