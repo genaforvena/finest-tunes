@@ -352,7 +352,12 @@ The real adapter was evaluated with the first, second and fourth checks (row 3.5
 
 The conversation-coherence scorer (row 3.7) plays the thirteen scripted synthetic chats (twelve short, one
 fifty-turn) through the bot's memory window and prints counts and rates as JSON, never text. The window is
-`--memory-window` (default 50, the same value as the bot's `--context-messages`). A reply that hits the
+`--memory-window` (default 50, the same value as the bot's `--context-messages`), but the scorer builds a bare
+`ChatContext(window)`: it keeps the last turns verbatim and drops older ones, where the bot with a summarizer
+folds them into a conversation wall sent as a system turn. On the public chats at 50 only the fifty-turn chat
+differs (the bare window sends 50 messages, the bot 50 plus a wall turn), and at 8 the bare window keeps 520
+messages where the bot's context holds 2136; a wall-folding variant gave the same summary on a stand-in reader,
+so read a rate as the verbatim window's, not the walled bot context's. A reply that hits the
 150 s wall (`REPLY_WALL_SECONDS`) is counted as `cut_by_time` in its record and in the summary, so a
 truncated reply is not read as a short answer. Each check is summarised as `rate` over the replies it could
 judge, and as `rate_if_undecided_failed`, which counts every reply it left undecided as a failure: the
