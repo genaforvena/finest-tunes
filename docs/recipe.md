@@ -336,6 +336,13 @@ python3 tools/eval_memorise.py <replies.json> <corpus.json> --adapter <adapter d
 python3 tools/eval_mirror.py <owner.json> <clone.json>
 ```
 
+Each `<...>.json` above is the bare value the tool reads, never a wrapper object: a JSON list of
+strings (`["Hi!", "ok"]`), except a blind test's `guesses.json` (an object from pair id to `"a"` or
+`"b"`) and the style tool's optional `CONTEXT.json` (a list of lists, one per reply). A wrapper such as
+`{"replies": [...]}` or a list of objects crashes the tool (`KeyError: 0` in `eval_style.py` with a
+context, `TypeError: normalize() argument 2 must be str, not dict` in `eval_memorise.py`); each tool's
+`--help` states the exact shape.
+
 The memorisation probe's `--adapter` and `--run-json` record the adapter and training run identities
 in the report, which step 7 checks (a report made without them cannot be published); `--n` and
 `--rare-max` set the run length and the rare-word count, and `--canary TEXT` adds the canary count.
