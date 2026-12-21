@@ -605,6 +605,27 @@ def test_margin_reports_the_rank_beside_the_mean_and_a_run_carries_it():
     assert all({"margin", "margin_beats"} <= set(r) for r in records)
 
 
+def test_context_sensitive_needs_the_rank_too_not_only_the_mean():
+    # A reader that gets one huge win when a marker turn happens to come first: the mean clears the 0.02-nat
+    # bar on every judged turn, but the rank (how many of the 20 shuffles it won) can be under 18. A pass must
+    # be both, so turn 3 (mean 32.8, 16 beats) is not context-sensitive even though its mean passes, while
+    # turn 1 (20 beats) is.
+    def lucky(messages, reply):
+        body = [m for m in messages if m["role"] != "system"]
+        hit = body and body[0]["content"] == "alpha beta"
+        words = reply.split()
+        return (40.0 * len(words) if hit else -1.0 * len(words)), len(words)
+
+    turns = ["alpha beta", "one", "two", "three", "four", "five", "six", "seven", "last"]
+    records = ec.run_dialogues([{"name": "d", "turns": turns}],
+                               lambda chat_id, history: "some reply here", loglik=lucky)
+    low, high = records[3], records[1]
+    assert low["margin"] >= ec.MARGIN and low["margin_beats"] < ec.RANK_BEATS
+    assert low["checks"]["context_sensitive"] is False
+    assert high["margin"] >= ec.MARGIN and high["margin_beats"] >= ec.RANK_BEATS
+    assert high["checks"]["context_sensitive"] is True
+
+
 def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
     seen = []
 

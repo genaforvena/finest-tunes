@@ -10,7 +10,8 @@ Checks per reply (a check is "not applicable" when it cannot be decided, and is 
   not_echo       the reply is not the message it answers repeated back (a question quoted inside a longer
                  answer is not an echo)
   on_topic       the reply shares content words with the chat so far (a coarse topic-switch floor)
-  context_sensitive  the reply is likelier in its real context than in a shuffled one, by a margin
+  context_sensitive  the reply is likelier in its real context than in a shuffled one, by a margin, and it
+                     wins at least RANK_BEATS of the shuffles (ties count against)
 
 The context-sensitivity score needs a model: `loglik(messages, reply) -> (sum_logprob, n_tokens)` is injected, so
 the scorer is testable without a GPU. Stdlib only. Prints counts and rates; never prints message or reply text.
@@ -54,6 +55,10 @@ def _has_visible(text: str) -> bool:
 TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
 MARGIN_SHUFFLES = 20  # shuffles the baseline averages: one shuffle's variance is +-6 replies on a stand-in reader
+# The mean is lenient (a few large wins can carry a reply that lost most draws), so a pass also needs the
+# rank: 18 of the 20 shuffles won (ties count against). On stored replies a first-turn stand-in clears the
+# mean bar on 366 but ranks 18 on 19 (docs/acceptance.md, row 3.7).
+RANK_BEATS = 18
 MIN_CONTENT_WORDS = 3  # the default shortest reply judged on topic (--min-content-words overrides it)
 # An echo is the incoming message occupying most of the reply, not a question quoted inside an answer: on the
 # stored replies every not-echo failure had the incoming as a 2-8 word run inside an 8-322 token reply.
@@ -419,7 +424,9 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
                       "reuse_share": reuse_share(reply, recent)}
             if loglik is not None:
                 margin = context_margin(loglik, history, reply, seed=chat_id * 1000 + turn)
-                checks["context_sensitive"] = None if margin is None else margin[0] >= MARGIN
+                # Both readings: the mean bar alone lets a few large wins carry a reply that lost most draws.
+                checks["context_sensitive"] = (None if margin is None
+                                               else margin[0] >= MARGIN and margin[1] >= RANK_BEATS)
                 record["margin"], record["margin_beats"] = margin if margin is not None else (None, None)
             records.append(record)
             ctx.add(chat_id, "assistant", reply)
