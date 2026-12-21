@@ -171,6 +171,17 @@ text and failed in real use. So six independent checks, and the model counts onl
   k=5 readers now pass 61 of 64 and 51 of 51, above the 60% bar. So averaging removed the seed noise but
   made the leak easier to pass: the statement above that no stand-in clears 60% holds only for one draw,
   and the parity leak is not a baseline artifact (docs/acceptance.md, row 3.7).
+  Averaging is also the lenient aggregation: `context_margin` returns the mean of 20 signed
+  per-token deltas, so a few large wins can carry a reply that lost most of its draws. Counting
+  instead how many of the 20 shuffles the real context beats (ties count against) and requiring,
+  say, 18 of 20 turns this back. On the parrot stand-in at k=1, k=3 and k=5 that cut passes 17 of
+  77, 6 of 64 and 1 of 51 replies where the mean passes 61, 61 and 51 (all above the 60% bar for
+  k=3 and k=5); real recency readers pass 0 at every cut from 60% up, so the cut is not merely
+  strict. It holds on real reply sets too, not just the parrot: over the eight stored reply sets
+  (616 of 720 applicable), a stand-in that rewards words from the first turn of the context
+  clears the 0.02-nat mean bar on 366 replies but 18 of 20 on 19, and all 20 on 15. So a margin
+  pass is a weak statement about a single reply; read it with the other checks, as above
+  (docs/acceptance.md, row 3.7).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
    28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
