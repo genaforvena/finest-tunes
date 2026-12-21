@@ -149,6 +149,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    20 of the 49 long-chat replies, 0 of 28 short-chat ones) though it is on topic 0% of the time, and the
    same reader repeating the *first* turn passes 29 of 77 (37.7% / 32.2%). Both are below 60%, but not 0,
    so read a margin pass together with the other checks (docs/acceptance.md, row 3.7).
+   Why the one-turn reader wins at all was checked by sweeping the offset k: it is parity, not one
+   lucky turn. Rewarding the k-th turn before the answered one passes k=1 25 of 77, k=2 0 of 77,
+   k=3 34 of 64 (53.1%) and k=5 21 of 51 (41.2%); the parrot reply is the previous user turn and
+   roles alternate, so an odd k reads a user turn with the same words. No stand-in clears 60%, but
+   the leak is the one-turn shape of the margin, not a single turn (docs/acceptance.md, row 3.7).
    Two limits of that margin: the adversarial scorers are stand-ins, not models, so the counts say what
    a scorer of that shape can pass, not what a reader understands; and the margin is computed only where
    the history can be shuffled, so like the on-topic bar it is a rate over judgeable replies (read the
