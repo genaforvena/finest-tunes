@@ -138,10 +138,11 @@ text and failed in real use. So six independent checks, and the model counts onl
   150 s wall cut 4 of the 90 replies). Row 3.7 stays landed until an adapter passes every check.
   At scale 0.5 the bar fails in two runs of the same setup, but their rates differ (on topic 73.3%
   against 68.9%, context-sensitive 75 against 76 of 77, mean margin 0.2568 against 0.3791 nats per
-  token) and only the turns cut by the 150 s wall differ, so one run's on-topic rate there has about
-  a 4-point spread and the margin's a larger one (0.12 nats); the lower scale also answers at length
-  (35 of its 90 replies cut at scale 0.5 against 1 at scale 2.0), so read a single-run rate on this
-  path with that spread in mind.
+  token) and they do not reproduce turn for turn: the twelve short chats agree (24 turns ended by
+  "stop" in both runs, none differs in length) but the long chat does not (25 such turns, 23 differ):
+  each prompt carries the run's own earlier replies, so one early difference cascades. The lower scale
+  also answers at length (35 of its 90 replies cut at scale 0.5 against 1 at scale 2.0), so read a
+  single-run rate on this path with that spread in mind.
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
    short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
    same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect. Of those
