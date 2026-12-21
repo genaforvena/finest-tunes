@@ -64,6 +64,9 @@ what is `verified` there.
    only the pooled count. A blank reply counts as a topic failure, not an undecided reply, and a reply
    of only invisible characters (a control character such as NUL included) is blank too, so it cannot
    slip the non-empty bar.
+   At the serving scale (llama.cpp with the real adapter) the finished run is on topic 71 of 87
+   (81.6%) pooled, but read per chat the bar still fails: three short chats are 0 of 2, 1 of 4 and
+   1 of 3, and the fifty-turn chat alone is 49 of 50 (docs/acceptance.md).
    The summary also gives each check's verdict against its bar, read on the conservative rate
    (undecided replies count as failures) and on exact counts, with the worst chat's on-topic rate
    named: a pooled number at or above a bar can still fail, so a chat below it fails the check. It
