@@ -461,9 +461,13 @@ title or a person's name would otherwise land in the counts output.
 With `--llama-url` the replies come from a llama.cpp server that has the adapter loaded (the bot's
 own reply path), so no GPU is needed in this process: it still needs `--base` for the tokenizer, and
 the context-sensitivity check is skipped because that path returns no per-token likelihood.
-Both reply paths are seeded so two runs with the same adapter and window compare rather than sample
-noise: with `--llama-url` the server samples from a fixed seed (0), and the in-process transformers
-path seeds torch before each reply from the chat and the context length. The bot itself keeps
+Both reply paths are seeded, so two runs with the same adapter and window reduce sampling noise:
+with `--llama-url` the server samples from a fixed seed (0), and the in-process transformers
+path seeds torch before each reply from the chat and the context length. They do not reproduce
+turn for turn: a run's long chat feeds its own earlier replies back into later prompts, so one
+early difference cascades (the twelve short chats agreed in a same-seed pair, the long chat did
+not, 23 of 25 comparable turns differing; docs/acceptance.md row 3.7, 2026-12-21). Read two
+runs as the same setup sampled twice, not as a bit-identical replay. The bot itself keeps
 sampling (no seed).
 
 ```sh
