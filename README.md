@@ -68,8 +68,9 @@ what is `verified` there.
    of only invisible characters (a control character such as NUL included) is blank too, so it cannot
    slip the non-empty bar.
    At the serving scale (llama.cpp with the real adapter) the finished run is on topic 71 of 87
-   (81.6%) pooled, but read per chat the bar still fails: three short chats are 0 of 2, 1 of 4 and
-   1 of 3, and the fifty-turn chat alone is 49 of 50 (docs/acceptance.md).
+   (81.6%) pooled, but read per chat the bar still fails: the worst chat, s12-ru-hold, is 0 of 2,
+   s11-ru-follow 1 of 4 and s06-hold-flat 1 of 3, and the fifty-turn chat alone is 49 of 50
+   (docs/acceptance.md).
    The summary also gives each check's verdict against its bar, read on the conservative rate
    (undecided replies count as failures) and on exact counts when a run record kept them (an older
    record kept only the rates, and its displayed rate is read instead), with the worst chat's on-topic rate

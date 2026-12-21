@@ -172,7 +172,7 @@ text and failed in real use. So six independent checks, and the model counts onl
   The serving path finally ran at window 50 with the real adapter in llama.cpp (scale 0.5, 13 chats,
   90 replies in 213 s, none cut by the wall): non-empty, not-echo, same-script and template head all
   clear, and on topic is 71 of 87 pooled (81.6%). It still fails the bar, because the bar also judges
-  every chat and the worst one, a short Russian chat, is 0 of 2; s11-ru-follow is 1 of 4 and
+  every chat and the worst one, s12-ru-hold, is 0 of 2; s11-ru-follow is 1 of 4 and
   s06-hold-flat 1 of 3; the pooled rate is mostly the long chat (49 of 50), and cyrillic is 3 of 8
   where latin is 68 of 79 (docs/acceptance.md, row 3.7).
   Context-sensitivity is not measured on that path (the llama.cpp server returns no likelihood of the
