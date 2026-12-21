@@ -535,15 +535,23 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
             if per_chat:
                 # A chat row from before `replies` and `rate_if_undecided_failed` were kept (2026-12-20) has
                 # only `applicable`, `passed` and `rate`. Read it the way the pooled row is read: `passed` of
-                # `replies` when both are there, its displayed rate otherwise, and never a crash.
+                # `replies` when both are there, its displayed rate otherwise, and never a crash. A chat
+                # with no reply judged at all (every reply undecided) has 0 of 0: it sorts as the worst
+                # chat, at 0.0 (the conservative rate's reading), not as a division by zero.
                 def _replies(r: dict[str, Any]) -> int:
                     return r.get("replies", r.get("applicable", 0))
-                worst = min(per_chat, key=lambda k: Fraction(per_chat[k]["passed"], _replies(per_chat[k])))
+
+                def _conservative(r: dict[str, Any]) -> Fraction:
+                    n = _replies(r)
+                    return Fraction(r.get("passed", 0), n) if n else Fraction(0)
+
+                worst = min(per_chat, key=lambda k: _conservative(per_chat[k]))
                 row = per_chat[worst]
-                worst_clears = (_clears(row["passed"], _replies(row), bar)
-                                if "passed" in row and _replies(row) else row.get("rate", 0.0) >= bar)
+                worst_clears = (_clears(row.get("passed", 0), _replies(row), bar)
+                                if _replies(row) else False)
                 entry["worst_chat"] = {"chat": worst,
-                                       "rate": row.get("rate_if_undecided_failed", row.get("rate")),
+                                       "rate": (row.get("rate_if_undecided_failed", row.get("rate"))
+                                                if _replies(row) else 0.0),
                                        "pass": worst_clears}
                 entry["pass"] = entry["pass"] and worst_clears
         out[name] = entry

@@ -414,6 +414,19 @@ def test_bar_verdict_reads_a_stored_chat_row_without_replies():
     assert ec.bar_verdict(under)["on_topic"]["worst_chat"] == {"chat": "b", "rate": 0.6, "pass": False}
 
 
+def test_bar_verdict_reads_a_stored_chat_row_with_no_judged_reply():
+    # A stored chat row can have no reply judged at all (every reply undecided), so applicable is 0 and
+    # rate is None. Sorting the chats by passed/replies divided 0 by 0 and raised ZeroDivisionError; the
+    # chat is the worst one at 0.0 and fails, the same reading the conservative rate gives.
+    stored = {"replies": 10,
+              "on_topic": {"applicable": 5, "passed": 4, "rate": 0.8, "rate_if_undecided_failed": 0.4},
+              "on_topic_by_chat": {"empty": {"applicable": 0, "passed": 0, "rate": None},
+                                   "b": {"applicable": 5, "passed": 4, "rate": 0.8}}}
+    v = ec.bar_verdict(stored)["on_topic"]
+    assert v["worst_chat"] == {"chat": "empty", "rate": 0.0, "pass": False}
+    assert v["pass"] is False
+
+
 def test_bar_verdict_worst_chat_fails_undecided_replies():
     # The per-chat reading must count undecided replies as failures like the pool: a chat with 19 passes
     # and 81 undecided replies is 0.19, so it fails the 70% bar even though its judged replies all pass.
