@@ -521,15 +521,16 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
     replies = summary.get("replies") or 0
     for name, bar in BARS.items():
         row = summary.get(name)
+        entry: dict[str, Any]
         if not row or row.get("rate_if_undecided_failed") is None:
-            out[name] = {"bar": bar, "rate": None, "pass": None}
-            continue
-        rate = row["rate_if_undecided_failed"]
-        # The rate is passed over every record; when the counts are there they are exact and also say
-        # whether any reply was judged at all (a run of all-undecided replies is not a 0% failure).
-        cleared = (_clears(row["passed"], replies, bar) if replies and row.get("applicable")
-                   and "passed" in row else rate >= bar)
-        entry: dict[str, Any] = {"bar": bar, "rate": rate, "pass": cleared}
+            entry = {"bar": bar, "rate": None, "pass": None}
+        else:
+            rate = row["rate_if_undecided_failed"]
+            # The rate is passed over every record; when the counts are there they are exact and also say
+            # whether any reply was judged at all (a run of all-undecided replies is not a 0% failure).
+            cleared = (_clears(row["passed"], replies, bar) if replies and row.get("applicable")
+                       and "passed" in row else rate >= bar)
+            entry = {"bar": bar, "rate": rate, "pass": cleared}
         if name == "on_topic":
             per_chat = summary.get("on_topic_by_chat") or {}
             if per_chat:
@@ -553,7 +554,11 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
                                        "rate": (row.get("rate_if_undecided_failed", row.get("rate"))
                                                 if _replies(row) else 0.0),
                                        "pass": worst_clears}
-                entry["pass"] = entry["pass"] and worst_clears
+                # A chat under the bar fails the check even when the pooled row is missing (a stored
+                # summary without its on_topic counts still has the per-chat rows): `None and False` is
+                # `None`, so it is folded by hand. A chat that clears leaves the pool's verdict, and
+                # undecided when there is none.
+                entry["pass"] = False if not worst_clears or entry["pass"] is False else entry["pass"]
         out[name] = entry
     # The head check has no entry in BARS (it is not one of the five scores) but the row requires it,
     # so it is read here too. Not on the conservative rate: turn 0 of every chat is undecided by design

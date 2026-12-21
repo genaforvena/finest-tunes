@@ -427,6 +427,26 @@ def test_bar_verdict_reads_a_stored_chat_row_with_no_judged_reply():
     assert v["pass"] is False
 
 
+def test_bar_verdict_worst_chat_fails_even_without_the_pooled_row():
+    # A stored summary can carry the per-chat rows and not the pooled on_topic counts: the worst chat is
+    # still read there, and a chat under the bar fails the check instead of `None and False` reading as
+    # undecided. A chat that clears leaves the check undecided, since the pool has no verdict.
+    under = {"replies": 10,
+             "on_topic_by_chat": {"a": {"applicable": 10, "passed": 6,
+                                        "rate": 0.6, "rate_if_undecided_failed": 0.6}}}
+    v = ec.bar_verdict(under)["on_topic"]
+    assert v["rate"] is None
+    assert v["worst_chat"] == {"chat": "a", "rate": 0.6, "pass": False}
+    assert v["pass"] is False
+    assert ec.bar_verdict(under)["passed"] is False
+    clears = {"replies": 10,
+              "on_topic_by_chat": {"a": {"applicable": 10, "passed": 8,
+                                         "rate": 0.8, "rate_if_undecided_failed": 0.8}}}
+    v = ec.bar_verdict(clears)["on_topic"]
+    assert v["worst_chat"] == {"chat": "a", "rate": 0.8, "pass": True}
+    assert v["pass"] is None
+
+
 def test_bar_verdict_worst_chat_fails_undecided_replies():
     # The per-chat reading must count undecided replies as failures like the pool: a chat with 19 passes
     # and 81 undecided replies is 0.19, so it fails the 70% bar even though its judged replies all pass.
