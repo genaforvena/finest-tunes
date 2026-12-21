@@ -70,8 +70,9 @@ what is `verified` there.
    The summary also gives each check's verdict against its bar, read on the conservative rate
    (undecided replies count as failures) and on exact counts, with the worst chat's on-topic rate
    named: a pooled number at or above a bar can still fail, so a chat below it fails the check. It
-   reads the template head too: a reply whose prompt lost the chat template's head at its start
-   fails the run even when every rate clears (turn 0 of a chat is undecided there by design).
+   reads the template head too: a run fails when any prompt it could judge lost the chat template's
+   head at its start, even when every rate clears; a prompt whose turns were all cut is left
+   undecided rather than passed (turn 0 of a chat is undecided there by design).
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
