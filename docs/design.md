@@ -143,6 +143,9 @@ text and failed in real use. So six independent checks, and the model counts onl
   each prompt carries the run's own earlier replies, so one early difference cascades. The lower scale
   also answers at length (35 of its 90 replies cut at scale 0.5 against 1 at scale 2.0), so read a
   single-run rate on this path with that spread in mind.
+  Those context-sensitive counts are mean-margin readings, not rank-gated ones: every pooled
+  scale-0.5 record was written before the rank gate landed (364a2d3, 21:28Z; the last record at
+  18:45Z), so read them as an upper bound until a rank-gated rerun exists (docs/acceptance.md, row 3.7).
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
    short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
    same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect. Of those
