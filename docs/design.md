@@ -189,10 +189,10 @@ text and failed in real use. So six independent checks, and the model counts onl
   k=3 and k=5); real recency readers pass 0 at every cut from 60% up, so the cut is not merely
   strict. It holds on real reply sets too, not just the parrot: over the eight stored reply sets
   (616 of 720 applicable), a stand-in that rewards words from the first turn of the context
-clears the 0.02-nat mean bar on 366 replies but 18 of 20 on 19, and all 20 on 15. So a margin
-pass is a weak statement about a single reply, and since 2026-12-21 the check requires both
-readings: the mean at 0.02 nats per token and at least 18 of 20 shuffles won (`RANK_BEATS`).
-Read it with the other checks, as above (docs/acceptance.md, row 3.7).
+  clears the 0.02-nat mean bar on 366 replies but 18 of 20 on 19, and all 20 on 15. So a margin
+  pass is a weak statement about a single reply, and since 2026-12-21 the check requires both
+  readings: the mean at 0.02 nats per token and at least 18 of 20 shuffles won (`RANK_BEATS`).
+  Read it with the other checks, as above (docs/acceptance.md, row 3.7).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
    28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
