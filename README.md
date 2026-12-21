@@ -70,7 +70,8 @@ what is `verified` there.
    (81.6%) pooled, but read per chat the bar still fails: three short chats are 0 of 2, 1 of 4 and
    1 of 3, and the fifty-turn chat alone is 49 of 50 (docs/acceptance.md).
    The summary also gives each check's verdict against its bar, read on the conservative rate
-   (undecided replies count as failures) and on exact counts, with the worst chat's on-topic rate
+   (undecided replies count as failures) and on exact counts when a run record kept them (an older
+   record kept only the rates, and its displayed rate is read instead), with the worst chat's on-topic rate
    named: a pooled number at or above a bar can still fail, so a chat below it fails the check. It
    reads the template head too: a run fails when any prompt it could judge lost the chat template's
    head at its start, even when every rate clears; a prompt whose turns were all cut is left
