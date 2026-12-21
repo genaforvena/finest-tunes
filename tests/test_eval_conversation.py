@@ -398,6 +398,22 @@ def test_bar_verdict_reads_a_stored_row_without_its_counts():
     assert ec.bar_verdict(under)["same_script"] == {"bar": 0.95, "rate": 0.9, "pass": False}
 
 
+def test_bar_verdict_reads_a_stored_chat_row_without_replies():
+    # Chat rows written before summarise kept "replies" and "rate_if_undecided_failed" (2026-12-20) carry
+    # only applicable/passed/rate, and bar_verdict is run on stored summaries. It must read the worst chat
+    # from those counts instead of raising KeyError, and a chat under the bar must still fail there.
+    stored = {"replies": 10,
+              "on_topic": {"applicable": 10, "passed": 8, "rate": 0.8, "rate_if_undecided_failed": 0.8},
+              "on_topic_by_chat": {"a": {"applicable": 5, "passed": 4, "rate": 0.8},
+                                   "b": {"applicable": 5, "passed": 4, "rate": 0.8}}}
+    assert ec.bar_verdict(stored)["on_topic"]["worst_chat"] == {"chat": "a", "rate": 0.8, "pass": True}
+    under = {"replies": 10,
+             "on_topic": {"applicable": 10, "passed": 8, "rate": 0.8, "rate_if_undecided_failed": 0.8},
+             "on_topic_by_chat": {"a": {"applicable": 5, "passed": 4, "rate": 0.8},
+                                  "b": {"applicable": 10, "passed": 6, "rate": 0.6}}}
+    assert ec.bar_verdict(under)["on_topic"]["worst_chat"] == {"chat": "b", "rate": 0.6, "pass": False}
+
+
 def test_bar_verdict_worst_chat_fails_undecided_replies():
     # The per-chat reading must count undecided replies as failures like the pool: a chat with 19 passes
     # and 81 undecided replies is 0.19, so it fails the 70% bar even though its judged replies all pass.

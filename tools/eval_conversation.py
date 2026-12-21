@@ -533,11 +533,18 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
         if name == "on_topic":
             per_chat = summary.get("on_topic_by_chat") or {}
             if per_chat:
-                worst = min(per_chat, key=lambda k: Fraction(per_chat[k]["passed"], per_chat[k]["replies"]))
+                # A chat row from before `replies` and `rate_if_undecided_failed` were kept (2026-12-20) has
+                # only `applicable`, `passed` and `rate`. Read it the way the pooled row is read: `passed` of
+                # `replies` when both are there, its displayed rate otherwise, and never a crash.
+                def _replies(r: dict[str, Any]) -> int:
+                    return r.get("replies", r.get("applicable", 0))
+                worst = min(per_chat, key=lambda k: Fraction(per_chat[k]["passed"], _replies(per_chat[k])))
                 row = per_chat[worst]
-                worst_clears = _clears(row["passed"], row["replies"], bar)
+                worst_clears = (_clears(row["passed"], _replies(row), bar)
+                                if "passed" in row and _replies(row) else row.get("rate", 0.0) >= bar)
                 entry["worst_chat"] = {"chat": worst,
-                                       "rate": row["rate_if_undecided_failed"], "pass": worst_clears}
+                                       "rate": row.get("rate_if_undecided_failed", row.get("rate")),
+                                       "pass": worst_clears}
                 entry["pass"] = entry["pass"] and worst_clears
         out[name] = entry
     # The head check has no entry in BARS (it is not one of the five scores) but the row requires it,
