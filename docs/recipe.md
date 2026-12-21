@@ -355,7 +355,8 @@ fifty-turn) through the bot's memory window and prints counts and rates as JSON,
 `--memory-window` (default 50, the same value as the bot's `--context-messages`), but the scorer builds a bare
 `ChatContext(window)`: it keeps the last turns verbatim and drops older ones, where the bot with a summarizer
 folds them into a conversation wall sent as a system turn. On the public chats at 50 only the fifty-turn chat
-differs (the bare window sends 50 messages, the bot 50 plus a wall turn), and at 8 the bare window keeps 520
+differs (the bare window sends 50 messages; the bot's context holds 60 at its peak: 50 verbatim, the wall turn
+and up to nine pending turns), and at 8 the bare window keeps 520
 messages where the bot's context holds 2136; a wall-folding variant gave the same summary on a stand-in reader,
 so read a rate as the verbatim window's, not the walled bot context's. A reply that hits the
 150 s wall (`REPLY_WALL_SECONDS`) is counted as `cut_by_time` in its record and in the summary, so a
