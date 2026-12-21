@@ -342,19 +342,26 @@ def check_reply(reply: str, incoming: str, recent: list[str],
 
 
 def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str, seed: int,
-                   shuffles: int = MARGIN_SHUFFLES) -> float | None:
-    """Per-token log-likelihood of the reply in its real context minus the mean in shuffled ones. None when not
-    applicable.
+                   shuffles: int = MARGIN_SHUFFLES) -> tuple[float, int] | None:
+    """(margin, beats): the mean per-token advantage of the real context over shuffled ones, and how many of the
+    shuffles it beat. None when not applicable.
 
     One shuffle is a single random draw, and the margin is real minus that draw, so its pass count moves with the
     shuffle seed: a one-turn stand-in reader passed 20 to 31 of 77 replies over eight seeds (25 on the run's own
     seed). Averaging `shuffles` draws removes most of that noise (the same reader: 61 of 77 at 20 draws, against 25
     at one, and stable to +-1 between seed strides). Still deterministic: the draws are seeded from `seed`.
+
+    The mean is the lenient aggregation, so `beats` comes with it: a mean of signed deltas lets a few large wins
+    carry a reply that lost most of its draws. `beats` counts the draws the real context won (ties count
+    against); on the stored reply sets a first-turn stand-in clears the 0.02-nat mean bar on 366 replies but
+    beats 18 of 20 on 19 (docs/acceptance.md, row 3.7).
     """
     real_lp, real_n = loglik(messages, reply)
     if real_n <= 0:
         return None
+    real = real_lp / real_n
     deltas = []
+    beats = 0
     for k in range(shuffles):
         shuffled = shuffled_context(messages, seed + k * 7919)
         if shuffled is None:
@@ -362,8 +369,10 @@ def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str,
         fake_lp, fake_n = loglik(shuffled, reply)
         if fake_n <= 0:
             return None
-        deltas.append(real_lp / real_n - fake_lp / fake_n)
-    return sum(deltas) / len(deltas)
+        delta = real - fake_lp / fake_n
+        deltas.append(delta)
+        beats += delta > 0
+    return sum(deltas) / len(deltas), beats
 
 
 def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
@@ -406,12 +415,12 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
             if tokenizer is not None:
                 checks["template_head_kept"] = prompt_head_kept(tokenizer, history, MAX_POSITIONS - MAX_NEW_TOKENS)
             record = {"dialogue": dialogue["name"], "turn": turn, "script": dominant_script(incoming),
-                      "checks": checks, "margin": None, "cut_by_time": ended == "time",
+                      "checks": checks, "margin": None, "margin_beats": None, "cut_by_time": ended == "time",
                       "reuse_share": reuse_share(reply, recent)}
             if loglik is not None:
                 margin = context_margin(loglik, history, reply, seed=chat_id * 1000 + turn)
-                checks["context_sensitive"] = None if margin is None else margin >= MARGIN
-                record["margin"] = margin
+                checks["context_sensitive"] = None if margin is None else margin[0] >= MARGIN
+                record["margin"], record["margin_beats"] = margin if margin is not None else (None, None)
             records.append(record)
             ctx.add(chat_id, "assistant", reply)
     return records
@@ -480,6 +489,8 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     out["on_topic_by_chat"] = dict(sorted(by_chat.items()))
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
+    beats = [r["margin_beats"] for r in records if r.get("margin_beats") is not None]
+    out["mean_margin_beats"] = round(sum(beats) / len(beats), 2) if beats else None
     return out
 
 

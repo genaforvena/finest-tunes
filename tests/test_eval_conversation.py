@@ -464,7 +464,9 @@ def test_margin_is_zero_for_a_model_that_only_reads_the_prompt_structure():
             {"role": "user", "content": "a one"}, {"role": "assistant", "content": "b two"},
             {"role": "user", "content": "c three"}, {"role": "user", "content": "last"}]
     for seed in range(8):
-        assert ec.context_margin(structure_only, msgs, "x y", seed=seed) == pytest.approx(0.0)
+        margin, beats = ec.context_margin(structure_only, msgs, "x y", seed=seed)
+        assert margin == pytest.approx(0.0)
+        assert beats == 0
 
 
 def test_margin_is_positive_when_the_reply_likes_the_real_context_more():
@@ -477,8 +479,9 @@ def test_margin_is_positive_when_the_reply_likes_the_real_context_more():
 
     msgs = [{"role": "user", "content": "pancakes syrup"}, {"role": "assistant", "content": "ok"},
             {"role": "user", "content": "chain oil"}, {"role": "user", "content": "chain"}]
-    margin = ec.context_margin(loglik, msgs, "chain oil later", seed=3)
+    margin, beats = ec.context_margin(loglik, msgs, "chain oil later", seed=3)
     assert margin is not None and margin > ec.MARGIN
+    assert beats > ec.MARGIN_SHUFFLES / 2
 
 
 def test_margin_is_zero_for_a_context_blind_model_and_not_applicable_for_short_history():
@@ -486,7 +489,8 @@ def test_margin_is_zero_for_a_context_blind_model_and_not_applicable_for_short_h
         return -1.0 * len(reply.split()), len(reply.split())
 
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "last"]]
-    assert ec.context_margin(blind, msgs, "some reply here", seed=1) == pytest.approx(0.0)
+    margin, _ = ec.context_margin(blind, msgs, "some reply here", seed=1)
+    assert margin == pytest.approx(0.0)
     assert ec.context_margin(blind, msgs[:2], "some reply here", seed=1) is None
 
 
@@ -506,11 +510,35 @@ def test_margin_averages_the_shuffles_so_one_draw_cannot_decide():
 
     msgs = [{"role": "user", "content": c} for c in
             ["bike chain", "ok thanks", "cake sugar flour", "sure", "train station", "yes", "last"]]
-    one = [ec.context_margin(one_turn, msgs, "cake sugar flour", seed=s, shuffles=1) for s in range(40)]
-    many = [ec.context_margin(one_turn, msgs, "cake sugar flour", seed=s, shuffles=20) for s in range(40)]
+    one = [ec.context_margin(one_turn, msgs, "cake sugar flour", seed=s, shuffles=1)[0] for s in range(40)]
+    many = [ec.context_margin(one_turn, msgs, "cake sugar flour", seed=s, shuffles=20)[0] for s in range(40)]
     # Measured: stdev 0.67 at one draw, 0.15 at twenty. Half is the loose bound that still fails a single draw.
     assert statistics.stdev(many) < 0.5 * statistics.stdev(one)
     assert abs(statistics.fmean(many) - statistics.fmean(one)) < 0.25 * (max(one) - min(one))
+
+
+def test_margin_reports_the_rank_beside_the_mean_and_a_run_carries_it():
+    # The mean is the lenient aggregation (a few large wins can carry a reply that lost most of its draws), so a
+    # reply whose mean passes must still say how many of the 20 shuffles it won. Reply: one word the context has
+    # and three it does not, so the mean is negative and the rank is low, never a pass by a lucky draw.
+    def loglik(messages, reply):
+        ctx = set(" ".join(m["content"] for m in messages).lower().split())
+        words = reply.lower().split()
+        return sum(2.0 if w in ctx else -2.0 for w in words), len(words)
+
+    msgs = [{"role": "user", "content": c} for c in ["alpha beta", "gamma", "delta", "last"]]
+    margin, beats = ec.context_margin(loglik, msgs, "alpha zeta eta theta", seed=0)
+    assert margin is not None and margin < ec.MARGIN
+    assert beats <= ec.MARGIN_SHUFFLES // 2
+
+    dialogues = [{"name": "d", "turns": ["alpha beta", "gamma", "delta"]}]
+    records = ec.run_dialogues(dialogues, lambda chat_id, history: "alpha zeta eta theta", loglik=loglik)
+    assert records[0]["margin_beats"] is None and records[0]["margin"] is None
+    assert all(r["margin_beats"] is not None for r in records[1:])
+    summary = ec.summarise(records)
+    expected = sum(r["margin_beats"] for r in records[1:]) / len(records[1:])
+    assert summary["mean_margin_beats"] == round(expected, 2)
+    assert summary["mean_margin_beats"] < ec.MARGIN_SHUFFLES / 2  # a mean counter must not hide a low rank
 
 
 def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
