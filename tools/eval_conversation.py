@@ -53,6 +53,7 @@ def _has_visible(text: str) -> bool:
 
 TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the chat so far
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
+MARGIN_SHUFFLES = 20  # shuffles the baseline averages: one shuffle's variance is +-6 replies on a stand-in reader
 MIN_CONTENT_WORDS = 3  # the default shortest reply judged on topic (--min-content-words overrides it)
 # An echo is the incoming message occupying most of the reply, not a question quoted inside an answer: on the
 # stored replies every not-echo failure had the incoming as a 2-8 word run inside an 8-322 token reply.
@@ -340,16 +341,29 @@ def check_reply(reply: str, incoming: str, recent: list[str],
     return {"non_empty": non_empty, "same_script": same_script, "not_echo": not_echo, "on_topic": on_topic}
 
 
-def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str, seed: int) -> float | None:
-    """Per-token log-likelihood of the reply in its real context minus in a shuffled one. None when not applicable."""
-    shuffled = shuffled_context(messages, seed)
-    if shuffled is None:
-        return None
+def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str, seed: int,
+                   shuffles: int = MARGIN_SHUFFLES) -> float | None:
+    """Per-token log-likelihood of the reply in its real context minus the mean in shuffled ones. None when not
+    applicable.
+
+    One shuffle is a single random draw, and the margin is real minus that draw, so its pass count moves with the
+    shuffle seed: a one-turn stand-in reader passed 20 to 31 of 77 replies over eight seeds (25 on the run's own
+    seed). Averaging `shuffles` draws removes most of that noise (the same reader: 61 of 77 at 20 draws, against 25
+    at one, and stable to +-1 between seed strides). Still deterministic: the draws are seeded from `seed`.
+    """
     real_lp, real_n = loglik(messages, reply)
-    fake_lp, fake_n = loglik(shuffled, reply)
-    if real_n <= 0 or fake_n <= 0:
+    if real_n <= 0:
         return None
-    return real_lp / real_n - fake_lp / fake_n
+    deltas = []
+    for k in range(shuffles):
+        shuffled = shuffled_context(messages, seed + k * 7919)
+        if shuffled is None:
+            return None
+        fake_lp, fake_n = loglik(shuffled, reply)
+        if fake_n <= 0:
+            return None
+        deltas.append(real_lp / real_n - fake_lp / fake_n)
+    return sum(deltas) / len(deltas)
 
 
 def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:

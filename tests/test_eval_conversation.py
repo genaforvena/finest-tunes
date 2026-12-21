@@ -490,6 +490,29 @@ def test_margin_is_zero_for_a_context_blind_model_and_not_applicable_for_short_h
     assert ec.context_margin(blind, msgs[:2], "some reply here", seed=1) is None
 
 
+def test_margin_averages_the_shuffles_so_one_draw_cannot_decide():
+    # The margin is real minus a shuffled baseline, so with one draw its verdict depends on which permutation the
+    # seed happened to give. A reader that rewards the turn just before the answered one (a one-turn stand-in) is
+    # the adversarial case: across seeds one draw spreads widely, the 20-draw mean much less.
+    import statistics
+
+    def one_turn(messages, reply):
+        turns = [m["content"] for m in messages if m["role"] != "system"]
+        if len(turns) < 2:
+            return 0.0, 0
+        src = set(turns[-2].lower().split())
+        words = reply.lower().split()
+        return sum(1.0 if w in src else -1.0 for w in words), len(words)
+
+    msgs = [{"role": "user", "content": c} for c in
+            ["bike chain", "ok thanks", "cake sugar flour", "sure", "train station", "yes", "last"]]
+    one = [ec.context_margin(one_turn, msgs, "cake sugar flour", seed=s, shuffles=1) for s in range(40)]
+    many = [ec.context_margin(one_turn, msgs, "cake sugar flour", seed=s, shuffles=20) for s in range(40)]
+    # Measured: stdev 0.67 at one draw, 0.15 at twenty. Half is the loose bound that still fails a single draw.
+    assert statistics.stdev(many) < 0.5 * statistics.stdev(one)
+    assert abs(statistics.fmean(many) - statistics.fmean(one)) < 0.25 * (max(one) - min(one))
+
+
 def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
     seen = []
 

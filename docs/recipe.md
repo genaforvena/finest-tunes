@@ -358,6 +358,12 @@ below the 60% bar. `--min-content-words` moves that minimum (default 3): at 1 ev
 with any content word is judged, so a short answer counts instead of leaving the denominator. With the real adapter
 it needs the GPU; `--no-loglik` skips the context-sensitivity check.
 
+The context-sensitivity margin is the reply's per-token likelihood in its real context minus the mean over
+20 shuffled contexts (`MARGIN_SHUFFLES`), not one: one shuffle is a single random draw, so its verdict moved
+with the seed. On the one-turn stand-in reader the pass count over eight seeds ranged 20 to 31 of 77 with
+one draw (25 on the run's own seed); with 20 draws it is 61 of 77, within one reply across three seed
+strides. The draws stay seeded and deterministic.
+
 `on_topic_by_script` splits the on-topic rate by the script family of the message answered, the first
 word of a character's Unicode name after a compatibility decomposition (NFKC), so a fullwidth letter or a
 letter with a combining accent counts as its plain script (`latin`, `cyrillic`, `greek`, `arabic`, `cjk`,
