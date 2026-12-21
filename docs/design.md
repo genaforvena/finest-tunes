@@ -158,10 +158,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    a scorer of that shape can pass, not what a reader understands; and the margin is computed only where
    the history can be shuffled, so like the on-topic bar it is a rate over judgeable replies (read the
    conservative rate too, docs/recipe.md).
-  The margin's baseline is now the mean over 20 shuffles instead of one draw: with one draw the one-turn
+  The margin's baseline is the mean over 20 shuffles instead of one draw: with one draw the one-turn
   stand-in's pass count moved 20 to 31 of 77 over eight seeds (25 on the run's own), so a single pass was
-  partly a lucky permutation; at 20 draws it is 61 of 77 and stable across seed strides. The leak above is
-  not a baseline artifact: the one-turn shape still passes most of the replies it can judge.
+  partly a lucky permutation; at 20 draws it is 61 of 77 and stable across seed strides, and the k=3 and
+  k=5 readers now pass 61 of 64 and 51 of 51, above the 60% bar. So averaging removed the seed noise but
+  made the leak easier to pass: the statement above that no stand-in clears 60% holds only for one draw,
+  and the parity leak is not a baseline artifact (docs/acceptance.md, row 3.7).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
    28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
