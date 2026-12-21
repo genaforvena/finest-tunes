@@ -386,6 +386,17 @@ def test_bar_verdict_reads_the_exact_count_not_the_rounded_rate():
                                       + [{"checks": {}, "margin": None}]))
     assert thin["same_script"] == {"bar": 0.95, "rate": 0.905, "pass": False}
 
+def test_bar_verdict_reads_a_stored_row_without_its_counts():
+    # Run records written before summarise kept "passed" carry only the rates, and bar_verdict is run on
+    # them (e.g. $FT_HOME/runs/row37/w50-real-20261221/w50-all-short-checks.json). It must fall back to the
+    # displayed rate instead of raising, and a rate under the bar must still fail there.
+    stored = {"replies": 20, "same_script": {"applicable": 20, "rate": 0.95,
+                                             "rate_if_undecided_failed": 0.95}}
+    assert ec.bar_verdict(stored)["same_script"] == {"bar": 0.95, "rate": 0.95, "pass": True}
+    under = {"replies": 20, "same_script": {"applicable": 20, "rate": 0.9,
+                                           "rate_if_undecided_failed": 0.9}}
+    assert ec.bar_verdict(under)["same_script"] == {"bar": 0.95, "rate": 0.9, "pass": False}
+
 
 def test_bar_verdict_worst_chat_fails_undecided_replies():
     # The per-chat reading must count undecided replies as failures like the pool: a chat with 19 passes
