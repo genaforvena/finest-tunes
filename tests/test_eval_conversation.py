@@ -680,6 +680,15 @@ def test_the_rank_cut_is_exactly_18_of_20():
     assert (beats, margin >= ec.MARGIN) == (10, True)
 
 
+def test_zero_shuffles_is_not_a_pass_and_has_no_margin():
+    # With no draws there is no mean to take (it raised ZeroDivisionError) and no draw to win, so a
+    # gate read 0 of 0 as a pass (0 >= 0). Neither reading may call that context-sensitive.
+    assert not ec.rank_passes(0, 0)
+    messages = [{"role": "system", "content": "head"}] + [
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"turn {i}"} for i in range(12)]
+    assert ec.context_margin(lambda m, r: (-1.0 * len(m), len(m)), messages, "x y z", seed=1, shuffles=0) is None
+
+
 def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
     seen = []
 

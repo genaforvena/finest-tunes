@@ -363,6 +363,8 @@ def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str,
     against), and the cut is a share of the draws, not an absolute count: gate with `rank_passes(beats, shuffles)`
     when you passed `shuffles`, never `beats >= RANK_BEATS`. On the stored reply sets at 20 draws a first-turn
     stand-in clears the 0.02-nat mean bar on 366 replies but the rank cut on 19 (docs/acceptance.md, row 3.7).
+    A margin needs at least one draw: with `shuffles=0` there is no mean to take and no draw to win, so it is
+    None rather than a ZeroDivisionError (found by evaluator).
     """
     real_lp, real_n = loglik(messages, reply)
     if real_n <= 0:
@@ -370,6 +372,8 @@ def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str,
     real = real_lp / real_n
     deltas = []
     beats = 0
+    if shuffles < 1:
+        return None
     for k in range(shuffles):
         shuffled = shuffled_context(messages, seed + k * 7919)
         if shuffled is None:
@@ -387,7 +391,8 @@ def rank_passes(beats: int, shuffles: int = MARGIN_SHUFFLES) -> bool:
     """Whether `beats` won draws clear the rank cut at `shuffles`: the same 90% share as 18 of 20, compared in
     exact integers so a caller that passed another `shuffles` to `context_margin` gets the same cut instead of
     an absolute 18 (a perfect 10 of 10 passes; 18 of 40, worse than a coin flip, does not)."""
-    return beats * MARGIN_SHUFFLES >= RANK_BEATS * shuffles
+    # No draws is not a pass: 0 wins out of 0 would otherwise satisfy 0 >= 0.
+    return shuffles > 0 and beats * MARGIN_SHUFFLES >= RANK_BEATS * shuffles
 
 
 def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
