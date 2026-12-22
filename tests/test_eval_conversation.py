@@ -1009,6 +1009,33 @@ def test_fifty_turn_chat_keeps_its_last_turn_and_template_head():
     assert "template_head_kept" not in ec.run_dialogues([ec.SCRIPTS[0]], reply)[0]["checks"]
 
 
+
+def test_the_head_check_reserves_the_reply_cap():
+    # The bot renders its prompt within MAX_POSITIONS - MAX_NEW_TOKENS (the reply needs the rest), so the head
+    # check must judge that prompt, not one rendered with the whole window: a chat that fits the full window
+    # but not the reply's room is cut, and the check must say False, not True.
+    class Tok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            head = (turns[0]["content"] if turns and turns[0]["role"] == "system" else "head")
+            return head + "".join(f"<{m['role']}>{m['content']}</{m['role']}>" for m in turns)
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return list(text)
+
+        def decode(self, ids):
+            return "".join(ids)
+
+    from finest_tunes.bot import MAX_NEW_TOKENS, MAX_POSITIONS
+
+    messages = [{"role": "user", "content": "first " * 2},
+                {"role": "assistant", "content": "ok"},
+                {"role": "user", "content": "x" * (MAX_POSITIONS - MAX_NEW_TOKENS + 20)}]
+    assert ec.prompt_head_kept(Tok(), messages, MAX_POSITIONS) is True
+    records = ec.run_dialogues([{"name": "d", "turns": [m["content"] for m in messages if m["role"] == "user"]}],
+                               lambda chat_id, history: "y" * (MAX_NEW_TOKENS + 8), tokenizer=Tok())
+    assert records[-1]["checks"]["template_head_kept"] is not True
+
+
 def test_template_head_check_rejects_a_cut_prompt_that_quotes_the_head_later():
     # A cut prompt still contains the head's words when a turn quotes them; only the head's position tells.
     default_head = "you are a helpful assistant."
