@@ -537,6 +537,7 @@ Its bot tests are in `tests/test_bot.py`; the scored run is the evaluator's.
 
 ```sh
 python3 tools/eval_mirror.py <owner.json> <clone.json> [--seed 0] [--splits 200] [--min-n 30]
+    [--null-seeds 1]
 ```
 
 Its tests run with `python3 -m pytest tests/test_eval_mirror.py`.
