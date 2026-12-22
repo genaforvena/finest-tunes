@@ -491,21 +491,22 @@ second turn to locate the head against).
 The mirror-probe scorer (row 3.8) compares two JSON lists of texts, your own messages and the clone's
 replies, on length, script share, punctuation, emoji, terminal punctuation and character trigrams,
 and prints counts and distances as JSON, never text. It has no absolute bar: it builds a null from
-your own messages split at random into halves, and the clone counts as CLOSE only if its distance to
-you is no farther than the 95th percentile of that owner-versus-owner spread. Below 30 texts on
-either side it gives no verdict (`INSUFFICIENT`) and `clone_within_spread` is null: the distances
-are still printed as diagnostics, but the spread comes from halves of a handful of messages, so it
-is not a closeness answer. With enough texts, any blank reply in the clone's list makes it FAR
-instead of CLOSE (`clone_blank` counts them): blank means no visible character, the same rule as the
-conversation scorer, so empty, whitespace, a zero-width space, a BOM, a lone combining mark or a
-control character all count. `clone_within_spread` stays null there too: a blank clone is not within
-your spread, it is not measured against it.
-Read CLOSE as a weak bar on small sets: the null splits your set into halves, so each side is half size,
-and the trigram distance grows as a set's profile sharpens with size. On synthetic texts the half-split
-p95 sits well above a full-size null's (0.104 against 0.077 for a uniform 13-word vocabulary, 0.186
-against 0.135 for a heavy-tailed one), and every synthetic clone drawn from the same distribution
-passed it, so a CLOSE there is expected even for a poor clone. FAR stays trustworthy; a CLOSE at 30 to
-100 texts a side says little (docs/acceptance.md, row 3.8).
+your own messages, drawing one side the size of the clone and measuring it against the rest, and the
+clone counts as CLOSE only if its distance to you is no farther than the 95th percentile of that
+owner-versus-owner spread. Below 30 texts on either side it gives no verdict (`INSUFFICIENT`) and
+`clone_within_spread` is null: the distances are still printed as diagnostics, but the spread comes
+from a handful of messages, so it is not a closeness answer. With enough texts, any blank reply in
+the clone's list makes it FAR instead of CLOSE (`clone_blank` counts them): blank means no visible
+character, the same rule as the conversation scorer, so empty, whitespace, a zero-width space, a
+BOM, a lone combining mark or a control character all count. `clone_within_spread` stays null there
+too: a blank clone is not within your spread, it is not measured against it.
+Read CLOSE with care. On small sets a CLOSE is weak evidence: the score's scalar terms are blind to
+word order, so a clone built from your words in a shuffled order can still read CLOSE (row 3.8 and
+docs/design.md). FAR is the trustworthy verdict, and at the 30-text minimum it is now reliable too:
+a half-split null used to read small same-style clones as FAR, and when the clone is near your own
+size a one-text remainder made CLOSE meaningless; the null now draws the clone's size and tops a
+thin remainder up to 30 by resampling from your messages. Counts and measurements are in
+docs/acceptance.md, row 3.8.
 The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
 bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
 is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-prompt one to

@@ -33,10 +33,9 @@ what is `verified` there.
    shuffled one, for staying on topic against the chat so far, and for keeping the prompt's template
    head at its start; the margin is a mean over 20 shuffles, and a reply counts as context-sensitive
    only when it also wins at least 90% of the shuffles it was scored against (18 of 20 by default),
-   so a few large wins cannot carry one that lost most draws), and a mirror probe that
   compares the clone's style with yours against how much your own messages vary (it gives no
-  verdict below 30 texts a side, a blank clone reply is FAR, never CLOSE, and CLOSE itself is loose on
-  small sets: the half-split null passes most same-style clones, so trust FAR more than CLOSE). The scripted
+  verdict below 30 texts a side, a blank clone reply is FAR, never CLOSE, and CLOSE itself is weak
+  evidence: the score is blind to word order, so trust FAR more than CLOSE). The scripted
    chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
   window of 50 turns the twelve short chats miss the on-topic check (3 of 35 at seed 0, 5 of 35 at
   seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty turns draw from one
