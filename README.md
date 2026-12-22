@@ -32,7 +32,8 @@ what is `verified` there.
    coherent in context (each reply also scored for being likelier in its real context than in a
    shuffled one, for staying on topic against the chat so far, and for keeping the prompt's template
    head at its start; the margin is a mean over 20 shuffles, and a reply counts as context-sensitive
-   only when it also wins at least 90% of the shuffles it was scored against (18 of 20 by default),
+   only when it also wins at least 90% of the shuffles it was scored against (18 of 20 by default;
+   scored against no shuffle at all, the margin is undecided, not a pass),
    compares the clone's style with yours against how much your own messages vary (your repeated
    texts count once; it gives no verdict below 30 texts a side or when fewer than 30 distinct owner
    texts are left off the clone-sized side, a FAR at exactly the minimum size is still not
