@@ -834,6 +834,20 @@ def test_load_dialogues_accepts_the_shape_and_rejects_others(tmp_path):
         ec.load_dialogues(bad)
 
 
+def test_load_dialogues_rejects_a_non_list_and_a_dialogue_without_a_string_name(tmp_path):
+    # Sweep 4's open gap: `isinstance(data, list)` and the name check were each unpinned. Wrapping a
+    # non-list (`[data]`) and accepting a non-string name both survived the suite, so a private file
+    # holding one dialogue object rather than a list would load as a one-chat file silently.
+    path = tmp_path / "d.json"
+    for value in ({"name": "x", "turns": []}, "x", 5, None):
+        path.write_text(json.dumps(value), encoding="utf-8")
+        with pytest.raises(ValueError):
+            ec.load_dialogues(path)
+    path.write_text(json.dumps([{"name": 1, "turns": []}]), encoding="utf-8")
+    with pytest.raises(ValueError):
+        ec.load_dialogues(path)
+
+
 def test_long_chat_is_fifty_turns_of_about_sixty_words_and_keeps_its_last_turn():
     turns = ec.LONG_SCRIPT["turns"]
     assert len(turns) == 50
