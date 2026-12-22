@@ -1333,3 +1333,44 @@ def test_a_shuffle_that_cannot_be_drawn_is_not_applicable():
     many = [{"role": "system", "content": "head"}] + [
         {"role": "user" if i % 2 == 0 else "assistant", "content": f"turn {i}"} for i in range(6)]
     assert ec.context_margin(lambda m, r: (-1.0, 0), many, "x y z", seed=1) is None  # no reply tokens
+
+
+def test_an_on_topic_share_divides_by_the_reply_words_after_the_stopword_list():
+    # `words` already has STOPWORDS removed, so the share is over content words only. Dividing by every
+    # content word of the reply (the stopword list not subtracted) survives every other test: filler
+    # inflates the denominator and a reply at the floor reads as off topic. Here 1 of 10 content words is
+    # shared, at the 0.1 floor; with ten filler words added the wrong denominator is 1 of 20.
+    recent = ["The kettle boils fast."]
+    ten = "kettle orchard violin glacier compass lantern pottery saddle tundra walnut"
+    filler = " ".join(sorted(w for w in ec.STOPWORDS if len(w) >= 4)[:10])
+    assert ec.check_reply(ten, "Anything new?", recent)["on_topic"] is True
+    assert ec.check_reply(f"{ten} {filler}", "Anything new?", recent)["on_topic"] is True
+
+
+def test_prompt_head_kept_reads_a_shared_prefix_as_the_head_length():
+    # head_len is where the user and assistant renderings first differ; when one rendering is a prefix
+    # of the other there is no such index, and it is the shorter length, not 0. With the fallback at 0
+    # any prompt passes, since common is never below 0.
+    class PrefixTok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            text = "CHAT:" + "".join(t["content"] for t in turns)
+            return text + ("TAIL" if turns[0]["role"] == "assistant" else "")
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return [ord(c) for c in text]
+
+        def decode(self, ids):
+            return "".join(chr(i) for i in ids)
+
+    tok = PrefixTok()
+    a = tok.encode(tok.apply_chat_template([{"role": "user", "content": "x"}], tokenize=False,
+                                          add_generation_prompt=True, enable_thinking=False))
+    b = tok.encode(tok.apply_chat_template([{"role": "assistant", "content": "x"}], tokenize=False,
+                                          add_generation_prompt=True, enable_thinking=False))
+    assert a == b[:len(a)] and len(b) > len(a)  # the shorter rendering is a prefix: no differing index
+    messages = [{"role": "user", "content": "alpha"}, {"role": "assistant", "content": "beta"}]
+    assert ec.prompt_head_kept(tok, messages, 1000) is True  # nothing cut
+    # A cut that keeps the last turn whole but drops the prompt's start: the kept ids share no prefix
+    # with the full prompt (common 0), which the 0 fallback would read as a kept head.
+    long = [{"role": "user", "content": "a" * 80}, {"role": "assistant", "content": "hi"}]
+    assert ec.prompt_head_kept(tok, long, len(tok.encode("hi")) + 12) is False
