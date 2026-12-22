@@ -1098,3 +1098,105 @@ def test_the_margin_is_the_mean_of_the_draws_not_the_best_one():
     margin, _ = ec.context_margin(reader, msgs, "x y", seed=1)
     assert margin == pytest.approx(-0.715)
     assert margin < ec.MARGIN
+
+
+def test_the_head_must_start_before_the_first_whole_turn_not_at_it():
+    # A turn whose text starts with the head's words has the head at the turn's own start: the head is inside
+    # that turn, not before it. Only the strict bound rejects it; `at <= first_turn` passes this prompt.
+    default_head = "you are a helpful assistant."
+    messages = [{"role": "user", "content": "hello there"},
+                {"role": "user", "content": "you are a helpful assistant. really"}]
+    rendered = "hello there\nyou are a helpful assistant. really"
+    assert ec.template_head_kept(messages, rendered, default_head) is False
+
+
+def test_the_head_is_the_first_system_turn_not_a_later_wall():
+    # The bot can put a summary wall as a system turn after the first turns. It is not the head: when the
+    # template head was cut but the wall survived before the first turn, the prompt still lost its head.
+    messages = [{"role": "user", "content": "hello there"},
+                {"role": "system", "content": "Earlier summary: bikes"},
+                {"role": "assistant", "content": "hi"}]
+    rendered = "system:Earlier summary: bikes\nuser:hello there\nassistant:hi"
+    assert ec.template_head_kept(messages, rendered, "you are a helpful assistant.") is False
+
+
+def test_no_head_to_compare_is_undecided():
+    # A blank system turn (and no template default) leaves nothing to look for: undecided, not kept.
+    messages = [{"role": "system", "content": "   "}, {"role": "user", "content": "hello"}]
+    assert ec.template_head_kept(messages, "user:hello", "") is None
+
+
+def test_dominant_script_counts_letters_only():
+    # Digits and punctuation carry no script: a reply of them is not a script mismatch, and a digit's
+    # Unicode name ("DIGIT SEVEN") must not become a script family of its own.
+    assert ec.dominant_script("123") is None
+    assert ec.dominant_script("Да, 7.") == "cyrillic"
+
+
+def test_reply_with_no_chat_yet_is_not_judged_on_topic():
+    # The first reply always has the incoming message as its chat; a caller that passes none gets undecided,
+    # never a 0-share failure (which would count as a judged miss). Three content words, none a stopword.
+    assert ec.check_reply("zucchini bread tomorrow", "hi there", [])["on_topic"] is None
+
+
+def test_three_letter_words_are_not_content_words():
+    # CONTENT_MIN_LEN is 4: a reply of only short words is left out of the on-topic denominator instead of
+    # being judged against a chat that shares all of them.
+    assert ec.check_reply("cat hat mat", "anything?", ["cat hat mat on the floor"])["on_topic"] is None
+
+
+def test_the_margin_seed_changes_with_the_turn():
+    # The draws are seeded from the chat and the turn: with the turn left out every turn of a chat averages
+    # the same permutations, so a topic change inside a chat is not measured.
+    seeds = []
+    real = ec.shuffled_context
+
+    def recording(messages, seed):
+        seeds.append(seed)
+        return real(messages, seed)
+
+    ec.shuffled_context = recording
+    try:
+        ec.run_dialogues([{"name": "d", "turns": ["one two", "three four", "five six"]}],
+                         lambda chat_id, history: "a reply here",
+                         loglik=lambda messages, reply: (-1.0 * len(reply.split()), len(reply.split())))
+    finally:
+        ec.shuffled_context = real
+    assert len(seeds) >= 2 * ec.MARGIN_SHUFFLES
+    assert seeds[:ec.MARGIN_SHUFFLES] != seeds[ec.MARGIN_SHUFFLES:2 * ec.MARGIN_SHUFFLES]
+
+
+def test_on_topic_reads_the_whole_window_not_the_last_turns():
+    # `recent` is the chat the bot still has, oldest first; a reply about an earlier turn is on topic.
+    # Only the first turn shares words with the last reply, so a window cut to the last two turns reads it
+    # as off topic (the earlier replies carry no topic words either).
+    turns = ["zucchini harvest festival", "ok then", "what now?"]
+
+    def reply(chat_id, history):
+        return "zucchini harvest is late" if len(history) == 5 else "nothing here at all"
+
+    records = ec.run_dialogues([{"name": "d", "turns": turns}], reply)
+    assert records[2]["checks"]["on_topic"] is True
+
+
+def test_mean_margin_skips_a_reply_with_no_margin():
+    # An undecided margin (no reply tokens, no shuffle) is not a zero: averaging it in would pull the mean.
+    s = ec.summarise([{"checks": {}, "margin": 0.5, "margin_beats": 10},
+                      {"checks": {}, "margin": None, "margin_beats": None}])
+    assert s["mean_margin_nats_per_token"] == 0.5
+    assert s["mean_margin_beats"] == 10.0
+
+
+def test_the_shuffles_differ_from_each_other():
+    # Every draw uses its own permutation: with one seed for all draws the mean is one draw's delta, and the
+    # 20-draw averaging (and the rank's 18 of 20) would measure one shuffle twenty times.
+    seen = []
+
+    def loglik(messages, reply):
+        seen.append(tuple(m["content"] for m in messages))
+        n = len(reply.split())
+        return -1.0 * n, n
+
+    msgs = [{"role": "user", "content": c} for c in ["alpha", "beta", "gamma", "delta", "last"]]
+    ec.context_margin(loglik, msgs, "x y", seed=3)
+    assert len(set(seen[1:])) > 1
