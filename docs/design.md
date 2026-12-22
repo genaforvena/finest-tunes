@@ -130,8 +130,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    though the sign check on those replies showed a real margin for the base model (+0.159 nats per token)
    against the adapter's +0.004, which read as a fine-tune losing its use of context. Both later baselines
    were corrected (the shuffle now permutes only the contents of the non-system turns, keeping the head,
-   roles and last turn), and at the corrected baseline the adapter is 67 of 77 (87.0%) context-sensitive
-   at window 50 on the in-process transformers path at the delivered adapter scale (PEFT scaling 2.0):
+   roles and last turn), and at that baseline the adapter is 67 of 77 (87.0%) context-sensitive
+   at window 50 on the in-process transformers path at the delivered adapter scale (PEFT scaling 2.0);
+   the 2026-12-22 fix that keeps a system turn at its own index in the shuffle moves it to 63 of 77
+   (81.8%, mean margin 0.3536 against 0.3817 nats per token, the replies identical and only the
+   likelihood side moving; the rerun section below carries the details).
    19.5% is an old-baseline number and not comparable. Its on topic there was 24.6% under the
    2026-12-16 floor; the same stored replies score 41.5% under the current floor (stopword list,
    Russian filler, no-new-word rule), so that figure moved with the check, not the model (a matched
