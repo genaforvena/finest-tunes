@@ -400,3 +400,50 @@ def test_zero_null_seeds_is_read_as_one():
     clone = _messages(random.Random(11), 30, WORDS_A)  # noqa: S311
     assert em.evaluate(owner, clone, seed=3, splits=40, min_n=30, null_seeds=0) == em.evaluate(
         owner, clone, seed=3, splits=40, min_n=30, null_seeds=1)
+
+def test_a_three_text_owner_gets_no_verdict():
+    # The profile of three texts has no spread to judge against; the guard is four distinct
+    # texts. A mutant loosening it to 3 passed the suite (sweep 5).
+    # min_n is 1 so the size guard cannot supply the answer: only the four-text guard can.
+    owner = _messages(random.Random(31), 3, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(32), 3, WORDS_A)  # noqa: S311
+    rep = em.evaluate(owner, clone, splits=20, min_n=1)
+    assert rep["verdict"] == "INSUFFICIENT"
+    assert rep["clone_within_spread"] is None
+    four = _messages(random.Random(31), 4, WORDS_A)  # noqa: S311
+    assert em.evaluate(four, clone, splits=20, min_n=1)["verdict"] in ("CLOSE", "FAR")
+
+
+def test_one_split_is_insufficient_and_two_give_a_verdict():
+    # One distance has no spread: p05 and p95 are the same draw, so the guard is `< 2` and one
+    # split gets no verdict. A mutant `< 1` passed the suite and decided on one draw (sweep 5).
+    owner = _messages(random.Random(33), 120, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(34), 30, WORDS_A)  # noqa: S311
+    one = em.evaluate(owner, clone, splits=1, min_n=30)
+    assert one["verdict"] == "INSUFFICIENT" and one["clone_within_spread"] is None
+    assert em.evaluate(owner, clone, splits=2, min_n=30)["verdict"] in ("CLOSE", "FAR")
+
+
+def test_the_terminal_mark_is_read_after_trailing_space():
+    # `text.rstrip()[-1:]` so "done!  " is terminal; reading the raw last character reads a space.
+    assert em.scalars("done!  ")["terminal"] == 1.0
+    assert em.scalars("done  ")["terminal"] == 0.0
+
+
+@pytest.mark.parametrize("mark", ["…", "«", "»", "(", ")", ";", ":", "–", "-", "\"", "'", "—", "?", "!", ","])
+def test_every_terminal_and_punctuation_mark_counts(mark):
+    # Each character of the two classes is a rule: a mutant that drops one passed the suite (sweep 5
+    # dropped the parentheses). Punctuation counts per 100 characters, terminal at the end.
+    assert em.scalars(mark + "x")["punct_per_100"] == pytest.approx(50.0)
+    assert em.scalars("ab" + mark)["terminal"] == (1.0 if mark in ".!?…" else 0.0)
+
+
+def test_the_emoji_blocks_are_contiguous_and_bounded():
+    # Each range is inclusive at both ends: a mutant that moves an end one code point passed the
+    # suite (sweep 5). Check inside the ends, and one past each.
+    inside = [0x1F300, 0x1FAFF, 0x2600, 0x27BF, 0x1F000, 0x1F2FF]
+    outside = [0x1FB00, 0x25FF, 0x27C0, 0x1EFFF]
+    for cp in inside:
+        assert em._is_emoji(chr(cp)), hex(cp)
+    for cp in outside:
+        assert not em._is_emoji(chr(cp)), hex(cp)
