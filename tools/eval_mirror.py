@@ -6,7 +6,9 @@ The question: are the clone's replies closer to the owner's style than the owner
 or herself? Every distance is measured against a null built from the owner's own messages: the
 owner's set is split at random (seeded, repeated) into a side the size of the clone and the rest,
 and the same distance is taken between the sides. The clone is close enough only if its distance
-sits inside the owner-versus-owner spread. No verdict is given below --min-n texts on each side.
+sits inside the owner-versus-owner spread. No verdict is given below --min-n texts on each side, nor
+when the owner set cannot leave --min-n texts off the clone-sized side: the null's large side is then
+topped up from texts already on the small side, and it reads same-style clones as FAR.
 
 Usage: python tools/eval_mirror.py OWNER.json CLONE.json [--seed N] [--splits K] [--min-n N]
   OWNER.json and CLONE.json are JSON lists of strings. Keep both files under $FT_HOME/probe/, mode 600.
@@ -114,8 +116,9 @@ def null_spread(owner, seed, splits, size, floor=1):
     When the remainder is thinner than `floor` texts its profile is sampling noise, and a null of
     one or two texts has no useful p95: a clone near the owner's size then reads CLOSE whatever it
     is (evaluator's repro, acceptance 3.8). The remainder is topped up to `floor` by resampling
-    from the owner with replacement; the duplicate texts change the pooled profile far less than
-    dropping all but one text does.
+    from the owner with replacement. Callers must check that the remainder has `floor` distinct
+    texts of its own (`evaluate` does): the top-up draws from all of the owner, so if it supplies
+    most of the large side the two sides overlap and a same-style clone reads FAR.
     """
     size = max(1, min(size, len(owner) - 1))
     rng = random.Random(seed)  # noqa: S311 -- a fixed shuffle for an evaluation, not security
@@ -165,12 +168,14 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
     # without this guard a clone that emits nothing would score as identical to the owner.
     blank = sum(1 for x in clone if not _has_visible(x))
     report["clone_blank"] = blank
-    if min(len(owner), len(clone)) < min_n:
-        # Too few texts: the null draws sides from a handful of messages, so a boolean "close"
-        # beside INSUFFICIENT would overstate what the numbers support. Distances stay as diagnostics.
-        report["verdict"] = "INSUFFICIENT"
-    elif blank:
+    if blank:
+        # A blank clone is not a mirror whatever the sizes: no spread is needed to say so.
         report["verdict"] = "FAR"
+    elif min(len(owner), len(clone)) < min_n or len(owner) - min(len(clone), len(owner) - 1) < min_n:
+        # Too few texts, or too few off the clone-sized side: then the null's large side is mostly
+        # topped up from the small side's own texts and a same-style clone reads FAR (evaluator,
+        # acceptance 3.8). Distances stay as diagnostics.
+        report["verdict"] = "INSUFFICIENT"
     else:
         # One-sided on purpose: a clone closer to the owner than the null is not a failure (too-close
         # copying is row 3.4's job). The null is size-matched to the clone but drawn from the owner's

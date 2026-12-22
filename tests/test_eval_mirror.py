@@ -59,7 +59,7 @@ def test_disjoint_profiles_have_large_distance():
 
 def test_clone_drawn_from_owner_style_is_close():
     rng = random.Random(2)  # noqa: S311 -- seeded evaluation data
-    owner = _messages(rng, 60, WORDS_A)
+    owner = _messages(rng, 120, WORDS_A)
     clone = _messages(random.Random(3), 60, WORDS_A)  # noqa: S311 -- seeded evaluation data
     rep = em.evaluate(owner, clone, seed=0, splits=100, min_n=30)
     assert rep["verdict"] == "CLOSE"
@@ -91,25 +91,24 @@ def test_null_spread_takes_the_clone_size():
     assert em.null_spread(owner, seed=0, splits=2, size=99) == em.null_spread(owner, seed=0, splits=2, size=3)
 
 
-def test_clone_near_owner_size_is_not_close_by_default():
-    # At clone size n-1 the remainder is one text, so an unguarded size-matched null has a p95 of
-    # ~1.1 and a half-off-style clone reads CLOSE (evaluator's repro, acceptance 3.8). The null's
-    # large side is topped up to min_n, so a clone that is half another style stays FAR.
+def test_clone_near_owner_size_gets_no_verdict():
+    # At clone size n-1 the remainder is one text, so the null's large side is almost all topped up
+    # from the small side and no verdict there is meaningful (evaluator's repro, acceptance 3.8):
+    # the earlier floor made a half-off-style clone FAR but also read same-style clones as FAR at
+    # the minimum size, so the answer at these sizes is INSUFFICIENT.
     rng = random.Random(10)  # noqa: S311 -- seeded evaluation data
     owner = _messages(rng, 240, WORDS_A)
     half = (_messages(random.Random(700), 119, WORDS_A)  # noqa: S311 -- seeded evaluation data
             + _messages(random.Random(701), 120, WORDS_B, emoji=True))  # noqa: S311
     rep = em.evaluate(owner, half, seed=0, splits=200, min_n=30)
-    assert rep["owner_vs_owner_p95"] < 0.5
-    assert rep["verdict"] == "FAR"
-    # A same-style clone at the same size still passes: the guard tightens the null, not the answer.
+    assert rep["verdict"] == "INSUFFICIENT"
     same = _messages(random.Random(702), 239, WORDS_A)  # noqa: S311 -- seeded evaluation data
-    assert em.evaluate(owner, same, seed=0, splits=200, min_n=30)["verdict"] == "CLOSE"
+    assert em.evaluate(owner, same, seed=0, splits=200, min_n=30)["verdict"] == "INSUFFICIENT"
 
 
 def test_clone_in_another_style_is_far():
     rng = random.Random(4)  # noqa: S311 -- seeded evaluation data
-    owner = _messages(rng, 60, WORDS_A)
+    owner = _messages(rng, 120, WORDS_A)
     clone = _messages(random.Random(5), 60, WORDS_B, emoji=True, cyr=True)  # noqa: S311 -- seeded evaluation data
     rep = em.evaluate(owner, clone, seed=0, splits=100, min_n=30)
     assert rep["verdict"] == "FAR"
@@ -125,6 +124,23 @@ def test_below_min_n_gives_no_verdict():
     # A boolean "true" next to INSUFFICIENT reads as "close anyway": with too few texts there is no
     # closeness answer, only diagnostic distances (reported by a user of the tool).
     assert rep["clone_within_spread"] is None
+
+
+def test_no_verdict_when_the_owner_cannot_leave_min_n_off_the_clone_side():
+    # At owner 30 / clone 30 the null's large side is topped up from the small side's own texts, and
+    # fresh same-style clones read FAR (evaluator, acceptance 3.8). With fewer than min_n distinct
+    # texts off the clone-sized side there is no independent null, so no verdict.
+    owner = _messages(random.Random(30), 30, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(31), 30, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, clone, seed=0, splits=200, min_n=30)
+    assert rep["verdict"] == "INSUFFICIENT"
+    assert rep["clone_within_spread"] is None
+    # One more owner text is not enough: a 30-text side leaves 30 off it only at owner 60.
+    owner = _messages(random.Random(30), 31, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    assert em.evaluate(owner, clone, seed=0, splits=200, min_n=30)["verdict"] == "INSUFFICIENT"
+    owner = _messages(random.Random(30), 60, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, clone, seed=0, splits=200, min_n=30)
+    assert rep["verdict"] == "CLOSE"
 
 
 def test_empty_clone_is_insufficient():
@@ -183,14 +199,14 @@ def test_cli_reads_json_lists_and_prints_report(tmp_path):
     rng = random.Random(8)  # noqa: S311 -- seeded evaluation data
     o = tmp_path / "owner.json"
     c = tmp_path / "clone.json"
-    o.write_text(json.dumps(_messages(rng, 40, WORDS_A)), encoding="utf-8")
+    o.write_text(json.dumps(_messages(rng, 80, WORDS_A)), encoding="utf-8")
     c.write_text(json.dumps(_messages(rng, 40, WORDS_A)), encoding="utf-8")
     res = subprocess.run(
         [sys.executable, "-I", str(TOOL), str(o), str(c), "--splits", "20"],
         capture_output=True, text=True, check=True,
     )
     rep = json.loads(res.stdout)
-    assert rep["owner_n"] == 40 and rep["clone_n"] == 40
+    assert rep["owner_n"] == 80 and rep["clone_n"] == 40
     assert rep["verdict"] in {"CLOSE", "FAR"}
 
 
