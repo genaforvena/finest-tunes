@@ -158,7 +158,11 @@ text and failed in real use. So six independent checks, and the model counts onl
   started 18:45Z). The two rank-gated reruns since (unit `row37-rank-gated`, same adapter, scale,
   window and seed: f, 75 of 77 passed, 0.833 conservative; g, 76 of 77, 0.844) sit inside the
   ungated pool's band and fail on the worst chat, so the gate did not move the verdict and the
-  pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row 3.7).
+  pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row 3.7). A
+  rank-gated rerun at the delivered scale 2.0 (`/var/tmp/row37-ranked/r2.0.json`, 15:39Z, after the
+  corrected shuffle) reads context-sensitive 63 of 77 (0.818, 0.700 conservative) against the
+  stored 67 of 77 from before the shuffle fix, and on topic 22 of 53 (0.415, 0.244 conservative)
+  with the worst chat s01-plans 0 of 3, so it fails the same bar for the same reason.
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
    short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
    same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect. Of those
