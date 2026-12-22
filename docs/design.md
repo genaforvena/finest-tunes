@@ -378,8 +378,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    merely unlike a stranger. A half-split null mismatches a clone smaller than half your set, so the
    null draws the clone's size; when that leaves fewer than 30 texts on the remainder, the
    remainder is topped up by resampling from your messages, because a one-text remainder has no
-   useful p95 and would mark any clone near your size CLOSE. Even so a CLOSE is weak evidence
-   beside the order blindness below, while FAR is the trustworthy verdict (row 3.8).
+   useful p95 and would mark any clone near your size CLOSE. The top-up draws from all your
+   messages, the small side included, so at the minimum size (30 texts a side) the null overlaps
+   the clone-sized side and a same-style clone can read FAR: no verdict at that size is reliable
+   yet. Even so a CLOSE is weak evidence beside the order blindness below, while FAR is the
+   trustworthy verdict anywhere above the minimum (row 3.8).
    A separate limit does not go away with a size-matched null: the score is a pooled trigram
    distance plus mean scalar gaps, and the scalar terms are blind to word order. On synthetic
    random text (counts and distances only, no real data), a clone made of the owner's own 30
