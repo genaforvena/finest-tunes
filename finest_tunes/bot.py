@@ -304,7 +304,7 @@ class ChatContext:
 
     def __init__(self, max_messages: int = DEFAULT_CONTEXT_MESSAGES, *, summarize: SummarizeFn | None = None,
                  state_dir: Path | None = None):
-        self._max = max_messages
+        self._max = max(0, max_messages)  # a negative window would pop from an empty list in add()
         self._summarize = summarize
         self._path = state_dir / STATE_FILE if state_dir is not None else None
         self._chats: dict[int, dict[str, Any]] = {}

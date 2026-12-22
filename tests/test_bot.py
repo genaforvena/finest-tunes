@@ -184,6 +184,14 @@ def test_the_context_is_bounded_per_chat():
     assert max(lengths) == 5  # four remembered messages plus the incoming one
     assert lengths[-1] == 5
 
+def test_a_non_positive_context_window_is_clamped_not_crashed():
+    # --context-messages takes any int; a negative window popped from an empty list on the first add.
+    for window in (0, -1):
+        context = bot.ChatContext(max_messages=window)
+        context.add(0, "user", "hello")
+        context.add(0, "assistant", "hi")
+        assert context.messages(0) == []
+
 
 def test_a_failed_generation_sends_nothing_logs_no_text_and_the_bot_carries_on(capsys):
     def flaky(chat_id, messages):
