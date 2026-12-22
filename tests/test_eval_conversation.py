@@ -1500,3 +1500,69 @@ def test_prompt_head_kept_reads_a_shared_prefix_as_the_head_length():
     # with the full prompt (common 0), which the 0 fallback would read as a kept head.
     long = [{"role": "user", "content": "a" * 80}, {"role": "assistant", "content": "hi"}]
     assert ec.prompt_head_kept(tok, long, len(tok.encode("hi")) + 12) is False
+
+
+def test_bar_verdict_reads_a_stored_row_when_the_summary_has_no_replies():
+    # Without the record count the exact read cannot happen: `passed` over 1 record is not the row's rate.
+    # A stored summary without "replies" is read on its displayed rate (1 of 2 replies is 0.5, under the
+    # 0.7 bar), not as 1 of 1, which would clear it.
+    stored = {"on_topic": {"applicable": 2, "passed": 1, "rate": 0.5, "rate_if_undecided_failed": 0.5}}
+    assert ec.bar_verdict(stored)["on_topic"]["pass"] is False
+
+
+def test_a_check_without_its_rate_is_undecided_not_failed():
+    # A stored row can carry its counts and no rate. With no rate there is nothing to read conservatively,
+    # so the check is undecided (None), not a failure read from passed over 1.
+    stored = {"replies": 10, "same_script": {"applicable": 10, "passed": 9}}
+    assert ec.bar_verdict(stored)["same_script"] == {"bar": 0.95, "rate": None, "pass": None}
+
+
+def test_the_head_check_with_nothing_judged_is_undecided():
+    # Every prompt of a run can be unjudgeable on the head (turn 0 of each chat is undecided by design), so
+    # 0 applicable is undecided, not a failure of a 100% bar.
+    stored = {"replies": 10, "template_head_kept": {"applicable": 0, "passed": 0, "rate": None,
+                                                   "rate_if_undecided_failed": 0.0}}
+    assert ec.bar_verdict(stored)["template_head_kept"] == {"bar": 1.0, "rate": None, "pass": None}
+
+
+def test_the_head_must_come_before_the_first_turn_found_not_the_last():
+    # The head sits between two whole turns here: before the last one, after the first. The bound is the
+    # first turn, so the head is inside the chat and not before it.
+    messages = [{"role": "user", "content": "hi there"},
+                {"role": "system", "content": "you are a helpful assistant."},
+                {"role": "user", "content": "and more text"}]
+    rendered = "user:hi there\nhead: you are a helpful assistant.\nuser:and more text"
+    assert ec.template_head_kept(messages, rendered, "you are a helpful assistant.") is False
+
+
+def test_the_margin_seed_changes_with_the_turn_after_an_undecided_turn():
+    # The first turn of a chat draws no shuffle (one message), so it records a single seed and a flat list
+    # sliced by 20 compares shifted windows: it passes even when the turn is left out of the seed. Group
+    # the seeds by history length instead: two turns that drew must not share a seed.
+    seeds = []
+    real = ec.shuffled_context
+
+    def recording(messages, seed):
+        seeds.append((len(messages), seed))
+        return real(messages, seed)
+
+    ec.shuffled_context = recording
+    try:
+        ec.run_dialogues([{"name": "d", "turns": ["one two", "three four", "five six"]}],
+                         lambda chat_id, history: "a reply here",
+                         loglik=lambda messages, reply: (-1.0 * len(reply.split()), len(reply.split())))
+    finally:
+        ec.shuffled_context = real
+    by_turn: dict[int, set[int]] = {}
+    for n, seed in seeds:
+        by_turn.setdefault(n, set()).add(seed)
+    assert sorted(by_turn) == [1, 3, 5]
+    assert not by_turn[3] & by_turn[5]
+
+
+def test_on_topic_sees_the_message_just_answered():
+    # `recent` is the chat so far including the message answered: on the first turn it is that message,
+    # so a reply about it is on topic instead of undecided (an empty chat).
+    records = ec.run_dialogues([{"name": "d", "turns": ["zucchini bread tomorrow"]}],
+                               lambda chat_id, history: "zucchini bread is good")
+    assert records[0]["checks"]["on_topic"] is True
