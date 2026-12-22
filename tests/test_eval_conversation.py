@@ -324,6 +324,22 @@ def test_reuse_share_separates_a_copy_from_new_words():
     assert ec.reuse_share("ok", chat) is None  # no bigram to judge
 
 
+def test_the_reuse_split_is_inclusive_at_the_share():
+    # The split is share >= REUSE_SHARE (the reply at the share counts as reused), the way
+    # docs/design.md words it; a mutant that flips it to > leaves every recorded count unchanged
+    # at the stored sets' shares but moves a reply sitting exactly on the line.
+    chat = ["the red bike is fast"]
+    assert ec.reuse_share("the red zzz", chat) == ec.REUSE_SHARE  # one of two bigrams
+    s = ec.summarise([
+        {"checks": {"on_topic": True}, "reuse_share": ec.REUSE_SHARE, "margin": None},
+        {"checks": {"on_topic": False}, "reuse_share": ec.REUSE_SHARE - 0.1, "margin": None},
+    ])
+    assert s["on_topic_by_reuse"] == {
+        "mostly_new": {"applicable": 1, "passed": 0, "rate": 0.0},
+        "mostly_reused": {"applicable": 1, "passed": 1, "rate": 1.0},
+    }
+
+
 def test_summarise_splits_on_topic_by_reuse():
     # An on-topic pass for a reply that mostly reuses the chat is weak evidence of an answer, so the
     # summary keeps the two apart instead of letting one pooled rate stand for both.
