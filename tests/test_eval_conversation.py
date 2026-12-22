@@ -1,5 +1,6 @@
 import importlib.util
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -753,6 +754,32 @@ def test_the_margin_bar_is_exactly_the_rows_twenty_milli_nats_per_token():
     misses, _ = ec.context_margin(reader_with(0.99), msgs, "x y", seed=1)
     assert clears >= ec.MARGIN
     assert misses < ec.MARGIN
+
+
+def test_the_margin_bar_is_inclusive_at_exactly_the_bar():
+    # The bar is a floor: a reply whose mean advantage is exactly 0.02 nats per token is context-sensitive,
+    # and no test reached the line (every margin test reads a value away from it), so `>` in the gate passed
+    # the suite. The deltas are dyadic fractions, so the sequential sum is exactly 0.4 and the mean exactly
+    # 0.02 (float equality, not a tolerance); 18 draws are won and 2 lost, so the rank passes too.
+    deltas = [0.0078125, -0.2609375, 0.015625, 0.015625, 0.015625, 0.125, 0.0078125, 0.03125,
+              0.03125, 0.0625, 0.0078125, 0.0625, 0.0625, 0.03125, 0.125, -0.2609375, 0.03125,
+              0.03125, 0.25, 0.0078125]
+    # Each turn's prompt has a different length, so the reader tells the turns apart by it and gives the
+    # real context no advantage and the k-th shuffle -deltas[k-1].
+    seen = Counter()
+
+    def at_the_bar(messages, reply):
+        k = seen[len(messages)]
+        seen[len(messages)] += 1
+        n = len(reply.split())
+        return (0.0 if k == 0 else -deltas[k - 1]) * n, n
+
+    turns = [f"t{i}" for i in range(10)]
+    records = ec.run_dialogues([{"name": "d", "turns": turns}], lambda chat_id, history: "x y z",
+                               loglik=at_the_bar)
+    last = records[-1]
+    assert last["margin"] == ec.MARGIN and last["margin_beats"] == 18
+    assert last["checks"]["context_sensitive"] is True
 
 
 def test_zero_shuffles_is_not_a_pass_and_has_no_margin():
