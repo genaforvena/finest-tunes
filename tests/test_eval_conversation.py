@@ -1049,3 +1049,52 @@ def test_shuffled_context_keeps_a_system_turn_at_its_own_index():
         assert [m["role"] for m in s] == [m["role"] for m in msgs]
         assert s[0] == msgs[0] and s[3] == msgs[3] and s[-1] == msgs[-1]
         assert [m["content"] for m in s] != [m["content"] for m in msgs]
+
+
+def test_template_head_must_come_before_the_first_whole_turn():
+    # The head found anywhere is not enough (a turn may quote it), and the first turn found sets the bound:
+    # here the head is only quoted after a whole turn, so the prompt's start is cut and the reply would be
+    # judged on a prompt the bot never sends. A mutation that returns True whenever the head is found passes
+    # every other head test (its cases have the head at -1 or before the first turn), not this one.
+    default_head = "you are a helpful assistant."
+    messages = [{"role": "user", "content": "hello there"}, {"role": "assistant", "content": "hi"},
+                {"role": "user", "content": "how are you"}]
+    quoted_later = "user:hello there\nassistant:hi\nuser:how are you\nyou are a helpful assistant."
+    assert ec.template_head_kept(messages, quoted_later, default_head) is False
+    assert ec.template_head_kept(messages, "system:" + default_head + "\n" + quoted_later,
+                                default_head) is True
+
+
+def test_zero_reply_tokens_is_not_applicable_not_a_crash():
+    # real_n is 0 when there is nothing to score (an empty reply), so the margin is None: a dropped guard
+    # divides by zero. Checked at both guards: the real context and a shuffled one that scores nothing.
+    msgs = [{"role": "user", "content": "a one"}, {"role": "assistant", "content": "b two"},
+            {"role": "user", "content": "last"}]
+    assert ec.context_margin(lambda m, r: (0.0, 0), msgs, "", seed=1) is None
+
+    calls = [0]
+
+    def no_fake_tokens(messages, reply):
+        calls[0] += 1
+        n = len(reply.split())
+        return (-1.0 * n, n) if calls[0] == 1 else (0.0, 0)  # the real context scores, every shuffle does not
+
+    assert ec.context_margin(no_fake_tokens, msgs, "some reply", seed=1) is None
+
+
+def test_the_margin_is_the_mean_of_the_draws_not_the_best_one():
+    # Deltas +0.1, -1.0, +0.1 repeated: the mean is -0.7 (no pass), the maximum is +0.1 (a pass). A mutation
+    # that takes max(deltas) keeps the rank and every other margin test, but turns this reply into a pass.
+    vals = [0.1, -1.0, 0.1]
+
+    def reader(messages, reply):
+        reader.calls += 1
+        n = len(reply.split())
+        return (-1.0 if reader.calls == 1 else vals[(reader.calls - 2) % len(vals)]) * n, n
+
+    reader.calls = 0
+    msgs = [{"role": "system", "content": "h"}] + [
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"t{i}"} for i in range(8)]
+    margin, _ = ec.context_margin(reader, msgs, "x y", seed=1)
+    assert margin == pytest.approx(-0.715)
+    assert margin < ec.MARGIN
