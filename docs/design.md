@@ -281,6 +281,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    The per-chat reading of on topic uses that same rate: the worst chat is the one with the lowest
    `rate_if_undecided_failed` (a chat with 19 passes and 81 undecided replies is 0.19, not a clean
    1.0), and a chat with no judged reply is 0.0 of its replies rather than left out.
+   The worst-chat reading is under-powered at the short chats' size: a short chat has 3 or 4
+   replies, so it clears 70% only at 3 of 3, 3 of 4 or 4 of 4, and one miss fails it. For a model
+   equally good everywhere at per-reply on-topic p, a 3-reply chat clears 34% of the time at p 0.7
+   and 86% at p 0.95, and all twelve short chats clear 5% of the time at p 0.9 (exact binomial,
+   counts only). So a worst-chat failure at 3-4 replies is evidence that the model is not nearly
+   perfect there, not that the chat's rate is measured; the pooled count stays the powered reading.
    The undecided replies are all function words: of the 720 stored replies at min 1, 9 are undecided, and
    every one has no content word left after the stopword list (9 of 9; 3 of them are nothing but
    stopwords). Without any stopword list 4 of the 9 would be judged, all 4 failures; with the English list
