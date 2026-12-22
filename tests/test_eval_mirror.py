@@ -143,6 +143,24 @@ def test_no_verdict_when_the_owner_cannot_leave_min_n_off_the_clone_side():
     assert rep["verdict"] == "CLOSE"
 
 
+def test_no_verdict_when_the_owner_has_too_few_distinct_texts():
+    # A duplicated owner set passes the count guard (owner 120, clone 30 leaves 90) but the null's
+    # remainder has only 20 distinct texts, so its top-up mostly repeats the small side's own texts
+    # and a same-style clone reads FAR (evaluator's probe, acceptance 3.8). The guard counts
+    # distinct texts, so this set gets no verdict.
+    rng = random.Random(40)  # noqa: S311 -- seeded evaluation data
+    distinct = _messages(rng, 20, WORDS_A)
+    owner = distinct * 6
+    clone = _messages(random.Random(41), 30, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, clone, seed=0, splits=200, min_n=30)
+    assert rep["verdict"] == "INSUFFICIENT"
+    assert rep["clone_within_spread"] is None
+    # The same texts, distinct, clear the guard: the no-verdict comes from the duplication.
+    rep = em.evaluate(_messages(random.Random(40), 120, WORDS_A), clone,  # noqa: S311
+                      seed=0, splits=200, min_n=30)
+    assert rep["verdict"] != "INSUFFICIENT"
+
+
 def test_empty_clone_is_insufficient():
     rep = em.evaluate(["a b c d e"] * 40, [], splits=10, min_n=30)
     assert rep["verdict"] == "INSUFFICIENT"

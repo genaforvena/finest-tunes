@@ -117,8 +117,9 @@ def null_spread(owner, seed, splits, size, floor=1):
     one or two texts has no useful p95: a clone near the owner's size then reads CLOSE whatever it
     is (evaluator's repro, acceptance 3.8). The remainder is topped up to `floor` by resampling
     from the owner with replacement. Callers must check that the remainder has `floor` distinct
-    texts of its own (`evaluate` does): the top-up draws from all of the owner, so if it supplies
-    most of the large side the two sides overlap and a same-style clone reads FAR.
+    texts of its own (`evaluate` does, counting the owner's distinct texts): the top-up draws from
+    all of the owner, so if it supplies most of the large side the two sides overlap and a
+    same-style clone reads FAR.
     """
     size = max(1, min(size, len(owner) - 1))
     rng = random.Random(seed)  # noqa: S311 -- a fixed shuffle for an evaluation, not security
@@ -171,10 +172,17 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
     if blank:
         # A blank clone is not a mirror whatever the sizes: no spread is needed to say so.
         report["verdict"] = "FAR"
-    elif min(len(owner), len(clone)) < min_n or len(owner) - min(len(clone), len(owner) - 1) < min_n:
+    elif (
+        min(len(owner), len(clone)) < min_n
+        or len(owner) - min(len(clone), len(owner) - 1) < min_n
+        or len(set(owner)) - min(len(clone), len(set(owner)) - 1) < min_n
+    ):
         # Too few texts, or too few off the clone-sized side: then the null's large side is mostly
         # topped up from the small side's own texts and a same-style clone reads FAR (evaluator,
-        # acceptance 3.8). Distances stay as diagnostics.
+        # acceptance 3.8). The remainder must have min_n DISTINCT texts of its own, so a duplicated
+        # owner set is guarded too: the top-up draws by index from all of the owner, and a repeated
+        # text supplies nothing new (evaluator's probe, acceptance 3.8). Distances stay as
+        # diagnostics.
         report["verdict"] = "INSUFFICIENT"
     else:
         # One-sided on purpose: a clone closer to the owner than the null is not a failure (too-close
