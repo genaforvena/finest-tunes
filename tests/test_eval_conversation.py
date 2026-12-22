@@ -881,6 +881,10 @@ def test_load_dialogues_rejects_a_non_list_and_a_dialogue_without_a_string_name(
     path.write_text(json.dumps([{"name": 1, "turns": []}]), encoding="utf-8")
     with pytest.raises(ValueError):
         ec.load_dialogues(path)
+    # A string `turns` is iterable, so without the list check it loads as a dialogue of characters.
+    path.write_text(json.dumps([{"name": "x", "turns": "hi"}]), encoding="utf-8")
+    with pytest.raises(ValueError):
+        ec.load_dialogues(path)
 
 
 def test_long_chat_is_fifty_turns_of_about_sixty_words_and_keeps_its_last_turn():
