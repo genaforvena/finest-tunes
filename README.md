@@ -41,12 +41,13 @@ what is `verified` there.
    score is blind to word order, so trust FAR more than CLOSE, and the one real probe that read
    CLOSE did so with a clone about twenty times the owner's mean reply length, so read CLOSE as
    "not far", not "good"). The scripted
-   chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
-   window of 50 turns the twelve short chats miss the on-topic check (3 of 35 at seed 0, 5 of 35 at
-  seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty turns draw from one
-  fixed 22-word pool, so any reply of pool words shares every content word with the chat and the
-  floor is vacuous there (docs/design.md). The
-   untuned base model misses the same on-topic bar on those chats (23 of 40), so the floor is not
+   chats are the hardest bar: no adapter has passed every check yet (row 3.7), and at the bot's own
+   window of 50 turns no stored run clears it either (the eight stored reply sets fail on their worst
+   chat, eight to twelve of thirteen chats under the 70% bar; the twelve short chats are 3 of 35 at
+   seed 0, 5 of 35 at seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty
+   turns draw from one fixed 22-word pool, so any reply of pool words shares every content word with
+   the chat and the floor is vacuous there (docs/design.md).
+   The untuned base model misses the same on-topic bar on those chats (23 of 40), so the floor is not
    only an adapter problem. Capping both runs at 32 new tokens keeps the base's lead (on topic 22 of
    40 against the adapter's 3 of 34, base at or above the adapter in every chat, strictly ahead in
    8), so it is not only the base's longer
