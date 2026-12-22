@@ -521,6 +521,19 @@ def test_bar_verdict_fails_a_run_that_lost_its_template_head():
     assert ec.bar_verdict(ec.summarise(bare))["template_head_kept"] == {"bar": 1.0, "rate": None, "pass": None}
 
 
+def test_the_head_bar_is_read_on_the_exact_count_not_the_rounded_rate():
+    # 1999 of 2000 is 0.9995, which prints as 1.0: read on the displayed rate a single lost head would
+    # clear the 100% bar. The bar is on the count, so one miss of many still fails.
+    checks = {"non_empty": True, "not_echo": True, "same_script": True, "on_topic": True,
+              "context_sensitive": True}
+    records = [{"dialogue": "s01", "turn": t, "checks": dict(checks, template_head_kept=t > 0), "margin": 0.5}
+               for t in range(2000)]
+    v = ec.bar_verdict(ec.summarise(records))
+    assert v["template_head_kept"]["rate"] == 1.0
+    assert v["template_head_kept"]["pass"] is False
+    assert v["passed"] is False
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)
