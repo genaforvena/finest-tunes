@@ -103,13 +103,19 @@ def set_distance(a, b):
     return tri + (statistics.fmean(gaps) if gaps else 0.0)
 
 
-def null_spread(owner, seed, splits, size):
+def null_spread(owner, seed, splits, size, floor=1):
     """Owner-versus-owner distances with one side of `size` texts and the other the rest.
 
     The clone is compared as a whole set of its own size against the whole owner set, so the null
     draws the same sizes: owner-minus-`size` against `size` texts. Equal halves mismatch a clone
     smaller than half the owner set and read small same-style clones as FAR (acceptance 3.8).
     `size` is clamped to leave at least one text on the large side.
+
+    When the remainder is thinner than `floor` texts its profile is sampling noise, and a null of
+    one or two texts has no useful p95: a clone near the owner's size then reads CLOSE whatever it
+    is (evaluator's repro, acceptance 3.8). The remainder is topped up to `floor` by resampling
+    from the owner with replacement; the duplicate texts change the pooled profile far less than
+    dropping all but one text does.
     """
     size = max(1, min(size, len(owner) - 1))
     rng = random.Random(seed)  # noqa: S311 -- a fixed shuffle for an evaluation, not security
@@ -119,6 +125,8 @@ def null_spread(owner, seed, splits, size):
         rng.shuffle(idx)
         small = [owner[i] for i in idx[:size]]
         rest = [owner[i] for i in idx[size:]]
+        if len(rest) < floor:
+            rest = rest + [owner[rng.randrange(len(owner))] for _ in range(floor - len(rest))]
         out.append(set_distance(set_profile(rest), set_profile(small)))
     return sorted(out)
 
@@ -132,7 +140,7 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
         report["clone_within_spread"] = None
         report["verdict"] = "INSUFFICIENT"
         return report
-    spread = null_spread(owner, seed, splits, len(clone))
+    spread = null_spread(owner, seed, splits, len(clone), floor=min_n)
     if len(spread) < 2:
         # A null of fewer than two distances has no percentiles: --splits 0 or 1 raised IndexError
         # from the CLI's own default-able flag (found by evaluator).

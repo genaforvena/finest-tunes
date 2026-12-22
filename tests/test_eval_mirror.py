@@ -91,6 +91,22 @@ def test_null_spread_takes_the_clone_size():
     assert em.null_spread(owner, seed=0, splits=2, size=99) == em.null_spread(owner, seed=0, splits=2, size=3)
 
 
+def test_clone_near_owner_size_is_not_close_by_default():
+    # At clone size n-1 the remainder is one text, so an unguarded size-matched null has a p95 of
+    # ~1.1 and a half-off-style clone reads CLOSE (evaluator's repro, acceptance 3.8). The null's
+    # large side is topped up to min_n, so a clone that is half another style stays FAR.
+    rng = random.Random(10)  # noqa: S311 -- seeded evaluation data
+    owner = _messages(rng, 240, WORDS_A)
+    half = (_messages(random.Random(700), 119, WORDS_A)  # noqa: S311 -- seeded evaluation data
+            + _messages(random.Random(701), 120, WORDS_B, emoji=True))  # noqa: S311
+    rep = em.evaluate(owner, half, seed=0, splits=200, min_n=30)
+    assert rep["owner_vs_owner_p95"] < 0.5
+    assert rep["verdict"] == "FAR"
+    # A same-style clone at the same size still passes: the guard tightens the null, not the answer.
+    same = _messages(random.Random(702), 239, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    assert em.evaluate(owner, same, seed=0, splits=200, min_n=30)["verdict"] == "CLOSE"
+
+
 def test_clone_in_another_style_is_far():
     rng = random.Random(4)  # noqa: S311 -- seeded evaluation data
     owner = _messages(rng, 60, WORDS_A)
