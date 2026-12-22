@@ -2,6 +2,7 @@
 
 import json
 import random
+import statistics
 import subprocess
 import sys
 from pathlib import Path
@@ -282,6 +283,20 @@ def test_the_null_tops_the_remainder_up_to_the_floor():
     assert em.null_spread(owner, seed=0, splits=1, size=3, floor=3) == pytest.approx(
         [0.6666666666666666])
     assert em.null_spread(owner, seed=0, splits=1, size=3, floor=1) == pytest.approx([1.0])
+
+
+def test_the_p05_and_median_are_the_same_seeded_null():
+    # The p05 and median are neighbours of the p95 in the report, and no test read them: an
+    # off-by-one index on the p05 passed the whole suite. Each must be its percentile of the same
+    # seeded null the p95 is taken from.
+    owner = _messages(random.Random(50), 120, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(51), 30, WORDS_A)  # noqa: S311
+    # 40 splits: the p05 is index 1 of (n - 1) * 0.05 but index 2 of n * 0.05, so the two formulas
+    # differ here (at 50 they coincide and the mutant survives).
+    rep = em.evaluate(owner, clone, seed=0, splits=40, min_n=30)
+    spread = sorted(em.null_spread(em._distinct(owner), 0, 40, len(clone), floor=30))
+    assert rep["owner_vs_owner_p05"] == round(spread[int(0.05 * (len(spread) - 1))], 4)
+    assert rep["owner_vs_owner_median"] == round(statistics.median(spread), 4)
 
 
 def test_the_close_bar_is_inclusive_at_the_p95(monkeypatch):
