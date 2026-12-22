@@ -59,7 +59,9 @@ def main() -> int:
     by_chat: dict[int, list[int]] = {}
     for name in files:
         for r in json.loads(Path(name).read_text(encoding="utf-8")):
-            recent = [m["content"] for m in r["messages"] if m["role"] != "system"]
+            # The user's messages only, the same scope run_dialogues passes: the model's own earlier
+            # replies in `recent` let the bag-of-words floor satisfy itself (bad006a, 2026-12-22).
+            recent = [m["content"] for m in r["messages"] if m["role"] == "user"]
             verdict = ec.check_reply(r["reply"], recent[-1], recent,
                                      min_content_words=args.min_content_words)["on_topic"]
             tally = by_chat.setdefault(r["chat"], [0, 0])
