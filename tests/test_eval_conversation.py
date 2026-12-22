@@ -1306,3 +1306,30 @@ def test_make_loglik_scores_exactly_the_reply_tokens_one_row_each():
     # same ids read from rows starting at len(prompt) would differ.
     shifted = torch.log_softmax(logits[len(prompt):], dim=-1)
     assert score != pytest.approx(float(shifted.gather(1, torch.tensor(reply_ids).unsqueeze(1)).squeeze(1).sum()))
+
+
+def test_rank_passes_is_the_rounded_up_ninety_percent_share():
+    # The integer comparison is exact: 90 of 100 and 89 of 100 sit on either side, and no pair of counts
+    # disagrees with the plain share rounded up to the nearest draw (the cut is the first count whose share
+    # reaches 90%). A float share would let 17 of 19 (89.47%) or 19 of 21 (90.47%) slip by rounding.
+    for shuffles in range(1, 60):
+        for beats in range(shuffles + 1):
+            assert ec.rank_passes(beats, shuffles) == (beats * 10 >= shuffles * 9), (beats, shuffles)
+    assert ec.rank_passes(90, 100) and not ec.rank_passes(89, 100)
+    assert not ec.rank_passes(17, 19) and ec.rank_passes(19, 21)
+
+
+def test_a_shuffle_that_cannot_be_drawn_is_not_applicable():
+    # One message, or every movable turn with the same content: shuffled_context returns None, so the margin
+    # is None rather than a real score averaged against nothing. The same holds for a reply with no tokens.
+    one = [{"role": "system", "content": "head"}, {"role": "user", "content": "hi"}]
+    assert ec.shuffled_context(one, seed=1) is None
+    same = [{"role": "user", "content": "same"}, {"role": "user", "content": "same"},
+            {"role": "assistant", "content": "same"}]
+    assert ec.shuffled_context(same, seed=1) is None
+    loglik = lambda messages, reply: (-1.0 * len(messages), len(messages))  # noqa: E731
+    assert ec.context_margin(loglik, one, "x y z", seed=1) is None
+    assert ec.context_margin(loglik, same, "x y z", seed=1) is None
+    many = [{"role": "system", "content": "head"}] + [
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"turn {i}"} for i in range(6)]
+    assert ec.context_margin(lambda m, r: (-1.0, 0), many, "x y z", seed=1) is None  # no reply tokens
