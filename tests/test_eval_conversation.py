@@ -242,6 +242,16 @@ def test_opening_turn_is_judged_on_the_one_message_available():
     assert ec.check_reply("in the hallway drawer, next to the door", opening, [opening])["on_topic"] is False
 
 
+def test_topic_floor_misses_an_inflected_answer_known_limit():
+    # Known limit, pinned so a change is deliberate: the floor matches exact tokens, so an answer that
+    # reuses the chat's word in another inflection shares nothing. Replaying the stored llama-8083 sets
+    # (counts only, no text) a 4-char stem match lifts pooled on topic 533 of 647 (0.824) to 552 (0.853)
+    # and openings 14 of 73 (0.192) to 21 (0.288), while a matched foreign chat stays 150 to 179 of 647,
+    # so the stem lifts the floor without making it a bag-of-any-words check (docs/acceptance.md, 3.7).
+    recent = ["The train to the lake leaves at dawn and the station is old."]
+    assert ec.check_reply("Trains are late again, so we should hurry.", "Anything new?", recent)["on_topic"] is False
+    assert ec.check_reply("The train is late again, so we should hurry.", "Anything new?", recent)["on_topic"] is True
+
 
 def test_blank_reply_is_never_on_topic():
     # A blank reply has no content word, so it was undecided and dropped out of the on-topic denominator instead
