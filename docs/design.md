@@ -100,6 +100,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    bootstrap 52.3-92.3% (both at seed 0, 2000 resamples). `tools/replay_on_topic_interval.py` reproduces both intervals from the stored
    reply sets; the bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the
    seed with it. Read a bar against the worst chat, not only the pooled count.
+   The min-words floor mostly drops replies that would fail anyway: pooled over the eight sets the
+   foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3, and of the 64 dropped
+   replies only 6 pass against their own chat (4 also against a foreign one; probes under
+   /var/tmp/minwords-replay, counts only). It does bias the anchor set's model side, where the
+   decided replies fall 26 -> 14 from min 1 to 3 while the real side stays 29 -> 26. Quote an on-topic
+   rate with its min.
    The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3,
    the long chat is 382 of 391 on topic and the twelve short chats run from 18.8% (s06-hold-flat) to
    84.6% (s05-hold-bike); ten of the twelve are below the 70% bar (docs/acceptance.md, row 3.7).
