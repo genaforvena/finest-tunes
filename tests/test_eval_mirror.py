@@ -303,3 +303,21 @@ def test_a_zero_size_side_is_read_as_one_text():
     owner = _messages(random.Random(7), 40, WORDS_A)  # noqa: S311 -- seeded evaluation data
     assert em.null_spread(owner, seed=0, splits=5, size=0) == em.null_spread(
         owner, seed=0, splits=5, size=1)
+
+
+def test_the_verdict_does_not_move_with_the_null_seed():
+    # Near the bar one seeded null decided the verdict (acceptance 3.8, reported by evaluator):
+    # with null_seeds=6 the p95 pools six seeds. pooled[0] covers seeds 0-5 and pooled[1] seeds
+    # 1-6, overlapping windows, so their p95s must be close and each inside the single-seed range.
+    owner = _messages(random.Random(10), 240, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(11), 30, WORDS_A)  # noqa: S311
+    singles = [em.evaluate(owner, clone, seed=s, splits=40, min_n=30)
+               for s in range(6)]
+    pooled = [em.evaluate(owner, clone, seed=s, splits=40, min_n=30, null_seeds=6)
+              for s in range(2)]
+    assert len({r["verdict"] for r in pooled}) == 1
+    lo = min(r["owner_vs_owner_p95"] for r in singles)
+    hi = max(r["owner_vs_owner_p95"] for r in singles)
+    for r in pooled:
+        assert lo <= r["owner_vs_owner_p95"] <= hi
+    assert abs(pooled[0]["owner_vs_owner_p95"] - pooled[1]["owner_vs_owner_p95"]) < (hi - lo) / 2
