@@ -155,7 +155,10 @@ text and failed in real use. So six independent checks, and the model counts onl
   single-run rate on this path with that spread in mind.
   Those context-sensitive counts are mean-margin readings, not rank-gated ones: every pooled
   scale-0.5 run was started before the rank gate landed (364a2d3, 21:28Z; the last of the five runs
-  started 18:45Z), so read them as an upper bound until a rank-gated rerun exists (docs/acceptance.md, row 3.7).
+  started 18:45Z). The two rank-gated reruns since (unit `row37-rank-gated`, same adapter, scale,
+  window and seed: f, 75 of 77 passed, 0.833 conservative; g, 76 of 77, 0.844) sit inside the
+  ungated pool's band and fail on the worst chat, so the gate did not move the verdict and the
+  pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row 3.7).
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
    short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
    same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect. Of those
