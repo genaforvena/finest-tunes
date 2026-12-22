@@ -228,22 +228,26 @@ EVAL_LLAMA_SEED = 0
 
 
 def shuffled_context(messages: list[dict[str, str]], seed: int) -> list[dict[str, str]] | None:
-    """A deterministic permutation of the turn contents, keeping the system head and every role in place and
+    """A deterministic permutation of the turn contents, keeping every system turn and every role in place and
     the last turn last.
 
-    Only the contents of the non-system turns move: the system head stays first, and the role sequence is
-    unchanged, so the margin measures the reply's dependence on which content came where, not on a malformed
-    prompt (assistant first, two user turns in a row). None if the contents cannot differ."""
-    head = [m for m in messages if m["role"] == "system"]
-    body = [m for m in messages if m["role"] != "system"][:-1]
-    if len(messages) < 3 or len({m["content"] for m in body}) < 2:
+    Only the contents of the non-system turns move, and they move among the non-system turns: a system turn
+    (the template head, or the summary wall the bot puts before the verbatim turns) keeps its index, the role
+    sequence is unchanged, and the last turn is untouched, so the margin measures the reply's dependence on
+    which content came where, not on a malformed prompt (assistant first, two user turns in a row, a wall
+    moved into the head). None if the contents cannot differ."""
+    movable = [i for i, m in enumerate(messages[:-1]) if m["role"] != "system"]
+    if len(messages) < 3 or len({messages[i]["content"] for i in movable}) < 2:
         return None
-    contents = [m["content"] for m in body]
+    contents = [messages[i]["content"] for i in movable]
     rng = random.Random(seed)  # noqa: S311 -- a fixed shuffle for an evaluation, not security
     for _ in range(20):
         rng.shuffle(contents)
-        if contents != [m["content"] for m in body]:
-            return head + [dict(m, content=c) for m, c in zip(body, contents, strict=True)] + [messages[-1]]
+        if contents != [messages[i]["content"] for i in movable]:
+            out = list(messages)
+            for i, c in zip(movable, contents, strict=True):
+                out[i] = dict(messages[i], content=c)
+            return out
     return None
 
 

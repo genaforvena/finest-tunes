@@ -1034,3 +1034,18 @@ def test_head_check_survives_a_tokenizer_that_does_not_round_trip():
     assert ec.prompt_head_kept(LossyTok(), messages, 1000) is True
     cut = [{"role": "user", "content": "x" * 400}, {"role": "user", "content": "short"}]
     assert ec.prompt_head_kept(LossyTok(), cut, 30) is False
+
+
+def test_shuffled_context_keeps_a_system_turn_at_its_own_index():
+    # The bot's prompt puts the summary wall as a system turn before the verbatim turns
+    # (bot.ChatContext.messages). Pulling every system turn into the head would move it and change
+    # the role sequence, so the margin would partly reward a well-formed prompt again.
+    msgs = [{"role": "system", "content": "head"},
+            {"role": "user", "content": "a one"}, {"role": "assistant", "content": "b two"},
+            {"role": "system", "content": "Earlier summary: bikes"},
+            {"role": "user", "content": "c three"}, {"role": "assistant", "content": "last"}]
+    for seed in range(8):
+        s = ec.shuffled_context(msgs, seed=seed)
+        assert [m["role"] for m in s] == [m["role"] for m in msgs]
+        assert s[0] == msgs[0] and s[3] == msgs[3] and s[-1] == msgs[-1]
+        assert [m["content"] for m in s] != [m["content"] for m in msgs]
