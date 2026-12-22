@@ -130,6 +130,9 @@ message it answers in view. Two messages from you, or two from other people, sti
 python3 -m finest_tunes.prepare --export <path to result.json> --owner-id <your id> --tokenizer <tokenizer directory> --out <a directory under $FT_HOME>
 ```
 
+Run it from the checkout root (or install the package with `python3 -m pip install -e .`): from another
+directory Python cannot find `finest_tunes` (`ModuleNotFoundError`). `--export`, `--tokenizer` and
+`--out` may be any path.
 With a real tokenizer this needs `transformers` and a tokenizer directory. On a bare checkout the
 steps above (1 and 3) run without any package or download, with a stand-in ChatML tokenizer, and CI
 runs them with `tools/recipe_check.py` (row 6.1):
