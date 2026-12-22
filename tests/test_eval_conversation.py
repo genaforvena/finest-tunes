@@ -535,6 +535,13 @@ def test_the_head_bar_is_read_on_the_exact_count_not_the_rounded_rate():
     assert v["passed"] is False
 
 
+def test_an_empty_total_never_clears_a_bar():
+    # `_clears` is the bar itself: nothing of nothing reaches even a zero bar, so a caller that loses its
+    # own empty guard (the on-topic worst chat has one) still cannot read a pass out of an empty count.
+    assert ec._clears(0, 0, 0.0) is False
+    assert ec._clears(0, 0, 0.7) is False
+
+
 def test_shuffled_context_is_deterministic_keeps_last_turn_and_differs():
     msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "d four", "last"]]
     s1 = ec.shuffled_context(msgs, seed=7)
