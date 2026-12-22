@@ -321,3 +321,35 @@ def test_the_verdict_does_not_move_with_the_null_seed():
     for r in pooled:
         assert lo <= r["owner_vs_owner_p95"] <= hi
     assert abs(pooled[0]["owner_vs_owner_p95"] - pooled[1]["owner_vs_owner_p95"]) < (hi - lo) / 2
+
+
+def test_the_p95_pools_every_seed_not_only_the_first():
+    # A pooled p95 must be the p95 of the distances of all S seeds together. Keeping only the
+    # first seed's spread (or only the last) changes it, and the "inside the single-seed range"
+    # test above does not catch that: the first seed's p95 is itself inside the range.
+    owner = _messages(random.Random(10), 240, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(11), 30, WORDS_A)  # noqa: S311
+    rep = em.evaluate(owner, clone, seed=0, splits=40, min_n=30, null_seeds=6)
+    pooled = sorted(d for s in range(6)
+                    for d in em.null_spread(em._distinct(owner), s, 40, len(clone), floor=30))
+    assert rep["owner_vs_owner_p95"] == round(pooled[int(0.95 * (len(pooled) - 1))], 4)
+    first = em.null_spread(em._distinct(owner), 0, 40, len(clone), floor=30)
+    assert rep["owner_vs_owner_p95"] != round(first[int(0.95 * (len(first) - 1))], 4)
+
+
+def test_cli_passes_null_seeds(tmp_path, monkeypatch, capsys):
+    # The flag existed but no test read it: the CLI dropping it still passed the suite.
+    seen = {}
+
+    def fake_evaluate(owner, clone, seed=0, splits=200, min_n=30, null_seeds=1):
+        seen["null_seeds"] = null_seeds
+        return {"verdict": "CLOSE"}
+
+    monkeypatch.setattr(em, "evaluate", fake_evaluate)
+    o = tmp_path / "owner.json"
+    c = tmp_path / "clone.json"
+    o.write_text(json.dumps(["aa bb cc"]), encoding="utf-8")
+    c.write_text(json.dumps(["aa bb cc"]), encoding="utf-8")
+    assert em.main([str(o), str(c), "--null-seeds", "4"]) == 0
+    assert json.loads(capsys.readouterr().out)["verdict"] == "CLOSE"
+    assert seen["null_seeds"] == 4
