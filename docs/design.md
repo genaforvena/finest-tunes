@@ -227,8 +227,10 @@ text and failed in real use. So six independent checks, and the model counts onl
   Read it with the other checks, as above (docs/acceptance.md, row 3.7).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
-   28 (57.1%), all 12 misses with no shared words. It now scores against the whole chat so far, the
-   way the bot sees it, with the same word-overlap floor; a test pins the difference. The short
+   28 (57.1%), all 12 misses with no shared words. It now scores against everything the user said so
+   far, with the same word-overlap floor; a test pins the difference. (It read the whole bot history,
+   the model's own earlier replies included, until 2026-12-22: a model repeating an off-topic line
+   then passed on topic from the second turn on, so only the user's messages are read now.) The short
    chats are 3 or 4 turns each, so the old scope already was the whole chat for them and only the
    fifty-turn chat changes: re-scoring the calibration's coherent replies at both scopes repaired 0
    and regressed 0 of 29, and 18 of the 29 share no content word with the chat at all, which a larger

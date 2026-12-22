@@ -1566,3 +1566,15 @@ def test_on_topic_sees_the_message_just_answered():
     records = ec.run_dialogues([{"name": "d", "turns": ["zucchini bread tomorrow"]}],
                                lambda chat_id, history: "zucchini bread is good")
     assert records[0]["checks"]["on_topic"] is True
+
+
+def test_a_model_repeating_its_own_off_topic_line_does_not_become_on_topic():
+    # The topic floor is a bag of words over "the chat so far", which run_dialogues builds from the bot
+    # history: that includes the model's own earlier replies. A reply that repeats a sentence the model
+    # invented (the user never said "garden" or "tomatoes") shares all its content words with itself, so
+    # from the second turn on it reads on topic. The floor must judge the reply against what the user
+    # said, or a stuck model clears the on-topic bar by being stuck.
+    answers = iter(["My garden has purple tomatoes"] * 3)
+    records = ec.run_dialogues([{"name": "c", "turns": ["Hello", "How are you?", "Anything new?"]}],
+                               lambda chat_id, history: next(answers))
+    assert [r["checks"]["on_topic"] for r in records] == [False, False, False]

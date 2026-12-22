@@ -317,9 +317,10 @@ def prompt_head_kept(tokenizer: Any, messages: list[dict[str, str]], room: int) 
 
 def check_reply(reply: str, incoming: str, recent: list[str],
                 min_content_words: int = MIN_CONTENT_WORDS) -> dict[str, bool | None]:
-    """Deterministic checks for one reply. `incoming` is the message it answers; `recent` the chat so far,
-    oldest first (the last item is the message just answered). `min_content_words` is the shortest reply
-    judged on topic; below it on_topic is None and the reply leaves the bar's denominator."""
+    """Deterministic checks for one reply. `incoming` is the message it answers; `recent` what the user said so
+    far, oldest first (the last item is the message just answered), so the topic floor is not satisfied by the
+    model's own earlier replies; `min_content_words` is the shortest reply judged on topic, and below it
+    on_topic is None and the reply leaves the bar's denominator."""
     non_empty = _has_visible(reply)
     script_in, script_out = dominant_script(incoming), dominant_script(reply)
     same_script = None if script_in is None or script_out is None else script_in == script_out
@@ -434,7 +435,9 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
             history = ctx.messages(chat_id)
             got = reply_fn(chat_id, history)
             reply, ended = str(got), getattr(got, "ended", None)
-            recent = [m["content"] for m in history]  # the whole chat so far within the window, oldest first
+            # On topic is judged against what the user said, not the model's own earlier replies: a
+            # repeated off-topic line would otherwise share its words with itself and read on topic.
+            recent = [m["content"] for m in history if m["role"] == "user"]
             checks = check_reply(reply, incoming, recent, min_content_words=min_content_words)
             if tokenizer is not None:
                 checks["template_head_kept"] = prompt_head_kept(tokenizer, history, MAX_POSITIONS - MAX_NEW_TOKENS)
