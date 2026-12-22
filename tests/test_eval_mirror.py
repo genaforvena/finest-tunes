@@ -58,6 +58,30 @@ def test_disjoint_profiles_have_large_distance():
     assert em.trigram_distance({"abc": 1.0}, {"xyz": 1.0}) == pytest.approx(1.0)
 
 
+def test_trigrams_are_lower_cased_and_whitespace_collapsed():
+    # A mutation sweep left both normalisations uncaught: without them the same text in another
+    # case or spacing reads as a different style, which is what the profile is meant to ignore.
+    assert em.trigrams("Ab  Cd") == em.trigrams("ab cd")
+    assert em.trigrams("ok") == pytest.approx({" ok": 0.5, "ok ": 0.5})
+
+
+def test_set_distance_counts_the_scalar_gaps_too():
+    # The trigram term alone dropped the length/script/punctuation gaps and no test noticed.
+    a = {"means": {"length": 1.0}, "tri": {"abc": 1.0}}
+    b = {"means": {"length": 2.0}, "tri": {"abc": 1.0}}
+    assert em.trigram_distance(a["tri"], b["tri"]) == pytest.approx(0.0)
+    assert em.set_distance(a, b) == pytest.approx(0.5)
+
+
+def test_terminal_punctuation_includes_the_ellipsis():
+    assert em.scalars("well…")["terminal"] == 1.0
+
+
+def test_the_lowest_emoji_block_starts_at_its_first_code_point():
+    # The sweep's `<` on the 0x1F000 bound survived: the tile at exactly 0x1F000 stopped counting.
+    assert em._is_emoji("\U0001F000") is True
+
+
 def test_clone_drawn_from_owner_style_is_close():
     rng = random.Random(2)  # noqa: S311 -- seeded evaluation data
     owner = _messages(rng, 120, WORDS_A)
