@@ -377,6 +377,14 @@ text and failed in real use. So six independent checks, and the model counts onl
    the clone looks like a plausible sample of you, not merely unlike a stranger. The half-split null
    inflates that bar (each side is half size, and the trigram term grows with set size), so a CLOSE is
    weak evidence; FAR is the trustworthy verdict (row 3.8).
+   A separate limit does not go away with a size-matched null: the score is a pooled trigram
+   distance plus mean scalar gaps, and the scalar terms are blind to word order. On synthetic
+   random text (counts and distances only, no real data), a clone made of the owner's own 30
+   texts with every word shuffled reads CLOSE at 0.0805 against a p95 of 0.1889, and the same
+   texts with punctuation stripped read CLOSE too; a same-length clone on a disjoint vocabulary
+   is FAR (0.8487 at n 30, 0.8164 at 240), so this is not merely "no shared words". A CLOSE
+   therefore says the clone shares your vocabulary and scalar style, not that it phrases like
+   you. One text repeated 30 times is still FAR (0.6462), and so is a blank-only clone.
    The synthetic prompt pools are the evaluator's, and the bot has no built-in default:
    `examples/mirror_prompts/prompts.json` is a ready-made pool of 72, and `tools/mirror_prompts.py`
    holds 65 general, public-register prompts (English and Russian, questions, small talk, tasks,
