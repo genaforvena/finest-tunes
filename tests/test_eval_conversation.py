@@ -733,6 +733,28 @@ def test_context_sensitive_needs_the_mean_too_not_only_the_rank():
     assert record["checks"]["context_sensitive"] is False
 
 
+def test_the_margin_bar_is_exactly_the_rows_twenty_milli_nats_per_token():
+    # The row's bar is 0.02 nats per token, and every other margin test compares against ec.MARGIN, so a raised
+    # constant (0.03) passed the whole suite. A reply whose mean advantage is 0.025 clears it and one at 0.01
+    # does not, which pins the bar between the two.
+    msgs = [{"role": "system", "content": "h"}] + [
+        {"role": "user" if i % 2 == 0 else "assistant", "content": f"t{i}"} for i in range(8)]
+
+    def reader_with(fake_per_token):
+        calls = [0]
+
+        def reader(messages, reply):
+            calls[0] += 1
+            n = len(reply.split())
+            return (1.0 if calls[0] == 1 else fake_per_token) * n, n
+        return reader
+
+    clears, _ = ec.context_margin(reader_with(0.975), msgs, "x y", seed=1)
+    misses, _ = ec.context_margin(reader_with(0.99), msgs, "x y", seed=1)
+    assert clears >= ec.MARGIN
+    assert misses < ec.MARGIN
+
+
 def test_zero_shuffles_is_not_a_pass_and_has_no_margin():
     # With no draws there is no mean to take (it raised ZeroDivisionError) and no draw to win, so a
     # gate read 0 of 0 as a pass (0 >= 0). Neither reading may call that context-sensitive.
