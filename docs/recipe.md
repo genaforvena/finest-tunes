@@ -421,6 +421,10 @@ worst chat is 0% in seven of the eight runs (12 or 13 chats each) and the best i
 pooled rate is 82.4% (533 of 647); those are whole-chat reference numbers. `tools/replay_on_topic_interval.py`
 replays the same sets with the reference on the user's turns only, as the scorer reads it since
 2026-12-22, and gives 24.9% (161 of 647) at that minimum, so read the bar against the worst chat there too.
+It prints one JSON object: `files`, `chats`, `min_content_words`, `on_topic`, `rate`, `wilson95` and
+`chat_bootstrap95` (the percentile interval resampling whole chats, so quote `boot_seed` and `boots` with
+it), `boot_seed`, `boots`, `worst_chat` and `best_chat`. A row whose messages hold no user turn is
+skipped, and when nothing was judged `rate` and both intervals are null instead of a crash.
 
 The summary's `bar` block (`bar_verdict`) is each check's rate against the row's pass bar (`BARS`:
 non-empty and not echo 100%, same script 95%, on topic 70%, context-sensitive 60%), read on

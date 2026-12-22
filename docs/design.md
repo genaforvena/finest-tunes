@@ -384,7 +384,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    topic against 3 of 28 for the Latin ones. Over the eight stored reply sets (replayed through
    `check_reply`) the pooled on-topic rate is 533 of 647 at min 3 and 539 of 711 at min 1; split by
    the script of the message answered it is 33 of 58 Cyrillic against 500 of 589 Latin at min 3
-   (34 of 77 against 505 of 634 at min 1). The earlier "26 of 44 Cyrillic against 487 of 530 Latin"
+   (34 of 77 against 505 of 634 at min 1), both whole-chat scope: the user-only replay does not
+   split by script yet. The earlier "26 of 44 Cyrillic against 487 of 530 Latin"
    could not be reproduced: the committed replay gives 34 of 77 and 505 of 634 at min 1, and no
    script pairing or minimum tried gives 44 judged Cyrillic replies. Dropped. So `run_dialogues`
    records the script of the message answered and `summarise` prints
