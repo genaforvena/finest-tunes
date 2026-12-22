@@ -671,6 +671,14 @@ def test_the_rank_cut_is_exactly_18_of_20():
     margin, beats = ec.context_margin(reader(17), messages, "x y z", seed=1)
     assert (beats, margin >= ec.MARGIN) == (17, True)
 
+    # The cut is a 90% share of the draws, not the absolute 18: `context_margin` takes `shuffles`, and an
+    # absolute cut fails a perfect 10 of 10 while passing 18 of 40 (worse than a coin flip).
+    assert ec.rank_passes(18, 20) and ec.rank_passes(19, 20) and not ec.rank_passes(17, 20)
+    assert ec.rank_passes(10, 10) and ec.rank_passes(9, 10) and not ec.rank_passes(8, 10)  # 9 of 10 is exactly 90%
+    assert not ec.rank_passes(18, 40) and ec.rank_passes(36, 40)
+    margin, beats = ec.context_margin(reader(10), messages, "x y z", seed=1, shuffles=10)
+    assert (beats, margin >= ec.MARGIN) == (10, True)
+
 
 def test_run_dialogues_uses_bot_memory_and_scores_every_turn():
     seen = []

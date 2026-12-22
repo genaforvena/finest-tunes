@@ -32,8 +32,8 @@ what is `verified` there.
    coherent in context (each reply also scored for being likelier in its real context than in a
    shuffled one, for staying on topic against the chat so far, and for keeping the prompt's template
    head at its start; the margin is a mean over 20 shuffles, and a reply counts as context-sensitive
-   only when it also wins at least 18 of them, so a few large wins cannot carry one that lost most
-   draws), and a mirror probe that
+   only when it also wins at least 90% of the shuffles it was scored against (18 of 20 by default),
+   so a few large wins cannot carry one that lost most draws), and a mirror probe that
   compares the clone's style with yours against how much your own messages vary (it gives no
   verdict below 30 texts a side, a blank clone reply is FAR, never CLOSE, and CLOSE itself is loose on
   small sets: the half-split null passes most same-style clones, so trust FAR more than CLOSE). The scripted

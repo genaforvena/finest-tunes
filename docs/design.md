@@ -195,7 +195,10 @@ text and failed in real use. So six independent checks, and the model counts onl
   (616 of 720 applicable), a stand-in that rewards words from the first turn of the context
   clears the 0.02-nat mean bar on 366 replies but 18 of 20 on 19, and all 20 on 15. So a margin
   pass is a weak statement about a single reply, and since 2026-12-21 the check requires both
-  readings: the mean at 0.02 nats per token and at least 18 of 20 shuffles won (`RANK_BEATS`).
+  readings: the mean at 0.02 nats per token and at least a 90% share of the shuffles won
+  (`rank_passes`, 18 of 20 by default, `RANK_BEATS`). The share, not the count, so a caller that
+  passes another `shuffles` to `context_margin` keeps the same cut: an absolute 18 fails a perfect
+  10 of 10 and passes 18 of 40.
   Read it with the other checks, as above (docs/acceptance.md, row 3.7).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of

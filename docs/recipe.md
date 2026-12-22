@@ -381,8 +381,10 @@ one draw (25 on the run's own seed); with 20 draws it is 61 of 77, within one re
 The mean is also the lenient aggregation: it averages signed per-token deltas, so a few large wins can carry a reply that lost most of its draws. Counting how many of the 20 shuffles the real context beats (ties count against) and requiring 18 of 20 passes the k=3 stand-in 6 of 64 and k=5 1 of 51 instead of 61 and 51, while real recency readers pass 0 at every cut from 60% up; on the eight stored reply sets a first-turn reader clears the 0.02-nat mean bar on 366 replies but the 18-of-20 cut on 19. Read a margin pass with the other checks, not alone. Scorers that ignore the messages, read only the answered turn, or reward words absent from the context pass 0 of 77 at both 1 and 20 shuffles, so a pass still means content from the real order. The draws stay seeded and deterministic.
 Each record also carries `margin_beats`, how many of the 20 shuffles the real context beat (ties count
 against), and the summary its mean as `mean_margin_beats`. A reply counts as context-sensitive only when
-both readings pass: the mean at 0.02 nats per token and at least 18 of the 20 shuffles won
-(`RANK_BEATS`), so a few large wins cannot carry a reply that lost most draws.
+both readings pass: the mean at 0.02 nats per token and at least a 90% share of the shuffles won
+(`rank_passes`; 18 of 20 by default, `RANK_BEATS`), so a few large wins cannot carry a reply that lost
+most draws. The cut is a share, not the count, because `context_margin` takes `shuffles`: an absolute 18
+would fail a perfect 10 of 10 and pass 18 of 40.
 
 `on_topic_by_script` splits the on-topic rate by the script family of the message answered, the first
 word of a character's Unicode name after a compatibility decomposition (NFKC), so a fullwidth letter or a

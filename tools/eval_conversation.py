@@ -11,7 +11,7 @@ Checks per reply (a check is "not applicable" when it cannot be decided, and is 
                  answer is not an echo)
   on_topic       the reply shares content words with the chat so far (a coarse topic-switch floor)
   context_sensitive  the reply is likelier in its real context than in a shuffled one, by a margin, and it
-                     wins at least RANK_BEATS of the shuffles (ties count against)
+                     wins the rank cut (rank_passes): a 90% share of the shuffles drawn, ties count against
 
 The context-sensitivity score needs a model: `loglik(messages, reply) -> (sum_logprob, n_tokens)` is injected, so
 the scorer is testable without a GPU. Stdlib only. Prints counts and rates; never prints message or reply text.
@@ -56,8 +56,10 @@ TOPIC_FLOOR = 0.1  # share of a reply's content words that must appear in the ch
 MARGIN = 0.02  # nats per token the real context must win by over a shuffled one
 MARGIN_SHUFFLES = 20  # shuffles the baseline averages: one shuffle's variance is +-6 replies on a stand-in reader
 # The mean is lenient (a few large wins can carry a reply that lost most draws), so a pass also needs the
-# rank: 18 of the 20 shuffles won (ties count against). On stored replies a first-turn stand-in clears the
-# mean bar on 366 but ranks 18 on 19 (docs/acceptance.md, row 3.7).
+# rank: 18 of the 20 shuffles won (ties count against) is a 90% share. Read it through rank_passes, which
+# keeps that share when a caller passes another `shuffles` to context_margin: an absolute 18 would fail a
+# perfect 10 of 10 and pass 18 of 40. On stored replies a first-turn stand-in clears the mean bar on 366 but
+# ranks 18 on 19 (docs/acceptance.md, row 3.7).
 RANK_BEATS = 18
 MIN_CONTENT_WORDS = 3  # the default shortest reply judged on topic (--min-content-words overrides it)
 # An echo is the incoming message occupying most of the reply, not a question quoted inside an answer: on the
@@ -358,8 +360,9 @@ def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str,
 
     The mean is the lenient aggregation, so `beats` comes with it: a mean of signed deltas lets a few large wins
     carry a reply that lost most of its draws. `beats` counts the draws the real context won (ties count
-    against); on the stored reply sets a first-turn stand-in clears the 0.02-nat mean bar on 366 replies but
-    beats 18 of 20 on 19 (docs/acceptance.md, row 3.7).
+    against), and the cut is a share of the draws, not an absolute count: gate with `rank_passes(beats, shuffles)`
+    when you passed `shuffles`, never `beats >= RANK_BEATS`. On the stored reply sets at 20 draws a first-turn
+    stand-in clears the 0.02-nat mean bar on 366 replies but the rank cut on 19 (docs/acceptance.md, row 3.7).
     """
     real_lp, real_n = loglik(messages, reply)
     if real_n <= 0:
@@ -378,6 +381,13 @@ def context_margin(loglik: LogLikFn, messages: list[dict[str, str]], reply: str,
         deltas.append(delta)
         beats += delta > 0
     return sum(deltas) / len(deltas), beats
+
+
+def rank_passes(beats: int, shuffles: int = MARGIN_SHUFFLES) -> bool:
+    """Whether `beats` won draws clear the rank cut at `shuffles`: the same 90% share as 18 of 20, compared in
+    exact integers so a caller that passed another `shuffles` to `context_margin` gets the same cut instead of
+    an absolute 18 (a perfect 10 of 10 passes; 18 of 40, worse than a coin flip, does not)."""
+    return beats * MARGIN_SHUFFLES >= RANK_BEATS * shuffles
 
 
 def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
@@ -426,7 +436,7 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
                 margin = context_margin(loglik, history, reply, seed=chat_id * 1000 + turn)
                 # Both readings: the mean bar alone lets a few large wins carry a reply that lost most draws.
                 checks["context_sensitive"] = (None if margin is None
-                                               else margin[0] >= MARGIN and margin[1] >= RANK_BEATS)
+                                               else margin[0] >= MARGIN and rank_passes(margin[1]))
                 record["margin"], record["margin_beats"] = margin if margin is not None else (None, None)
             records.append(record)
             ctx.add(chat_id, "assistant", reply)
