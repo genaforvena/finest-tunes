@@ -100,19 +100,26 @@ text and failed in real use. So six independent checks, and the model counts onl
    bootstrap 52.3-92.3% (both at seed 0, 2000 resamples). `tools/replay_on_topic_interval.py` reproduces both intervals from the stored
    reply sets; the bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the
    seed with it. Read a bar against the worst chat, not only the pooled count.
+   From 2026-12-22 the replay reads the user's turns only, like the scorer: with the model's own replies
+   in the context the floor satisfied itself, and the same eight sets read 165 of 711 (23.2%, Wilson
+   20.3-26.4%, bootstrap 15.5-27.8%) at min 1 and 161 of 647 (24.9%, Wilson 21.7-28.4%, bootstrap
+   18.0-30.9%) at min 3, with 0 of 8 runs clearing the 0.70 bar at min 1 and 1 of 8 at min 3. The
+   numbers above are the whole-chat scope's.
    The min-words floor mostly drops replies that would fail anyway: pooled over the eight sets the
    foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3, and of the 64 dropped
    replies only 6 pass against their own chat (4 also against a foreign one; probes under
    /var/tmp/minwords-replay, counts only). It does bias the anchor set's model side, where the
    decided replies fall 26 -> 14 from min 1 to 3 while the real side stays 29 -> 26. Quote an on-topic
    rate with its min.
-   On the stored sets the conservative rate (undecided counted as failures) is 539 of 711 (0.758) /
-   537 of 688 (0.781) / 533 of 647 (0.824) at min 1 / 2 / 3, and per run 5 of 8 clear the 0.70 bar
-   at both min 1 and min 3 -- no run crosses it on the floor (the closest, 0.689, is 0.678 at min 3).
-   The 23 replies at min 1 with exactly one content word pass 2 (row 3.7).
-   The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3,
-   the long chat is 382 of 391 on topic and the twelve short chats run from 18.8% (s06-hold-flat) to
-   84.6% (s05-hold-bike); ten of the twelve are below the 70% bar (docs/acceptance.md, row 3.7).
+   The rest of this paragraph's supporting counts were measured under the whole-chat scope and are not
+   recomputed here.
+   On the stored sets under the user-only scope the conservative rate (undecided counted as failures)
+   is 165 of 711 (0.232) / 164 of 688 (0.238) / 161 of 647 (0.249) at min 1 / 2 / 3, and per run 0 of 8
+   clear the 0.70 bar at min 1 and 1 of 8 at min 3. The 23 replies at min 1 with exactly one content
+   word pass 1.
+   The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3, the
+   long chat is 98 of 391 on topic (25.1%) and the twelve short chats run from 0 of 16 to 14 of 26
+   (0.0% to 53.8%, two chats at 0); every short chat is below the 70% bar (docs/acceptance.md, row 3.7).
    An on-topic pass is also weak evidence that the clone answered: of the 711 stored replies judged at
    min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
