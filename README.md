@@ -48,8 +48,9 @@ what is `verified` there.
    window of 50 turns no stored run clears it either (the eight stored reply sets fail on their worst
    chat, eight to twelve of thirteen chats under the 70% bar; the twelve short chats are 3 of 35 at
    seed 0, 5 of 35 at seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty
-   turns draw from one fixed pool of 24 words (15 of them content words), so any reply of pool words
-   shares every content word with the chat and the floor is vacuous there (docs/design.md).
+   turns draw from one fixed pool of 22 distinct words (24 draws, 17 of them content words after the
+   stopword list), so any reply of pool words shares every content word with the chat and the floor
+   is vacuous there (docs/design.md).
    The untuned base model misses the same on-topic bar on those chats (23 of 40), so the floor is not
    only an adapter problem. Capping both runs at 32 new tokens keeps the base's lead (on topic 22 of
    40 against the adapter's 3 of 34, base at or above the adapter in every chat, strictly ahead in
