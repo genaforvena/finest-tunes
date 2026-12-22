@@ -4,9 +4,9 @@ Stdlib only. Reports counts and distances; never prints message text.
 
 The question: are the clone's replies closer to the owner's style than the owner is to himself
 or herself? Every distance is measured against a null built from the owner's own messages: the
-owner's set is split at random into two halves (seeded, repeated), and the same distance is taken
-between the halves. The clone is close enough only if its distance sits inside the owner-versus-owner
-spread. No verdict is given below --min-n texts on each side.
+owner's set is split at random (seeded, repeated) into a side the size of the clone and the rest,
+and the same distance is taken between the sides. The clone is close enough only if its distance
+sits inside the owner-versus-owner spread. No verdict is given below --min-n texts on each side.
 
 Usage: python tools/eval_mirror.py OWNER.json CLONE.json [--seed N] [--splits K] [--min-n N]
   OWNER.json and CLONE.json are JSON lists of strings. Keep both files under $FT_HOME/probe/, mode 600.
@@ -103,17 +103,23 @@ def set_distance(a, b):
     return tri + (statistics.fmean(gaps) if gaps else 0.0)
 
 
-def null_spread(owner, seed, splits):
-    """Owner-versus-owner distances over random half splits of the owner's own messages."""
+def null_spread(owner, seed, splits, size):
+    """Owner-versus-owner distances with one side of `size` texts and the other the rest.
+
+    The clone is compared as a whole set of its own size against the whole owner set, so the null
+    draws the same sizes: owner-minus-`size` against `size` texts. Equal halves mismatch a clone
+    smaller than half the owner set and read small same-style clones as FAR (acceptance 3.8).
+    `size` is clamped to leave at least one text on the large side.
+    """
+    size = max(1, min(size, len(owner) - 1))
     rng = random.Random(seed)  # noqa: S311 -- a fixed shuffle for an evaluation, not security
-    half = len(owner) // 2
     out = []
     for _ in range(splits):
         idx = list(range(len(owner)))
         rng.shuffle(idx)
-        left = [owner[i] for i in idx[:half]]
-        right = [owner[i] for i in idx[half:2 * half]]
-        out.append(set_distance(set_profile(left), set_profile(right)))
+        small = [owner[i] for i in idx[:size]]
+        rest = [owner[i] for i in idx[size:]]
+        out.append(set_distance(set_profile(rest), set_profile(small)))
     return sorted(out)
 
 
@@ -126,7 +132,7 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
         report["clone_within_spread"] = None
         report["verdict"] = "INSUFFICIENT"
         return report
-    spread = null_spread(owner, seed, splits)
+    spread = null_spread(owner, seed, splits, len(clone))
     if len(spread) < 2:
         # A null of fewer than two distances has no percentiles: --splits 0 or 1 raised IndexError
         # from the CLI's own default-able flag (found by evaluator).
@@ -152,15 +158,16 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
     blank = sum(1 for x in clone if not _has_visible(x))
     report["clone_blank"] = blank
     if min(len(owner), len(clone)) < min_n:
-        # Too few texts: the null comes from halves of a handful of messages, so a boolean "close"
+        # Too few texts: the null draws sides from a handful of messages, so a boolean "close"
         # beside INSUFFICIENT would overstate what the numbers support. Distances stay as diagnostics.
         report["verdict"] = "INSUFFICIENT"
     elif blank:
         report["verdict"] = "FAR"
     else:
         # One-sided on purpose: a clone closer to the owner than the null is not a failure (too-close
-        # copying is row 3.4's job). The null uses halves of the owner's set, so its sample noise is
-        # larger than the clone-vs-owner comparison; the one-sided bar is the conservative direction.
+        # copying is row 3.4's job). The null is size-matched to the clone but drawn from the owner's
+        # set alone, so its sample noise is not smaller than the clone-vs-owner comparison; the
+        # one-sided bar is the conservative direction.
         report["clone_within_spread"] = d_clone <= hi
         report["verdict"] = "CLOSE" if report["clone_within_spread"] else "FAR"
     return report

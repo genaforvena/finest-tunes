@@ -66,6 +66,31 @@ def test_clone_drawn_from_owner_style_is_close():
     assert rep["clone_within_spread"] is True
 
 
+def test_small_same_style_clone_is_close():
+    # The clone is compared as a whole set of its own size, so the null must draw the same size:
+    # against a half-split null a 30-text same-style clone read FAR on some seeds (acceptance 3.8,
+    # reported by evaluator). 30 texts is --min-n, the smallest size that gets a verdict.
+    owner = _messages(random.Random(10), 240, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(11), 30, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, clone, seed=0, splits=200, min_n=30)
+    assert rep["verdict"] == "CLOSE"
+
+
+def test_small_clone_in_another_style_stays_far():
+    owner = _messages(random.Random(12), 240, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(13), 30, WORDS_B, emoji=True, cyr=True)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, clone, seed=0, splits=200, min_n=30)
+    assert rep["verdict"] == "FAR"
+
+
+def test_null_spread_takes_the_clone_size():
+    owner = ["a b c d e", "f g h i j", "k l m n o", "p q r s t"]
+    spread = em.null_spread(owner, seed=0, splits=5, size=1)
+    assert len(spread) == 5
+    # A size at or past the owner count leaves one text on the large side rather than an empty set.
+    assert em.null_spread(owner, seed=0, splits=2, size=99) == em.null_spread(owner, seed=0, splits=2, size=3)
+
+
 def test_clone_in_another_style_is_far():
     rng = random.Random(4)  # noqa: S311 -- seeded evaluation data
     owner = _messages(rng, 60, WORDS_A)

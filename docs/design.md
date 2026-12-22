@@ -372,11 +372,12 @@ text and failed in real use. So six independent checks, and the model counts onl
 
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
-   against a null made from your own messages split at random into halves: the clone is CLOSE only if
-   it is no farther from you than you are from yourself (the null's 95th percentile). It asks whether
-   the clone looks like a plausible sample of you, not merely unlike a stranger. The half-split null
-   inflates that bar (each side is half size, and the trigram term grows with set size), so a CLOSE is
-   weak evidence; FAR is the trustworthy verdict (row 3.8).
+   against a null made from your own messages split at random into a side the size of the clone and
+   the rest: the clone is CLOSE only if it is no farther from you than you are from yourself (the
+   null's 95th percentile). It asks whether the clone looks like a plausible sample of you, not
+   merely unlike a stranger. A half-split null mismatches a clone smaller than half your set, so the
+   null draws the clone's size; even so a CLOSE is weak evidence beside the order blindness below,
+   while FAR is the trustworthy verdict (row 3.8).
    A separate limit does not go away with a size-matched null: the score is a pooled trigram
    distance plus mean scalar gaps, and the scalar terms are blind to word order. On synthetic
    random text (counts and distances only, no real data), a clone made of the owner's own 30
