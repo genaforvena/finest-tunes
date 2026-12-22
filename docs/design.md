@@ -402,7 +402,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    merely unlike a stranger. A half-split null mismatches a clone smaller than half your set, so the
    null draws the clone's size; when that leaves fewer than 30 texts on the remainder, the
    remainder is topped up by resampling from your messages, because a one-text remainder has no
-   useful p95. The null is built from your set read as its distinct texts, and so is the profile
+   useful p95. The p95 is itself a sample: one seeded null moved a near-bar verdict between seeds
+   (0.2328 to 0.2507 at 200 splits on a 240-text set, only 0.2407 to 0.2497 at 2000), so
+   `--null-seeds` pools several seeded nulls before the percentile (default 1, existing callers
+   unchanged). A verdict that truly sits on the bar still cannot be decided by more seeds, only
+   made stable. The null is built from your set read as its distinct texts, and so is the profile
    the clone is compared against: a repeated text adds no new trigrams or scalars, it only weights
    the pool toward itself, and 30 copies of one text pulled a same-style 30-text clone to FAR
    (0.2176 against a null p95 of 0.1852) where the same 100 texts distinct read CLOSE (0.0972).

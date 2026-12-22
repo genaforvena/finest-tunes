@@ -513,8 +513,11 @@ docs/design.md). The tool gives no verdict when there are fewer than 30 texts on
 fewer than 30 distinct owner texts off the clone-sized side: that is also where the null's large
 side would have to be topped up from texts already on its small side. A FAR just above that line
 (exactly 30 or 31 owner texts) is still not trustworthy: the two sides overlap by a text or so,
-and a same-style clone can read FAR (row 3.8). Treat any verdict as a hint, not an answer. Counts
-and measurements are in docs/acceptance.md, row 3.8.
+and a same-style clone can read FAR (row 3.8). Near the bar one seeded null can decide the verdict
+by sampling noise: `--null-seeds S` (default 1) pools S seeded nulls before taking the p95, so pass
+it when a verdict sits close to the p95 (more splits also narrows the spread). It cannot decide a
+clone that truly sits on the bar. Treat any verdict as a hint, not an answer. Counts and
+measurements are in docs/acceptance.md, row 3.8.
 The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
 bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
 is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-prompt one to
