@@ -51,8 +51,9 @@ what is `verified` there.
    40 against the adapter's 3 of 34, base at or above the adapter in every chat, strictly ahead in
    8), so it is not only the base's longer
    replies; the cap bounds length without matching it (the base hit the cap on all 40 replies, the
-   adapter stopped early on 34). The on-topic check is also weaker than its name says: it counts shared
-   words (after dropping common English and Russian function words), so it mostly rewards echoing the
+   adapter stopped early on 34). The on-topic check is also weaker than its name says: it passes a
+   reply when at least a tenth of its content words (after dropping common English and Russian
+   function words) appear anywhere in the chat so far, so it mostly rewards echoing the
    message answered (over 574 judged replies the answered turn alone explains 464 of the 512 passes,
    and a context from another chat still passes 19%), and it leaves replies with fewer than three
    content words out of its rate (`--min-content-words` changes that; the summary also prints the

@@ -260,6 +260,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    like "там было когда" from counting as content. It removes function-word false positives; it does
    not turn the floor into a topic test, and every on-topic number recorded before it was measured
    without it.
+   The share divides by the reply's content words that the list leaves, not by all of them, and the
+   chat's side is filtered the same way (pinned 2026-12-22), so a reply of ten content words of
+   which five survive the list is scored on those five.
    The floor stays 0.1 (`TOPIC_FLOOR` in the tool): 0.2 above is a measured trade-off, not the
    current setting, and every recorded on-topic number is at 0.1. Moving the bar is a separate
    decision that needs a rerun on the real model, since a stricter floor lowers the pass rate.
