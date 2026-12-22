@@ -94,17 +94,20 @@ def check(root: Path, paths: list[str], blobs: dict[str, bytes] | None = None) -
     return findings
 
 
-def repo_root() -> Path:
-    """The repository to scan: the one around the cwd when there is one (the hook and a user both run
-    from inside their clone), else the checkout this script lives in."""
+def _toplevel(start: Path | None) -> Path | None:
+    cmd = ["git", "rev-parse", "--show-toplevel"] if start is None else ["git", "-C", str(start), "rev-parse", "--show-toplevel"]
     try:
-        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True,
-                             timeout=30)
+        top = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
-        top = None
-    if top is not None and top.returncode == 0 and top.stdout.strip():
-        return Path(top.stdout.strip())
-    return Path(__file__).resolve().parent.parent
+        return None
+    return Path(top.stdout.strip()) if top.returncode == 0 and top.stdout.strip() else None
+
+
+def repo_root() -> Path | None:
+    """The repository to scan: the one around the cwd when there is one (the hook and a user both run
+    from inside their clone), else the checkout this script lives in. None when neither is a checkout:
+    a copy of this script on a plain folder must not silently scan that folder's parent."""
+    return _toplevel(None) or _toplevel(Path(__file__).resolve().parent.parent)
 
 
 def main() -> int:
@@ -115,6 +118,9 @@ def main() -> int:
     ap.add_argument("--repo", type=Path, default=None)
     args = ap.parse_args()
     root = args.repo if args.repo is not None else repo_root()
+    if root is None:
+        print("UNKNOWN: not inside a git checkout; pass --repo")
+        return 3
     try:
         if args.staged:
             paths = [p for p in git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "-z").split("\0") if p]

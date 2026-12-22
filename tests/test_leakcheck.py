@@ -1,6 +1,7 @@
 import importlib.util
 import os
 import subprocess
+import sys
 from pathlib import Path
 
 spec = importlib.util.spec_from_file_location("leakcheck", Path(__file__).parent.parent / "tools" / "leakcheck.py")
@@ -120,3 +121,17 @@ def test_staged_defaults_to_the_repository_around_the_cwd(tmp_path):
                        capture_output=True, text=True, env=env, cwd=tmp_path)
     assert r.returncode == 2, r.stdout
     assert "bot token" in r.stdout and "RRRR" not in r.stdout
+
+
+def test_copy_on_a_plain_folder_is_unknown_not_its_parent(tmp_path):
+    # A copy of the script outside any checkout must not fall back to the folder's parent and report
+    # someone else's tree clean (inbox #3292).
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    env["FINEST_TUNES_PRIVATE_NAMES"] = "/nonexistent"
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    copy = plain / "leakcheck.py"
+    copy.write_text((REPO / "tools/leakcheck.py").read_text())
+    r = subprocess.run([sys.executable, str(copy), "--tracked"], capture_output=True, text=True, env=env, cwd=plain)
+    assert r.returncode == 3, r.stdout
+    assert "UNKNOWN" in r.stdout
