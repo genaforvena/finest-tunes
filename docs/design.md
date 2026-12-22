@@ -251,7 +251,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    against 57.3% for the short chats, while the verdict at a given chat position is stable across
    runs. So the on-topic bar measures the wrong thing more than the model; that reading is the
    evaluator's to accept. Only numbers that name their scope compare directly: everything before
-   the scope change is two-turn, the 9.5% rerun and the replays after it are whole-chat.
+   the scope change is two-turn; the 9.5% rerun and the replays after it are whole-chat (from
+   2026-12-22 the user turns only, see above).
    The floor drops function words before counting (`STOPWORDS` in the tool: `ENGLISH_STOPWORDS` and
    `RUSSIAN_STOPWORDS`), so a reply that shares only "that", "have" or "they" no longer passes: replayed on
    the same 720 stored replies with the English list, own-chat passes 533 of 649 (82.1%, was 554 of 672)
