@@ -9,7 +9,8 @@ and evaluates, `docs` keeps the documentation true. The rules they follow are in
   `tools/install-hooks.sh`).
 - `tools/leakcheck.py` needs a git checkout (it lists paths with `git ls-files` / `git diff`). It scans the
   repository around the current directory, so run it from inside the clone; `--repo DIR` scans another one.
-  Outside any repository it falls back to the checkout holding the script.
+  Outside any repository it falls back to the checkout holding the script, and if that is not a checkout
+  either it prints UNKNOWN and exits 3 rather than scanning some parent folder.
 - Every commit on `main` is pushed automatically (`tools/post-commit-push.sh`).
 - `duties.json` lists the detectors that run on a schedule (`checks/acceptance.py`, `docs-lag.py`,
   `push-lag.py`, `disk-floor.py`, `signal-coverage.py`, the gate and the leak check via `tools/`, plus

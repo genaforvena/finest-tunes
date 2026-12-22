@@ -385,11 +385,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    So when fewer than 30 distinct texts are left off the clone-sized side the null overlaps it and
    a same-style clone can read FAR: there the tool gives no verdict (INSUFFICIENT), as it does
    below 30 texts a side. A verdict therefore needs at least 30 distinct owner texts besides the
-   clone-sized side, which the real probe (30-60 clone replies against a far larger owner set) has.
+   clone-sized side: with 60 owner texts and a 30-text clone that leaves exactly 30, the smallest
+   size that gets a verdict (row 3.8), and there the null's large side is drawn without any
+   top-up. The real probe (30-60 clone replies against a far larger owner set) is well above it.
    A blank clone is FAR whatever the sizes. Even so a CLOSE is weak evidence beside the order
-   blindness below, while FAR is the trustworthy verdict wherever one is given, except at the
-   minimum size: there the null's large side is the floor's top-up, so a FAR at exactly 30 or 31
-   owner texts is not trustworthy either (row 3.8).
+   blindness below, while FAR is the trustworthy verdict wherever one is given: a same-style clone
+   reads FAR at about the nominal 5% at every verdict size (0 to 6 of 90 over five sizes, 1 of 90 at
+   the smallest, row 3.8), where a half-off-style clone reads FAR 89 or more of 90.
    A separate limit does not go away with a size-matched null: the score is a pooled trigram
    distance plus mean scalar gaps, and the scalar terms are blind to word order. On synthetic
    random text (counts and distances only, no real data), a clone made of the owner's own 30
@@ -398,7 +400,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    is FAR (0.8487 at n 30, 0.8164 at 240), so this is not merely "no shared words". A CLOSE
    therefore says the clone shares your vocabulary and scalar style, not that it phrases like
    you. One text repeated 30 times is still FAR (0.6462), and so is a blank-only clone.
-   The synthetic prompt pools are the evaluator's, and the bot has no built-in default:
+   The owner is read as its distinct texts but the clone is not: a self-repeating clone reads FAR by
+   its repetition count where the same texts distinct read CLOSE, so deduplicate a clone before you
+   read its verdict (row 3.8).
    `examples/mirror_prompts/prompts.json` is a ready-made pool of 72, and `tools/mirror_prompts.py`
    holds 65 general, public-register prompts (English and Russian, questions, small talk, tasks,
    open-ended turns; no chat text and no personal detail) and writes them as a private JSON list under
