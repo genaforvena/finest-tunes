@@ -518,7 +518,8 @@ side would have to be topped up from texts already on its small side. A FAR just
 (exactly 30 or 31 owner texts) is still not trustworthy: the two sides overlap by a text or so,
 and a same-style clone can read FAR (row 3.8). Near the bar one seeded null can decide the verdict
 by sampling noise: `--null-seeds S` (default 1) pools S seeded nulls before taking the p95, so pass
-it when a verdict sits close to the p95 (more splits also narrows the spread). It cannot decide a
+it when a verdict sits close to the p95 (more splits also steady the sample: over eight seeds
+the p95's spread falls from 0.004 at 50 splits to 0.0015 at 2000 on a 240-text set). It cannot decide a
 clone that truly sits on the bar. Treat any verdict as a hint, not an answer. Counts and
 measurements are in docs/acceptance.md, row 3.8.
 The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
