@@ -37,9 +37,11 @@ what is `verified` there.
    texts count once; it gives no verdict below 30 texts a side or when fewer than 30 distinct owner
    texts are left off the clone-sized side, a FAR at exactly the minimum size is still not
    trustworthy, a blank clone reply is FAR, never CLOSE, and CLOSE itself is weak evidence: the
-   score is blind to word order, so trust FAR more than CLOSE). The scripted
+   score is blind to word order, so trust FAR more than CLOSE, and the one real probe that read
+   CLOSE did so with a clone about twenty times the owner's mean reply length, so read CLOSE as
+   "not far", not "good"). The scripted
    chats are the hardest bar: no adapter has passed every check yet (row 3.7). At the bot's own
-  window of 50 turns the twelve short chats miss the on-topic check (3 of 35 at seed 0, 5 of 35 at
+   window of 50 turns the twelve short chats miss the on-topic check (3 of 35 at seed 0, 5 of 35 at
   seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty turns draw from one
   fixed 22-word pool, so any reply of pool words shares every content word with the chat and the
   floor is vacuous there (docs/design.md). The

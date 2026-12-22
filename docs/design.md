@@ -387,7 +387,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    below 30 texts a side. A verdict therefore needs at least 30 distinct owner texts besides the
    clone-sized side, which the real probe (30-60 clone replies against a far larger owner set) has.
    A blank clone is FAR whatever the sizes. Even so a CLOSE is weak evidence beside the order
-   blindness below, while FAR is the trustworthy verdict wherever one is given (row 3.8).
+   blindness below, while FAR is the trustworthy verdict wherever one is given, except at the
+   minimum size: there the null's large side is the floor's top-up, so a FAR at exactly 30 or 31
+   owner texts is not trustworthy either (row 3.8).
    A separate limit does not go away with a size-matched null: the score is a pooled trigram
    distance plus mean scalar gaps, and the scalar terms are blind to word order. On synthetic
    random text (counts and distances only, no real data), a clone made of the owner's own 30
