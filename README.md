@@ -40,7 +40,10 @@ what is `verified` there.
    trustworthy, a blank clone reply is FAR, never CLOSE, and CLOSE itself is weak evidence: the
    score is blind to word order, so trust FAR more than CLOSE, and the one real probe that read
    CLOSE did so with a clone about twenty times the owner's mean reply length, so read CLOSE as
-   "not far", not "good"). The scripted
+   "not far", not "good"). The mirror probe (row 3.8) compares your messages with the clone's
+   replies on counts and distances only, against a null drawn from your own messages, and reads
+   CLOSE or FAR (or no verdict when there is too little text): near its bar the verdict depends on
+   the null's seed, so `--null-seeds` pools several (docs/recipe.md). The scripted
    chats are the hardest bar: no adapter has passed every check yet (row 3.7), and at the bot's own
    window of 50 turns no stored run clears it either (the eight stored reply sets fail on their worst
    chat, eight to twelve of thirteen chats under the 70% bar; the twelve short chats are 3 of 35 at
