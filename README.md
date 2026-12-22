@@ -61,10 +61,12 @@ what is `verified` there.
    also splits on topic by script (a fullwidth letter or one with a combining accent counts as its
    plain script, and any character whose Unicode name words include IDEOGRAPHIC or KANA counts as
    cjk), because the floor matches exact words and Russian inflects, so it is harder on Russian
-   replies; read that rate per script, not only pooled. A reply that only reuses words already in the
-   chat passes whether or not it answers: 271 of the 711 stored replies at min 1 bring no new content
-   word and all pass, so the pooled rate falls from 75.8% to 60.9% (or 37.7% if they count as
-   failures) when they are set aside.
+   replies; read that rate per script, not only pooled. A crude stem match (the first four
+   characters of longer words) lifts the twelve short chats from 151 of 256 judged replies on
+   topic to 175 of 256, still under the 70% bar, so inflection is not what fails them. A reply
+   that only reuses words already in the chat passes whether or not it answers: 271 of the 711
+   stored replies at min 1 bring no new content word and all pass, so the pooled rate falls from
+   75.8% to 60.9% (or 37.7% if they count as failures) when they are set aside.
    A pooled on-topic rate is not a binomial one: replies in a chat share its history and style, and
    the fifty-turn chat is 400 of 720 stored replies, so the stored sets' 75.8% has a Wilson interval of
   72.5-78.8% but a chat-cluster bootstrap of 42.5-88.6% (seed 0, 2000 resamples; the half depends on
