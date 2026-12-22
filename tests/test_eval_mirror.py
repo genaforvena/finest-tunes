@@ -353,3 +353,11 @@ def test_cli_passes_null_seeds(tmp_path, monkeypatch, capsys):
     assert em.main([str(o), str(c), "--null-seeds", "4"]) == 0
     assert json.loads(capsys.readouterr().out)["verdict"] == "CLOSE"
     assert seen["null_seeds"] == 4
+
+
+def test_zero_null_seeds_is_read_as_one():
+    # max(1, null_seeds): 0 would mean an empty pool, so it draws one seeded null instead.
+    owner = _messages(random.Random(10), 240, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(11), 30, WORDS_A)  # noqa: S311
+    assert em.evaluate(owner, clone, seed=3, splits=40, min_n=30, null_seeds=0) == em.evaluate(
+        owner, clone, seed=3, splits=40, min_n=30, null_seeds=1)
