@@ -52,19 +52,21 @@ what is `verified` there.
    8), so it is not only the base's longer
    replies; the cap bounds length without matching it (the base hit the cap on all 40 replies, the
    adapter stopped early on 34). The on-topic check is also weaker than its name says: it counts shared
-   words (after dropping common English and Russian function words), so it mostly rewards having earlier
-   text to reuse, and it leaves replies with fewer than three content words out of its rate
-   (`--min-content-words` changes that; the summary also prints the rate with those counted as
-   failures). The not-echo check counts the answered message only as whole words, so "is a test"
-   does not count inside "tester", it flags the incoming repeated with its words in another order, and a
-   short incoming repeated with filler ("Why not" for "Why?") is an echo too (row 3.7). The summary
-   also splits on topic by script (a fullwidth letter or one with a combining accent counts as its
-   plain script, and any character whose Unicode name words include IDEOGRAPHIC or KANA counts as
-   cjk), because the floor matches exact words and Russian inflects, so it is harder on Russian
-   replies; read that rate per script, not only pooled. A crude stem match (the first four
-   characters of longer words) lifts the twelve short chats from 151 of 256 judged replies on
-   topic to 175 of 256, still under the 70% bar, so inflection is not what fails them. A reply
-   that only reuses words already in the chat passes whether or not it answers: 271 of the 711
+   words (after dropping common English and Russian function words), so it mostly rewards echoing the
+   message answered (over 574 judged replies the answered turn alone explains 464 of the 512 passes,
+   and a context from another chat still passes 19%), and it leaves replies with fewer than three
+   content words out of its rate (`--min-content-words` changes that; the summary also prints the
+   rate with those counted as failures). The not-echo check counts the answered message only as whole
+   words, so "is a test" does not count inside "tester", it flags the incoming repeated with its words
+   in another order, and a short incoming repeated with filler ("Why not" for "Why?") is an echo too
+   (row 3.7). The summary also splits on topic by script (a fullwidth letter or one with a combining
+   accent counts as its plain script, and any character whose Unicode name words include IDEOGRAPHIC
+   or KANA counts as cjk), because the floor matches exact words and Russian inflects, so it is harder
+   on Russian replies; read that rate per script, not only pooled. A stem match (a four-character
+   prefix) lifts the twelve short chats from 151 of 256 judged replies on topic to 177 of 256, and a
+   suffix-stripping stem reads 166, still under the 70% bar: most of the 67 replies sharing no word
+   with the chat are answers to another subject, not inflections, so inflection is not what fails them.
+   A reply that only reuses words already in the chat passes whether or not it answers: 271 of the 711
    stored replies at min 1 bring no new content word and all pass, so the pooled rate falls from
    75.8% to 60.9% (or 37.7% if they count as failures) when they are set aside.
    A pooled on-topic rate is not a binomial one: replies in a chat share its history and style, and
