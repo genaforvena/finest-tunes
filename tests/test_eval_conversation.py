@@ -1322,6 +1322,45 @@ def test_make_loglik_scores_exactly_the_reply_tokens_one_row_each():
     assert score != pytest.approx(float(shifted.gather(1, torch.tensor(reply_ids).unsqueeze(1)).squeeze(1).sum()))
 
 
+def test_make_loglik_keeps_the_prompt_inside_the_position_cap():
+    # Sweep 4's open gap: the room `MAX_POSITIONS - len(reply_ids)` was unpinned because the stub prompt is
+    # short. A single turn longer than the room is cut to its last `room` ids, so the model sees exactly
+    # MAX_POSITIONS ids, and a longer reply leaves a shorter prompt by exactly the difference.
+    torch = pytest.importorskip("torch")
+
+    from finest_tunes.bot import MAX_POSITIONS
+
+    class Tok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            return "[head]" + turns[-1]["content"]
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return [ord(c) % 50 for c in text]
+
+    class Out:
+        def __init__(self, t):
+            self.logits = t
+
+    class Model:
+        def __init__(self):
+            self.weight = torch.zeros(1)
+            self.lengths = []
+
+        def parameters(self):
+            yield self.weight
+
+        def __call__(self, ids):
+            self.lengths.append(ids.shape[1])
+            return Out(torch.zeros(1, ids.shape[1], 64))
+
+    model = Model()
+    loglik = ec.make_loglik(Tok(), model)
+    msgs = [{"role": "user", "content": "a" * (MAX_POSITIONS + 100)}]
+    loglik(msgs, "abc")
+    loglik(msgs, "abcdefgh")
+    assert model.lengths == [MAX_POSITIONS, MAX_POSITIONS]
+
+
 def test_rank_passes_is_the_rounded_up_ninety_percent_share():
     # The integer comparison is exact: 90 of 100 and 89 of 100 sit on either side, and no pair of counts
     # disagrees with the plain share rounded up to the nearest draw (the cut is the first count whose share
