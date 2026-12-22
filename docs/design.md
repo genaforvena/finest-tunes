@@ -378,17 +378,16 @@ text and failed in real use. So six independent checks, and the model counts onl
    merely unlike a stranger. A half-split null mismatches a clone smaller than half your set, so the
    null draws the clone's size; when that leaves fewer than 30 texts on the remainder, the
    remainder is topped up by resampling from your messages, because a one-text remainder has no
-   messages, the small side included, so when fewer than 30 distinct texts are left off the
-   clone-sized side the null overlaps it and a same-style clone can read FAR: there the tool gives
-   no verdict (INSUFFICIENT), as it does below 30 texts a side. A repeated text supplies nothing
-   new to the remainder, so the guard counts distinct texts, though that is a floor and not a
-   proof: the top-up draws by index, so a few texts repeated many times still fill the remainder
-   with copies (100 distinct texts plus 30 copies of one text read FAR in 50 of 50 seeds, against
-   0 of 50 without the copies; row 3.8). A verdict therefore needs at least 30 distinct owner
-   texts besides the clone-sized side, which the real probe (30-60 clone replies against a far
-   larger owner set) has. A blank clone is FAR whatever the sizes. Even so a CLOSE is
-   weak evidence beside the order blindness below, while FAR is the trustworthy verdict wherever
-   one is given (row 3.8).
+   useful p95. The null is built from your set read as its distinct texts, and so is the profile
+   the clone is compared against: a repeated text adds no new trigrams or scalars, it only weights
+   the pool toward itself, and 30 copies of one text pulled a same-style 30-text clone to FAR
+   (0.2176 against a null p95 of 0.1852) where the same 100 texts distinct read CLOSE (0.0972).
+   So when fewer than 30 distinct texts are left off the clone-sized side the null overlaps it and
+   a same-style clone can read FAR: there the tool gives no verdict (INSUFFICIENT), as it does
+   below 30 texts a side. A verdict therefore needs at least 30 distinct owner texts besides the
+   clone-sized side, which the real probe (30-60 clone replies against a far larger owner set) has.
+   A blank clone is FAR whatever the sizes. Even so a CLOSE is weak evidence beside the order
+   blindness below, while FAR is the trustworthy verdict wherever one is given (row 3.8).
    A separate limit does not go away with a size-matched null: the score is a pooled trigram
    distance plus mean scalar gaps, and the scalar terms are blind to word order. On synthetic
    random text (counts and distances only, no real data), a clone made of the owner's own 30

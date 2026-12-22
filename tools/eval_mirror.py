@@ -4,11 +4,12 @@ Stdlib only. Reports counts and distances; never prints message text.
 
 The question: are the clone's replies closer to the owner's style than the owner is to himself
 or herself? Every distance is measured against a null built from the owner's own messages: the
-owner's set is split at random (seeded, repeated) into a side the size of the clone and the rest,
-and the same distance is taken between the sides. The clone is close enough only if its distance
-sits inside the owner-versus-owner spread. No verdict is given below --min-n texts on each side, nor
-when the owner set cannot leave --min-n texts off the clone-sized side: the null's large side is then
-topped up from texts already on the small side, and it reads same-style clones as FAR.
+owner's set (its distinct texts) is split at random (seeded, repeated) into a side the size of the
+clone and the rest, and the same distance is taken between the sides. The clone is close enough
+only if its distance sits inside the owner-versus-owner spread. No verdict is given below --min-n
+texts on each side, nor when the owner set cannot leave --min-n texts off the clone-sized side: the
+null's large side is then topped up from texts already on the small side, and it reads same-style
+clones as FAR.
 
 Usage: python tools/eval_mirror.py OWNER.json CLONE.json [--seed N] [--splits K] [--min-n N]
   OWNER.json and CLONE.json are JSON lists of strings. Keep both files under $FT_HOME/probe/, mode 600.
@@ -22,6 +23,25 @@ import statistics
 import sys
 import unicodedata
 from collections import Counter
+
+
+def _distinct(texts):
+    """The texts in first-seen order with later copies dropped.
+
+    A style profile is a set profile: a text repeated many times adds no new trigrams or scalars,
+    it only weights the pool toward itself. The null draws sides by index from the same list, so
+    duplicates stay consistent inside the null, but the clone is compared against the whole pooled
+    owner profile -- and there 30 copies of one text pulled a same-style 30-text clone to FAR
+    (0.2176 against a null p95 of 0.1852) while the same 100 texts distinct read CLOSE (0.0972).
+    So the owner is read as the set of its distinct texts (evaluator's probe, acceptance 3.8).
+    """
+    seen = set()
+    out = []
+    for text in texts:
+        if text not in seen:
+            seen.add(text)
+            out.append(text)
+    return out
 
 
 def _has_visible(text):
@@ -117,9 +137,10 @@ def null_spread(owner, seed, splits, size, floor=1):
     one or two texts has no useful p95: a clone near the owner's size then reads CLOSE whatever it
     is (evaluator's repro, acceptance 3.8). The remainder is topped up to `floor` by resampling
     from the owner with replacement. Callers must check that the remainder has `floor` distinct
-    texts of its own (`evaluate` does, counting the owner's distinct texts): the top-up draws from
-    all of the owner, so if it supplies most of the large side the two sides overlap and a
-    same-style clone reads FAR.
+    texts of its own (`evaluate` does, on the owner's distinct texts): the top-up draws from all of
+    the owner, so if it supplies most of the large side the two sides overlap and a same-style
+    clone reads FAR. `evaluate` passes the distinct owner set, so the index draw never picks a
+    duplicate more often than a distinct text.
     """
     size = max(1, min(size, len(owner) - 1))
     rng = random.Random(seed)  # noqa: S311 -- a fixed shuffle for an evaluation, not security
@@ -138,6 +159,17 @@ def null_spread(owner, seed, splits, size, floor=1):
 def evaluate(owner, clone, seed=0, splits=200, min_n=30):
     """Return a report dict of counts and distances. Never includes text."""
     report = {"owner_n": len(owner), "clone_n": len(clone), "min_n": min_n}
+    owner = _distinct(owner)
+    report["owner_distinct_n"] = len(owner)
+    # A blank clone reply is not a mirror of anything: the profile of an empty string is zero, so
+    # without this guard a clone that emits nothing would score as identical to the owner. It is
+    # checked before the size branches: a blank clone is FAR whatever the sizes.
+    blank = sum(1 for x in clone if not _has_visible(x))
+    report["clone_blank"] = blank
+    if blank:
+        report["clone_within_spread"] = None
+        report["verdict"] = "FAR"
+        return report
     if len(owner) < 4 or not clone:
         # Same contract as the min-n branch: no closeness answer without both sides, but the key is
         # always present so a consumer reads null, not a KeyError (found by keeper).
@@ -165,23 +197,11 @@ def evaluate(owner, clone, seed=0, splits=200, min_n=30):
         "owner_means": {k: round(v, 3) for k, v in o_prof["means"].items()},
         "clone_means": {k: round(v, 3) for k, v in c_prof["means"].items()},
     })
-    # A blank clone reply is not a mirror of anything: the profile of an empty string is zero, so
-    # without this guard a clone that emits nothing would score as identical to the owner.
-    blank = sum(1 for x in clone if not _has_visible(x))
-    report["clone_blank"] = blank
-    if blank:
-        # A blank clone is not a mirror whatever the sizes: no spread is needed to say so.
-        report["verdict"] = "FAR"
-    elif (
-        min(len(owner), len(clone)) < min_n
-        or len(owner) - min(len(clone), len(owner) - 1) < min_n
-        or len(set(owner)) - min(len(clone), len(set(owner)) - 1) < min_n
-    ):
+    if min(len(owner), len(clone)) < min_n or len(owner) - min(len(clone), len(owner) - 1) < min_n:
         # Too few texts, or too few off the clone-sized side: then the null's large side is mostly
         # topped up from the small side's own texts and a same-style clone reads FAR (evaluator,
-        # acceptance 3.8). The remainder must have min_n DISTINCT texts of its own, so a duplicated
-        # owner set is guarded too: the top-up draws by index from all of the owner, and a repeated
-        # text supplies nothing new (evaluator's probe, acceptance 3.8). Distances stay as
+        # acceptance 3.8). `owner` is already the distinct set, so a duplicated owner set is
+        # guarded too: a repeated text supplies nothing new to the remainder. Distances stay as
         # diagnostics.
         report["verdict"] = "INSUFFICIENT"
     else:

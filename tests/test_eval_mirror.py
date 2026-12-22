@@ -144,10 +144,10 @@ def test_no_verdict_when_the_owner_cannot_leave_min_n_off_the_clone_side():
 
 
 def test_no_verdict_when_the_owner_has_too_few_distinct_texts():
-    # A duplicated owner set passes the count guard (owner 120, clone 30 leaves 90) but the null's
-    # remainder has only 20 distinct texts, so its top-up mostly repeats the small side's own texts
-    # and a same-style clone reads FAR (evaluator's probe, acceptance 3.8). The guard counts
-    # distinct texts, so this set gets no verdict.
+    # A duplicated owner set passes the count guard (owner 120, clone 30 leaves 90) but only 20
+    # distinct texts exist, so the null's remainder has nothing independent to draw from and a
+    # same-style clone reads FAR (evaluator's probe, acceptance 3.8). The owner is read as its
+    # distinct set, so this gets no verdict.
     rng = random.Random(40)  # noqa: S311 -- seeded evaluation data
     distinct = _messages(rng, 20, WORDS_A)
     owner = distinct * 6
@@ -159,6 +159,27 @@ def test_no_verdict_when_the_owner_has_too_few_distinct_texts():
     rep = em.evaluate(_messages(random.Random(40), 120, WORDS_A), clone,  # noqa: S311
                       seed=0, splits=200, min_n=30)
     assert rep["verdict"] != "INSUFFICIENT"
+
+
+def test_concentrated_duplicates_do_not_change_the_verdict():
+    # 100 distinct texts plus 30 copies of one: the distinct-count guard alone admits it (130
+    # texts, 100 distinct, 30 off the clone-sized side), and the copies pulled the pooled owner
+    # profile away from the null, so a same-style clone read FAR in 50 of 50 seeds against 0 of 50
+    # for the same texts distinct (evaluator's probe, acceptance 3.8). Reading the owner as its
+    # distinct set keeps the null and the clone comparison on the same texts, so the duplicated
+    # owner gets exactly the verdict of the distinct one.
+    rng = random.Random(21)  # noqa: S311 -- seeded evaluation data
+    base = _messages(rng, 100, WORDS_A)
+    clone = _messages(rng, 30, WORDS_A)
+    owner = base + [base[0]] * 30
+    for seed in range(5):
+        rep = em.evaluate(owner, clone, seed=seed, splits=200, min_n=30)
+        plain = em.evaluate(base, clone, seed=seed, splits=200, min_n=30)
+        assert rep["owner_n"] == 130 and rep["owner_distinct_n"] == 100
+        assert rep["owner_vs_clone"] == plain["owner_vs_clone"]
+        assert rep["verdict"] == plain["verdict"]
+    other = _messages(random.Random(22), 30, WORDS_B)  # noqa: S311 -- seeded evaluation data
+    assert em.evaluate(owner, other, seed=0, splits=200, min_n=30)["verdict"] == "FAR"
 
 
 def test_empty_clone_is_insufficient():
