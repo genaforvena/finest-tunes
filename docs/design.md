@@ -158,9 +158,10 @@ text and failed in real use. So six independent checks, and the model counts onl
   single-run rate on this path with that spread in mind.
   Those context-sensitive counts are mean-margin readings, not rank-gated ones: every pooled
   scale-0.5 run was started before the rank gate landed (364a2d3, 21:28Z; the last of the five runs
-  started 18:45Z). The two rank-gated reruns since (unit `row37-rank-gated`, same adapter, scale,
-  window and seed: f, 75 of 77 passed, 0.833 conservative; g, 76 of 77, 0.844) sit inside the
-  ungated pool's band and fail on the worst chat, so the gate did not move the verdict and the
+  started 18:45Z). The three rank-gated reruns since (unit `row37-rank-gated`, same adapter, scale,
+  window and seed) sit inside the ungated pool's band on context-sensitivity (f, 75 of 77 passed,
+  0.833 conservative; g, 76 of 77, 0.844) and all fail on the worst chat, the third also on topic
+  (63 of 90, 0.700, worst chat s03-book 0 of 4), so the gate did not move the verdict and the
   pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row 3.7). A
   rank-gated rerun at the delivered scale 2.0 (`/var/tmp/row37-ranked/r2.0.json`, 15:39Z, after the
   corrected shuffle) reads context-sensitive 63 of 77 (0.818, 0.700 conservative) against the
