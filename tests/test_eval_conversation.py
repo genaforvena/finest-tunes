@@ -693,7 +693,31 @@ def test_the_rank_cut_is_exactly_18_of_20():
     assert ec.rank_passes(10, 10) and ec.rank_passes(9, 10) and not ec.rank_passes(8, 10)  # 9 of 10 is exactly 90%
     assert not ec.rank_passes(18, 40) and ec.rank_passes(36, 40)
     margin, beats = ec.context_margin(reader(10), messages, "x y z", seed=1, shuffles=10)
-    assert (beats, margin >= ec.MARGIN) == (10, True)
+
+
+def test_context_sensitive_needs_the_mean_too_not_only_the_rank():
+    # The mirror of the rank test above: 19 of 20 draws won, but one huge loss makes the mean negative, so
+    # the rank alone would pass it. A pass must be both readings, so this reply is not context-sensitive.
+    # Each turn makes 21 calls (the real context, then 20 draws), so the counter resets per turn.
+    calls = [0]
+
+    def unlucky(messages, reply):
+        calls[0] += 1
+        n = len(reply.split())
+        if calls[0] == 1:
+            return -10.0 * n, n  # turn 0 has one message: no shuffle, only the real context
+        k = (calls[0] - 2) % 21  # every later turn: the real context, then 20 draws
+        if k == 0:
+            return -10.0 * n, n
+        return (2000.0 if k == 1 else -20.0) * n, n  # one draw far better, nineteen worse
+
+    turns = ["alpha beta", "one", "two", "three", "four", "five"]
+    records = ec.run_dialogues([{"name": "d", "turns": turns}],
+                               lambda chat_id, history: "some reply here", loglik=unlucky)
+    record = records[-1]
+    assert record["margin_beats"] >= ec.RANK_BEATS
+    assert record["margin"] < ec.MARGIN
+    assert record["checks"]["context_sensitive"] is False
 
 
 def test_zero_shuffles_is_not_a_pass_and_has_no_margin():
