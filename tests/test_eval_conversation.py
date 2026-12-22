@@ -1200,3 +1200,58 @@ def test_the_shuffles_differ_from_each_other():
     msgs = [{"role": "user", "content": c} for c in ["alpha", "beta", "gamma", "delta", "last"]]
     ec.context_margin(loglik, msgs, "x y", seed=3)
     assert len(set(seen[1:])) > 1
+
+
+def test_make_loglik_scores_exactly_the_reply_tokens_one_row_each():
+    # make_loglik's two rules had no test: a mutant that scores an empty reply and one that shifts the logits by
+    # one survived the whole suite. A stub tokenizer and a stub model (no GPU, no weights) make the arithmetic
+    # visible: the empty reply is (0.0, 0) without a model call, and for "abc" the sum is exactly the logprobs of
+    # the three reply ids, each read from the row before its own token (row len(prompt)-1 for the first).
+    torch = pytest.importorskip("torch")
+    from finest_tunes.bot import MAX_POSITIONS, prompt_ids
+
+    class Tok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            return "".join(f"[{t['role']}]{t['content']}" for t in turns) + "[asst]"
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return [ord(c) % 50 for c in text]
+
+    class Out:
+        def __init__(self, t):
+            self.logits = t
+
+    class Model:
+        def __init__(self, vocab):
+            self.vocab = vocab
+            self.weight = torch.zeros(1)
+            self.calls = []
+
+        def parameters(self):
+            yield self.weight
+
+        def __call__(self, ids):
+            self.calls.append(tuple(ids[0].tolist()))
+            base = torch.arange(self.vocab, dtype=torch.float32)
+            rows = [-0.01 * (base - ids[0, i]) ** 2 + 0.1 * torch.sin(base + ids[0, i]) for i in range(ids.shape[1])]
+            return Out(torch.stack(rows).unsqueeze(0))
+
+    tok, model = Tok(), Model(64)
+    loglik = ec.make_loglik(tok, model)
+    msgs = [{"role": "system", "content": "head"}, {"role": "user", "content": "hello"}]
+    assert loglik(msgs, "") == (0.0, 0)
+    assert model.calls == []  # an empty reply costs no forward pass
+
+    score, n = loglik(msgs, "abc")
+    reply_ids = tok.encode("abc")
+    prompt = prompt_ids(tok, msgs, MAX_POSITIONS - len(reply_ids))
+    assert model.calls == [tuple(prompt + reply_ids)]  # the prompt is the bot's rendering, the reply appended
+    logits = Model(64)(torch.tensor([prompt + reply_ids])).logits[0].float()
+    logp = torch.log_softmax(logits[len(prompt) - 1: -1], dim=-1)
+    expected = logp.gather(1, torch.tensor(reply_ids).unsqueeze(1)).squeeze(1)
+    assert n == 3
+    assert score == pytest.approx(float(expected.sum()))
+    # Row i scores reply token i, so the rows are offset by one, not aligned with the tokens themselves: the
+    # same ids read from rows starting at len(prompt) would differ.
+    shifted = torch.log_softmax(logits[len(prompt):], dim=-1)
+    assert score != pytest.approx(float(shifted.gather(1, torch.tensor(reply_ids).unsqueeze(1)).squeeze(1).sum()))
