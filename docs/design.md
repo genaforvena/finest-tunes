@@ -111,8 +111,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    /var/tmp/minwords-replay, counts only). It does bias the anchor set's model side, where the
    decided replies fall 26 -> 14 from min 1 to 3 while the real side stays 29 -> 26. Quote an on-topic
    rate with its min.
-   The rest of this paragraph's supporting counts were measured under the whole-chat scope and are not
-   recomputed here.
+   The min-words and reuse counts around this paragraph were measured under the whole-chat scope and
+   are not recomputed here; the pooled, interval and per-chat figures are replayed under the user-only one.
    On the stored sets under the user-only scope the conservative rate (undecided counted as failures)
    is 165 of 711 (0.232) / 164 of 688 (0.238) / 161 of 647 (0.249) at min 1 / 2 / 3, and per run 0 of 8
    clear the 0.70 bar at min 1 and 1 of 8 at min 3. The 23 replies at min 1 with exactly one content
