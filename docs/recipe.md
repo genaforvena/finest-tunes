@@ -33,20 +33,25 @@ Steps 1 to 7 have commands; step 8 (replies from your account) is pieces with te
 
 You need:
 
-- Python 3.10 or newer (`pyproject.toml` says `requires-python = ">=3.10"`);
-- `git`;
+- Python 3.10 or newer (`pyproject.toml` says `requires-python = ">=3.10"`; check with
+  `python3 --version`);
+- `git` (`git --version`);
 - no account for steps 1, 3 and 4 (and the data and test steps in general): they run with the standard
   library alone. The tokenizer files download from a public Hugging Face repo, so no Hugging Face
   account or token is needed for them; `transformers` and its packages are installed by the steps
-  that need them;
+  that need them. Check that `pip` reaches the network with
+  `python3 -m pip download --no-deps -d /tmp/probe pytest` (a file lands in `/tmp/probe`; an error
+  means you are offline or behind a proxy);
 - for the real data, your own Telegram export (step 2) or a Telethon session, which logs in as your
-  account;
-- for the GPU steps, one 12 GB CUDA GPU, and about 12 GB of free disk (the 8.3 GB base weights plus a
+  account (`python3 -c "import telethon"` after `python3 -m pip install telethon`);
+- for the GPU steps, one 12 GB CUDA GPU (`nvidia-smi`), and about 12 GB of free disk (`df -h .` for the
+  checkout, `df -h "$FT_HOME"` for the runs; the 8.3 GB base weights plus a
   run directory of a few GB: each saved checkpoint is about 0.5 GB, so delete old ones when space is
   tight). A 1,344-step real LoRA run took about five hours on one 12 GB GPU (roughly 14 seconds a
   step); the CPU smoke run takes minutes;
 - the owner for four rows (3.6, 4.5, 5.2, 7.7): someone has to take the blind test, judge the clone,
-  decide about sharing the adapter and give the go-ahead for the first real run against the account.
+  decide about sharing the adapter and give the go-ahead for the first real run against the account
+  (ask, there is no command).
 
 ```sh
 git clone <this repository>
