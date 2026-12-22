@@ -233,6 +233,16 @@ def test_short_reply_is_not_judged_on_topic():
     assert ec.check_reply("Yes, sure.", "Really?", ["My bike chain keeps slipping."])["on_topic"] is None
 
 
+def test_opening_turn_is_judged_on_the_one_message_available():
+    # The first reply has one message of chat to share words with, so a coherent answer that does not reuse
+    # its topic words fails the floor: the short chats lose most of their on-topic rate to turn 0
+    # (docs/acceptance.md, row 3.7: 14 of 73 opening replies on topic against 519 of 574 later ones).
+    opening = "where is the bike lock key kept"
+    assert ec.check_reply("the bike lock key is kept in the hallway drawer", opening, [opening])["on_topic"] is True
+    assert ec.check_reply("in the hallway drawer, next to the door", opening, [opening])["on_topic"] is False
+
+
+
 def test_blank_reply_is_never_on_topic():
     # A blank reply has no content word, so it was undecided and dropped out of the on-topic denominator instead
     # of counting as a failure: a run with 2 of 30 blank replies could then clear the bar on the rest alone.
