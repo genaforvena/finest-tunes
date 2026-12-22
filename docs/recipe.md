@@ -502,12 +502,14 @@ BOM, a lone combining mark or a control character all count. `clone_within_sprea
 too: a blank clone is not within your spread, it is not measured against it.
 Read CLOSE with care. On small sets a CLOSE is weak evidence: the score's scalar terms are blind to
 word order, so a clone built from your words in a shuffled order can still read CLOSE (row 3.8 and
-docs/design.md). FAR is the more trustworthy verdict, but at the 30-text minimum it is not
-reliable either: the null's large side is topped up from all of your messages, including the
-texts on its own small side, so a same-style clone can read FAR. Treat a verdict at the minimum
-size as a hint, not an answer. Above it, the null draws the clone's size and tops a thin
-remainder up to 30 by resampling from your messages. Counts and measurements are in
-docs/acceptance.md, row 3.8.
+docs/design.md). FAR is the more trustworthy verdict, but it is not reliable near the minimum
+sizes either: the null's large side is topped up from all of your messages, including the texts on
+its own small side, so a same-style clone can read FAR. The tool gives no verdict when there are
+fewer than 30 texts on either side, or fewer than 30 distinct owner texts off the clone-sized side.
+That guard is a floor, not a proof of independence: if a few of your messages repeat many times
+they still fill the null's large side with copies, and a same-style clone can read FAR (row 3.8).
+Treat any verdict as a hint, not an answer. Counts and measurements are in docs/acceptance.md,
+row 3.8.
 The probe that produces the replies is the bot's `/probe` and `/skip` (row 3.8), enabled by starting the
 bot with `--probe-prompts <pool.json>` (there is no built-in default: `examples/mirror_prompts/prompts.json`
 is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-prompt one to

@@ -381,9 +381,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    messages, the small side included, so when fewer than 30 distinct texts are left off the
    clone-sized side the null overlaps it and a same-style clone can read FAR: there the tool gives
    no verdict (INSUFFICIENT), as it does below 30 texts a side. A repeated text supplies nothing
-   new to the remainder, so the guard counts distinct texts. A verdict therefore needs at least 30
-   distinct owner texts besides the clone-sized side, which the real probe (30-60 clone replies
-   against a far larger owner set) has. A blank clone is FAR whatever the sizes. Even so a CLOSE is
+   new to the remainder, so the guard counts distinct texts, though that is a floor and not a
+   proof: the top-up draws by index, so a few texts repeated many times still fill the remainder
+   with copies (100 distinct texts plus 30 copies of one text read FAR in 50 of 50 seeds, against
+   0 of 50 without the copies; row 3.8). A verdict therefore needs at least 30 distinct owner
+   texts besides the clone-sized side, which the real probe (30-60 clone replies against a far
+   larger owner set) has. A blank clone is FAR whatever the sizes. Even so a CLOSE is
    weak evidence beside the order blindness below, while FAR is the trustworthy verdict wherever
    one is given (row 3.8).
    A separate limit does not go away with a size-matched null: the score is a pooled trigram
