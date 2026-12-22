@@ -62,6 +62,8 @@ def main() -> int:
             # The user's messages only, the same scope run_dialogues passes: the model's own earlier
             # replies in `recent` let the bag-of-words floor satisfy itself (bad006a, 2026-12-22).
             recent = [m["content"] for m in r["messages"] if m["role"] == "user"]
+            if not recent:
+                continue  # nothing the user said: no message to judge the reply against
             verdict = ec.check_reply(r["reply"], recent[-1], recent,
                                      min_content_words=args.min_content_words)["on_topic"]
             tally = by_chat.setdefault(r["chat"], [0, 0])
@@ -70,18 +72,22 @@ def main() -> int:
                 tally[0] += bool(verdict)
     passed = sum(p for p, _ in by_chat.values())
     judged = sum(n for _, n in by_chat.values())
-    lo_w, hi_w = wilson(passed, judged)
-    lo_b, hi_b = cluster_bootstrap({k: tuple(v) for k, v in by_chat.items()}, args.boot_seed, args.boots)
-    worst = min(by_chat.items(), key=lambda kv: kv[1][0] / kv[1][1] if kv[1][1] else 2)
-    best = max(by_chat.items(), key=lambda kv: kv[1][0] / kv[1][1] if kv[1][1] else -1)
+    if judged:
+        rate = round(passed / judged, 3)
+        lo_w, hi_w = wilson(passed, judged)
+        lo_b, hi_b = cluster_bootstrap({k: tuple(v) for k, v in by_chat.items()}, args.boot_seed, args.boots)
+    else:
+        rate, lo_w, hi_w, lo_b, hi_b = None, None, None, None, None
+    worst = min(by_chat.items(), key=lambda kv: kv[1][0] / kv[1][1] if kv[1][1] else 2) if by_chat else None
+    best = max(by_chat.items(), key=lambda kv: kv[1][0] / kv[1][1] if kv[1][1] else -1) if by_chat else None
     print(json.dumps({
         "files": len(files), "chats": len(by_chat), "min_content_words": args.min_content_words,
-        "on_topic": f"{passed} of {judged}", "rate": round(passed / judged, 3),
-        "wilson95": [round(100 * lo_w, 1), round(100 * hi_w, 1)],
-        "chat_bootstrap95": [round(100 * lo_b, 1), round(100 * hi_b, 1)],
+        "on_topic": f"{passed} of {judged}", "rate": rate,
+        "wilson95": [round(100 * lo_w, 1), round(100 * hi_w, 1)] if judged else None,
+        "chat_bootstrap95": [round(100 * lo_b, 1), round(100 * hi_b, 1)] if judged else None,
         "boot_seed": args.boot_seed, "boots": args.boots,
-        "worst_chat": {"chat": worst[0], "passed": worst[1][0], "judged": worst[1][1]},
-        "best_chat": {"chat": best[0], "passed": best[1][0], "judged": best[1][1]},
+        "worst_chat": None if worst is None else {"chat": worst[0], "passed": worst[1][0], "judged": worst[1][1]},
+        "best_chat": None if best is None else {"chat": best[0], "passed": best[1][0], "judged": best[1][1]},
     }, indent=2))
     return 0
 
