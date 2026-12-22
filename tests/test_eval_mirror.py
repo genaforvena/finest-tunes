@@ -282,3 +282,24 @@ def test_the_null_tops_the_remainder_up_to_the_floor():
     assert em.null_spread(owner, seed=0, splits=1, size=3, floor=3) == pytest.approx(
         [0.6666666666666666])
     assert em.null_spread(owner, seed=0, splits=1, size=3, floor=1) == pytest.approx([1.0])
+
+
+def test_the_close_bar_is_inclusive_at_the_p95(monkeypatch):
+    # "CLOSE if the clone is no farther than the null p95" (acceptance 3.8): at exactly the p95
+    # the clone is CLOSE. A strict < would read the same clone as FAR.
+    owner = _messages(random.Random(50), 120, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    clone = _messages(random.Random(51), 30, WORDS_A)  # noqa: S311
+    spread = [0.1] * 46 + [0.5, 0.6, 0.7, 0.8]  # 50 entries: p95 is index 46, so 0.5
+    monkeypatch.setattr(em, "null_spread", lambda *a, **k: spread)
+    monkeypatch.setattr(em, "set_distance", lambda *a, **k: 0.5)
+    rep = em.evaluate(owner, clone, seed=0, splits=50, min_n=30)
+    assert rep["owner_vs_owner_p95"] == 0.5
+    assert rep["clone_within_spread"] is True
+    assert rep["verdict"] == "CLOSE"
+
+
+def test_a_zero_size_side_is_read_as_one_text():
+    # size 0 would give an empty small side and a profile of nothing; it is clamped to 1.
+    owner = _messages(random.Random(7), 40, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    assert em.null_spread(owner, seed=0, splits=5, size=0) == em.null_spread(
+        owner, seed=0, splits=5, size=1)
