@@ -259,3 +259,26 @@ def test_cli_rejects_non_list(tmp_path):
         capture_output=True, text=True,
     )
     assert res.returncode != 0
+
+
+
+def test_the_close_bar_is_the_p95_not_the_worst_null_draw():
+    # A one-sided bar at the null's maximum would admit any clone at all (the max is the loosest
+    # draw), so the bar is the p95: at 50 splits the worst draw is not the bar.
+    owner = _messages(random.Random(50), 120, WORDS_A)  # noqa: S311 -- seeded evaluation data
+    rep = em.evaluate(owner, _messages(random.Random(51), 30, WORDS_A),  # noqa: S311
+                      seed=0, splits=50, min_n=30)
+    spread = em.null_spread(em._distinct(owner), seed=0, splits=50, size=30, floor=30)
+    p95 = spread[int(0.95 * (len(spread) - 1))]
+    assert rep["owner_vs_owner_p95"] == round(p95, 4)
+    assert rep["owner_vs_owner_p95"] < round(spread[-1], 4)
+
+
+def test_the_null_tops_the_remainder_up_to_the_floor():
+    # When the remainder is thinner than the floor its profile is sampling noise (acceptance 3.8),
+    # so it is topped up from the owner. Hand-replicated here: owner 4, size 3 leaves one text,
+    # which is drawn again twice to reach a floor of 3.
+    owner = ["aa bb cc", "dd ee ff", "gg hh ii", "jj kk ll"]
+    assert em.null_spread(owner, seed=0, splits=1, size=3, floor=3) == pytest.approx(
+        [0.6666666666666666])
+    assert em.null_spread(owner, seed=0, splits=1, size=3, floor=1) == pytest.approx([1.0])
