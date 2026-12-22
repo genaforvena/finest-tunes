@@ -106,6 +106,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    /var/tmp/minwords-replay, counts only). It does bias the anchor set's model side, where the
    decided replies fall 26 -> 14 from min 1 to 3 while the real side stays 29 -> 26. Quote an on-topic
    rate with its min.
+   On the stored sets the conservative rate (undecided counted as failures) is 539 of 711 (0.758) /
+   537 of 688 (0.781) / 533 of 647 (0.824) at min 1 / 2 / 3, and per run 5 of 8 clear the 0.70 bar
+   at both min 1 and min 3 -- no run crosses it on the floor (the closest, 0.689, is 0.678 at min 3).
+   The 23 replies at min 1 with exactly one content word pass 2 (row 3.7).
    The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3,
    the long chat is 382 of 391 on topic and the twelve short chats run from 18.8% (s06-hold-flat) to
    84.6% (s05-hold-bike); ten of the twelve are below the 70% bar (docs/acceptance.md, row 3.7).
@@ -205,6 +209,10 @@ text and failed in real use. So six independent checks, and the model counts onl
   (`rank_passes`, 18 of 20 by default, `RANK_BEATS`). The share, not the count, so a caller that
   passes another `shuffles` to `context_margin` keeps the same cut: an absolute 18 fails a perfect
   10 of 10 and passes 18 of 40.
+  The cut's spread by draw count is measured (row 3.7): a reader that wins 80% of pairwise
+  comparisons passes 11 of 60 replies at 20 shuffles but 0 of 60 at 100 and 200, a 90% reader
+  35, then 32 and 27 (the nominal rate), a 95% reader 56, 59 and 60. So 20 draws is noisy for a
+  reader near the cut, and a coin flip (50%) passes 0 of 60 at every count.
   Read it with the other checks, as above (docs/acceptance.md, row 3.7).
    The on-topic check itself was then found too narrow: it compared a reply with only the last two
    turns, so a calibration that scored a coherent reply to every short-chat turn passed only 16 of
@@ -331,6 +339,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    no content word the incoming lacks, it fails even under `ECHO_SHARE` ("Why not" for "Why?"), because
    on a one-word incoming the share alone passes it. An answer that brings one new content word is
    judged by the share ("Yes works" for "Yes" passes).
+   The check is a floor on the incoming, not a repetition check: "gear gear gear" and "the the
+   the the the" pass because no incoming word is covered, and a reply that restates the question
+   ("why is the sky blue? rayleigh scattering") is still an echo at `ECHO_SHARE` 0.5 (row 3.7).
    Two more floor variants were tried on the same 720 stored replies and rejected (the trainer's own
    sweep, replayed from the committed `check_reply`; no acceptance row records their counts yet):
    dropping the 4-letter minimum (then subtracting stopwords) gives own-chat 594 of 699 but
