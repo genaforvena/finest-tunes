@@ -323,7 +323,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    A second seed on the short chats (seed 1) is 5 of 35 (14.3%) against 3 of 35 at seed 0: the
    shortfall is the short chats' at either seed, not one unlucky sample.
    The long chat is vacuous for this floor: its fifty turns draw from one fixed pool of 22 distinct
-   words (24 draws of `_LONG_WORDS`, 17 of them content words after the stopword list), so any reply
+   words (24 draws of `_LONG_WORDS`, 15 of them content words after the stopword list and the
+   four-letter minimum), so any reply
    of pool words shares every content word with the chat and passes. Twelve nonsense replies (the previous
    turn's tail plus one pool word) are 12 of 12 on topic, and "gears wheels brakes." passes against the
    whole chat. The short chats are not vacuous: another chat's text as the reply passes 1 of 6 there
