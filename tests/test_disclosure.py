@@ -134,3 +134,59 @@ def test_corrupt_disclosure_record_starts_empty_and_opens_nothing(tmp_path, caps
     assert record.list() == []
     assert not record.disclosed(77)
     assert "unreadable" in capsys.readouterr().err
+
+
+def test_confirm_rejects_a_non_integer_chat_id(tmp_path):
+    record = DisclosureRecord(tmp_path)
+    for bad in (None, "77", 77.0, True):
+        with pytest.raises(ValueError):
+            record.confirm(bad, 9001)
+    assert record.list() == []
+
+
+def test_the_list_of_disclosed_chats_is_sorted(tmp_path):
+    record = DisclosureRecord(tmp_path)
+    for chat in (9, 3, 77):
+        record.confirm(chat, 9000 + chat)
+    assert record.list() == [3, 9, 77]
+
+
+def test_a_loaded_record_with_a_non_positive_message_id_opens_nothing(tmp_path, capsys):
+    path = tmp_path / "disclosures.json"
+    for bad in (0, -5):
+        path.write_text(json.dumps({"delivered": {"77": bad}}), encoding="utf-8")
+        record = DisclosureRecord(tmp_path)
+        assert record.list() == []
+        assert not record.disclosed(77)
+        assert "unreadable" in capsys.readouterr().err
+
+
+def test_a_loaded_record_whose_delivered_is_not_a_mapping_opens_nothing(tmp_path, capsys):
+    (tmp_path / "disclosures.json").write_text(json.dumps({"delivered": [77]}), encoding="utf-8")
+    record = DisclosureRecord(tmp_path)
+    assert record.list() == []
+    assert "unreadable" in capsys.readouterr().err
+
+
+def test_no_saved_record_loads_quietly(tmp_path, capsys):
+    record = DisclosureRecord(tmp_path)
+    assert record.list() == []
+    assert capsys.readouterr().err == ""
+
+
+def test_the_saved_record_writes_chats_in_numeric_order(tmp_path):
+    record = DisclosureRecord(tmp_path)
+    record.confirm(9, 9009)
+    record.confirm(3, 9003)
+    text = (tmp_path / "disclosures.json").read_text(encoding="utf-8")
+    assert text.index('"3"') < text.index('"9"')
+
+
+def test_a_new_state_dir_is_private(tmp_path):
+    state = tmp_path / "nested" / "drafts"
+    before = os.umask(0o022)  # a permissive umask must not widen the state dir
+    try:
+        DisclosureRecord(state).confirm(77, 9001)
+    finally:
+        os.umask(before)
+    assert stat.S_IMODE(os.stat(state).st_mode) == 0o700
