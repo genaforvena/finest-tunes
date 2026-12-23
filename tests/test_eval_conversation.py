@@ -1026,6 +1026,39 @@ def test_llama_url_needs_the_tokenizer_directory_and_skips_loglik(capsys):
     assert "--base" in capsys.readouterr().err
 
 
+def test_the_llama_url_path_skips_an_injected_loglik(monkeypatch, tmp_path):
+    # --llama-url comes from a llama.cpp server, which returns no per-token likelihood of the real context,
+    # so the run must not spend a context_margin per reply on an injected loglik: main forces no-loglik.
+    # transformers is not installed on the CPU host, so its AutoTokenizer import is filled in here.
+    import sys
+    import types
+
+    from tools import eval_conversation as ec
+
+    class Tok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            return "".join(f"<{m['role']}>{m['content']}</{m['role']}>" for m in turns) + "<assistant>"
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return list(text)
+
+        def decode(self, ids):
+            return "".join(ids)
+
+    monkeypatch.setitem(sys.modules, "transformers",
+                        types.SimpleNamespace(AutoTokenizer=types.SimpleNamespace(
+                            from_pretrained=lambda *a, **k: Tok())))
+    calls = []
+
+    def loglik(messages, text):  # noqa: ARG001
+        calls.append(text)
+        return (-1.0, 1)
+
+    assert ec.main(["--llama-url", "http://127.0.0.1:1", "--base", str(tmp_path)],
+                   reply_fn=lambda chat_id, messages: "ok " + "word " * 10, loglik=loglik) == 0
+    assert calls == []
+
+
 def test_llama_reply_sends_the_eval_seed_and_the_bot_sends_none(monkeypatch):
     import finest_tunes.bot as bot
 
