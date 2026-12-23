@@ -418,7 +418,7 @@ row 3.7), so the all-323 figure is not one set's luck; 10 replies without a bigr
 is 400 of 720 stored replies, so read the bar against the worst chat, picked on
 `rate_if_undecided_failed` like the pool. At the default minimum on the eight stored reply sets the
 worst chat is 0% in seven of the eight runs (12 or 13 chats each) and the best is 100%, while the
-pooled rate is 82.4% (533 of 647); those are whole-chat reference numbers. `tools/replay_on_topic_interval.py`
+pooled rate is 82.4% (533 of 647) under the whole-chat scope; `tools/replay_on_topic_interval.py`
 replays the same sets with the reference on the user's turns only, as the scorer reads it since
 2026-12-22, and gives 24.9% (161 of 647) at that minimum, so read the bar against the worst chat there too.
 It prints one JSON object: `files`, `chats`, `min_content_words`, `on_topic`, `rate`, `wilson95` and

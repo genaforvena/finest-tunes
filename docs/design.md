@@ -97,12 +97,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    scope (the model's own replies in the context too), the eight stored reply sets at min 1 give a
    pooled 75.8% on topic (539 of 711), 95% Wilson 72.5-78.8%, and a 42.5-88.6% bootstrap that
    resamples whole chats at seed 0, 2000 resamples (per-chat rates from 4 of 23 to the long chat's
-   383 of 400). At the default min 3 it is 533 of 647 (82.4%), Wilson 79.3-85.1%, bootstrap
-   52.3-92.3% (both at seed 0, 2000 resamples); I reproduce both counts from the stored sets with
-   the committed `check_reply` fed every message. `tools/replay_on_topic_interval.py` replays the
-   same sets under the current user-only scope and prints its two intervals; the bootstrap half
-   depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the seed with it. Read a bar
-   against the worst chat, not only the pooled count.
+   383 of 400). At the default min 3 it is 533 of 647 (82.4%, whole-chat scope), Wilson 79.3-85.1%,
+   bootstrap 52.3-92.3% (both at seed 0, 2000 resamples); I reproduce both counts from the stored
+   sets with the committed `check_reply` fed every message. `tools/replay_on_topic_interval.py`
+   replays the same sets under the current user-only scope and prints its two intervals; the
+   bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the seed with it.
+   Read a bar against the worst chat, not only the pooled count.
    From 2026-12-22 the replay reads the user's turns only, like the scorer: with the model's own replies
    in the context the floor satisfied itself (of the 374 replies whose verdict the scope changes at
    min 1, every one passes under the whole-chat scope and none under the user-only one), and the same
@@ -313,14 +313,15 @@ text and failed in real use. So six independent checks, and the model counts onl
    format characters (Cf) alone do not cover them. None of the 720 stored replies is like that, so no
    recorded number moves.
    Every skipped reply is short (median 5 tokens, at most 14), and 9 have no content word at all. The
-   applicable-only rate is 533 of 647 (82.4%); counting every skipped reply as a failure gives 533 of
-   720 (74.0%), the worst case. A short reply therefore never lowers the bar, and a reader should
-   treat the on-topic rate as a rate over judgeable replies, not over all replies. Whether the skip
-   is right is the question of the bar's wording, not of the tool alone, so the summary now prints
-   both rates for every check (`rate` over applicable replies and `rate_if_undecided_failed`, which
-   counts each undecided reply as a failure): per stored run, on topic is 78.9-86.7% applicable and
-   64.4-86.7% worst case, so every run clears 70% on the applicable rate while four sit at or under
-   it worst case (scale 0.75, 64.4%; scale 1.0, 66.7%; scale 0.60 seed 1, 68.9%; seed 2, 70.0%).
+   applicable-only rate under the whole-chat scope is 533 of 647 (82.4%); counting every skipped reply
+   as a failure gives 533 of 720 (74.0%), the worst case. A short reply therefore never lowers the bar,
+   and a reader should treat the on-topic rate as a rate over judgeable replies, not over all replies.
+   Whether the skip is right is the question of the bar's wording, not of the tool alone, so the
+   summary now prints both rates for every check (`rate` over applicable replies and
+   `rate_if_undecided_failed`, which counts each undecided reply as a failure): per stored run, on
+   topic is 78.9-86.7% applicable and 64.4-86.7% worst case, so every run clears 70% on the
+   applicable rate while four sit at or under it worst case (scale 0.75, 64.4%; scale 1.0, 66.7%;
+   scale 0.60 seed 1, 68.9%; seed 2, 70.0%).
    Which rate answers the 70% bar is settled: the bar is a share of replies, so
    `rate_if_undecided_failed` is the reading, and `bar_verdict` in the summary reads every check
    against it (`rate` is still printed for comparison). The bar is compared as an exact count, not
