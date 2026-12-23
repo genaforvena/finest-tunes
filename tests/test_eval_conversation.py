@@ -1516,6 +1516,10 @@ def test_prompt_head_kept_reads_a_shared_prefix_as_the_head_length():
     b = tok.encode(tok.apply_chat_template([{"role": "assistant", "content": "x"}], tokenize=False,
                                           add_generation_prompt=True, enable_thinking=False))
     assert a == b[:len(a)] and len(b) > len(a)  # the shorter rendering is a prefix: no differing index
+    # The fallback is the shorter length, not the longer one: on a short prompt with nothing cut the
+    # common prefix is the whole full prompt (7 ids here) and would be under b's 10 with max.
+    short = [{"role": "user", "content": "a"}, {"role": "assistant", "content": "b"}]
+    assert ec.prompt_head_kept(tok, short, 1000) is True
     messages = [{"role": "user", "content": "alpha"}, {"role": "assistant", "content": "beta"}]
     assert ec.prompt_head_kept(tok, messages, 1000) is True  # nothing cut
     # A cut that keeps the last turn whole but drops the prompt's start: the kept ids share no prefix
