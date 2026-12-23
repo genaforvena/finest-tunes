@@ -409,10 +409,13 @@ a pooled rate over mixed scripts hides that. Read on topic per script, not only 
 word bigrams that also occur in the chat): `mostly_reused` on one side, `mostly_new` on the other. An
 on-topic pass on the reused side is weak evidence that the reply answered, because the floor only asks
 whether the reply's words occur in the chat. A reply with no bigram (one word or none) is in neither
-side. On the eight stored reply sets at `--min-content-words` 1, all 323 mostly-reused replies are on
-topic against 216 of 381 mostly-new ones, so read the pooled rate with that split, not alone. Per set
-the mostly-reused side passes all of its replies, 24 to 50 of 24 to 50 (replayed from the stored sets,
+side. On the eight stored reply sets at `--min-content-words` 1, under the whole-chat scope
+(recorded 2026-12-22, before the user-only fix), all 323 mostly-reused replies are on topic against
+216 of 381 mostly-new ones, so read the pooled rate with that split, not alone. Per set the
+mostly-reused side passes all of its replies, 24 to 50 of 24 to 50 (replayed from the stored sets,
 row 3.7), so the all-323 figure is not one set's luck; 10 replies without a bigram are left out of 720.
+Under the user-only scope the split is empty: replayed the same way at min 1, all 704 judged replies
+fall below 0.5 (165 on topic), so the caveat no longer applies to the pooled rate below.
 
 `on_topic_by_chat` is the same replies counted per chat, keyed by the chat's name or id, with
 `applicable`, `passed`, `replies`, `rate` (judged replies only, null when none was judged) and

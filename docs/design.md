@@ -423,9 +423,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    The same floor is a bag-of-words overlap, so it also passes a reply that only reuses the chat's words
    in the chat's order: `summarise` therefore prints `on_topic_by_reuse` beside it, split at a reuse
    share (word bigrams of the reply found in the chat) of 0.5. A reply with no bigram (one word or none)
-   is in neither side. On the eight stored reply sets at min 1, 323 replies are mostly reused and all 323
-   pass, against 216 of 381 mostly new ones, so an on-topic pass on the reused side is weak evidence of an
-   answer. The share is a heuristic on one seedless sample: read it as a hint, not a second bar.
+   is in neither side. On the eight stored reply sets at min 1, under the whole-chat scope (recorded
+   2026-12-22, before the user-only fix), 323 replies are mostly reused and all 323 pass, against 216
+   of 381 mostly new ones, so an on-topic pass on the reused side is weak evidence of an answer. Under
+   the user-only scope the split is empty: replayed the same way at min 1, all 704 judged replies fall
+   below 0.5 (165 on topic), because the model's own replies no longer count as the chat's words.
+   The share is a heuristic on one seedless sample: read it as a hint, not a second bar.
    Base against adapter on the same twelve short chats (window 50, min 1, seed 0) is not a clean
    fine-tune verdict either: the base run was cut by the 150 s wall on 28 of its 40 replies (median
    283.5 tokens, 4 at the 512 cap) and the adapter's are terse (median 10.5), so the two sets sit in
