@@ -1223,6 +1223,21 @@ def test_template_head_check_is_undecided_when_the_only_turn_was_cut():
     assert ec.template_head_kept(whole, "user:short question\nuser:" + "x" * 400, default_head) is False
 
 
+def test_template_head_check_skips_an_empty_turn_and_a_blank_wall():
+    # A turn with no content can never be found in the rendered prompt, so counting it as the first turn
+    # (find("") is 0) would call a kept prompt cut. And a system wall of whitespace only has no head to
+    # lose: it is kept whatever the rendering, instead of being searched for as if it were text.
+    default_head = "you are a helpful assistant."
+    messages = [{"role": "user", "content": "short question"}, {"role": "assistant", "content": ""},
+                {"role": "user", "content": "another"}]
+    rendered = "system:" + default_head + "\nuser:short question\nassistant:\nuser:another"
+    assert ec.template_head_kept(messages, rendered, default_head) is True
+    # A system wall of whitespace only strips to no head, so there is nothing to compare: undecided, not
+    # a pass that a non-blank wall would not get.
+    blank_wall = [{"role": "system", "content": "  \n "}, {"role": "user", "content": "hello"}]
+    assert ec.template_head_kept(blank_wall, "system:\nuser:hello", default_head) is None
+
+
 def test_head_check_survives_a_tokenizer_that_does_not_round_trip():
     # The base's slow LlamaTokenizer decodes `<|im_start|>system` as `<|im_start|> system`, so decoding then
     # re-encoding changes the ids: a text comparison would call every prompt cut. Ids and positions must not.
