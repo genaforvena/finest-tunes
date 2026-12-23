@@ -108,7 +108,8 @@ what is `verified` there.
 5. **Serve** your clone as a Telegram bot that, by default, answers only you in a private chat. It
    keeps a short memory per chat: the last 50 turns verbatim and a summary of the older ones
    (with `--llama-url` the server has no adapter-off switch, so there is no summary and only the turns
-   are kept), saved under `$FT_HOME` so a restart keeps the thread; `/reset` or `/clear` forgets a chat,
+   are kept), saved under `$FT_HOME` so a restart keeps the thread (an unreadable or wrongly shaped
+   saved state is dropped with one line on stderr and the bot starts empty); `/reset` or `/clear` forgets a chat,
    `/wall` shows its summary, and the owner-only `/drafts add|remove|list` keeps the list of chats
    where it may draft replies (row 7.1). Started with `--probe-prompts <pool.json>` (`examples/mirror_prompts/prompts.json`
    is a ready-made pool; `tools/mirror_prompts.py` writes another), it also runs the
