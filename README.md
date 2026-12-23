@@ -115,7 +115,8 @@ what is `verified` there.
    is a ready-made pool; `tools/mirror_prompts.py` writes another), it also runs the
    owner-only mirror probe (row 3.8): `/probe` sends the next pool prompt, your next message makes the
    clone answer that prompt alone, `/skip` drops it and `/probe done` ends the run; records stay under
-   `$FT_HOME/probe/`.
+   `$FT_HOME/probe/`, a restart resumes at the pending prompt, and a saved state that does not check out
+   is dropped with one line on stderr and the probe starts empty.
    A prompt longer than the model's window drops its oldest whole turns first, keeping the summary;
    the start is cut only as a last resort, when the summary plus one turn still does not fit.
 6. **Share** (optional): the publish step recounts the memorisation probe, refuses unless it passed for
