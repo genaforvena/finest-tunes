@@ -430,7 +430,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    clone-sized side: with 60 owner texts and a 30-text clone that leaves exactly 30, the smallest
    size that gets a verdict (row 3.8), and there the null's large side is drawn without any
    top-up. The real probe (30-60 clone replies against a far larger owner set) is well above it.
-   A blank clone is FAR whatever the sizes. Even so a CLOSE is weak evidence beside the order
+   One blank reply is enough: the guard is any-blank, so a clone is FAR whatever the sizes even
+   when only some of its replies are blank (pinned by a test; an all-blank reading passed the
+   suite until 2026-12-23, row 3.8). Even so a CLOSE is weak evidence beside the order
    blindness below, while FAR is the trustworthy verdict wherever one is given: a same-style clone
    reads FAR at about the nominal 5% at every verdict size (0 to 6 of 90 over five sizes, 1 of 90 at
    the smallest, row 3.8), where a half-off-style clone reads FAR 89 or more of 90.
