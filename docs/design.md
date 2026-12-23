@@ -168,8 +168,10 @@ text and failed in real use. So six independent checks, and the model counts onl
   started 18:45Z). The three rank-gated reruns since (unit `row37-rank-gated`, same adapter, scale,
   window and seed) sit inside the ungated pool's band on context-sensitivity (f, 75 of 77 passed,
   0.833 conservative; g, 76 of 77, 0.844) and all fail on the worst chat, the third also on topic
-  (63 of 90, 0.700, worst chat s03-book 0 of 4), so the gate did not move the verdict and the
-  pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row 3.7). A
+  (63 of 90, 0.700, worst chat s03-book 0 of 4; it ran after the user-only scope, so its 63 is not
+  inflated by the model's own replies, unlike the pooled runs above), so the gate did not move the
+  verdict and the pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row
+  3.7). A
   rank-gated rerun at the delivered scale 2.0 (`/var/tmp/row37-ranked/r2.0.json`, 15:39Z, after the
   corrected shuffle) reads context-sensitive 63 of 77 (0.818, 0.700 conservative) against the
   stored 67 of 77 from before the shuffle fix, and on topic 22 of 53 (0.415, 0.244 conservative)

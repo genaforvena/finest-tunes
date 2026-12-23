@@ -92,7 +92,11 @@ what is `verified` there.
    (81.6% applicable, 78.9% counting undecided replies as failures) pooled, but read per chat the bar
    still fails: the worst chat, s12-ru-hold, is 0 of 2, s11-ru-follow 1 of 4 and s06-hold-flat 1 of 3,
    and the fifty-turn chat alone is 49 of 50 (docs/acceptance.md). That run is from before the user-only
-   context, so its pooled number is under the older, easier scope.
+   context, so its pooled number is under the older, easier scope: re-scored under both floors, the
+   stored replies are on topic 68 of 85 with the whole history and 8 of 85 with the user's messages
+   only (the fifty-turn chat 49 of 50 against 0 of 50), and 49 of that chat's 50 replies share a token
+   with the model's own earlier replies, so most of the pooled rate was the reply agreeing with itself
+   (row 3.7).
    The summary also gives each check's verdict against its bar, read on the conservative rate
    (undecided replies count as failures) and on exact counts when a run record kept them (an older
    record kept only the rates, and its displayed rate is read instead), with the worst chat's on-topic rate
