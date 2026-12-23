@@ -475,7 +475,9 @@ class ProbeSession:
             return
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
-            index = int(raw["index"])
+            index = raw["index"]
+            if not isinstance(index, int) or isinstance(index, bool):
+                raise ValueError("probe index is not a count")
             pending = raw["pending"]
             records = list(raw["records"])
             if not (0 <= index <= len(self._prompts)) or len(records) != index:
@@ -486,13 +488,17 @@ class ProbeSession:
             for record in records:
                 if not isinstance(record, dict) or not isinstance(record.get("prompt"), str):
                     raise ValueError("probe record has no prompt")
-                if bool(record.get("skipped")) != (record.get("reply") is None):
+                skipped = record.get("skipped")
+                if not isinstance(skipped, bool) or skipped != (record.get("reply") is None):
                     raise ValueError("probe record does not agree on skipped")
                 if record.get("reply") is not None and not isinstance(record["reply"], str):
                     raise ValueError("probe reply is not text")
             self._index = index
             self._pending = pending
-            self._active = bool(raw["active"])
+            active = raw["active"]
+            if not isinstance(active, bool):
+                raise ValueError("probe active is not a flag")
+            self._active = active
             self._records = records
         except (OSError, ValueError, TypeError, AttributeError, KeyError):
             print("bot: saved probe state unreadable; starting empty", file=sys.stderr)

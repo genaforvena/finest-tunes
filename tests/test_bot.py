@@ -914,6 +914,22 @@ def test_the_probe_resumes_after_a_restart_and_a_corrupt_state_starts_empty(tmp_
     assert corrupt.records == [] and corrupt.pending is None and not corrupt.active
 
 
+def test_a_saved_probe_state_with_a_wrong_field_type_starts_empty(tmp_path):
+    # int() and bool() would accept these: 1.9 truncates to 1 with a matching record count, "false"
+    # reads as active, and a skipped string agrees with a null reply. Each is a corrupt file.
+    probe_dir = tmp_path / "probe"
+    probe_dir.mkdir()
+    state = probe_dir / bot.PROBE_FILE
+    good_record = {"prompt": "pool one?", "reply": None, "skipped": True}
+    for raw in ({"index": 1.9, "pending": None, "active": False, "records": [good_record]},
+                {"index": 0, "pending": None, "active": "false", "records": []},
+                {"index": 1, "pending": None, "active": False,
+                 "records": [{"prompt": "pool one?", "reply": None, "skipped": "yes"}]}):
+        state.write_text(json.dumps(raw), encoding="utf-8")
+        probe = bot.ProbeSession(["pool one?", "pool two?"], state_dir=probe_dir)
+        assert probe.records == [] and probe.pending is None and not probe.active, raw
+
+
 def test_probe_commands_stay_inert_without_a_probe_session():
     with FakeTelegram([update(1, OWNER, "/probe"), update(2, OWNER, "/skip")]) as fake:
         api = bot.TelegramAPI(TOKEN, api_root=fake.root)
