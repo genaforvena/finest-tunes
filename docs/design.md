@@ -286,7 +286,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    The floor drops function words before counting (`STOPWORDS` in the tool: `ENGLISH_STOPWORDS` and
    `RUSSIAN_STOPWORDS`), so a reply that shares only "that", "have" or "they" no longer passes: replayed on
    the same 720 stored replies with the English list, own-chat passes 533 of 649 (82.1%, was 554 of 672)
-   and foreign-context passes fall from 47 of 672 (7.0%) to 13 of 649 (2.0%). The Russian list (2026-12-20)
+   and foreign-context passes fall from 47 of 672 (7.0%) to 13 of 649 (2.0%); these four counts are
+   whole-chat scope, and under the user-only one the same replay is own-chat 157 of 649 and
+   foreign-context 0 of 649, so the separation there is exact on this set but the own-chat rate is far
+   lower (2026-12-23 replay of the committed tool, counts only, no text). The Russian list (2026-12-20)
    moves 6 verdicts of the eight stored reply sets, all in Cyrillic replies, net 3 passes gained
    (1 pass-to-fail, 5 fail-to-pass or undecided). It was then extended with relative pronouns and adverbs
    (который, тогда, потом, тут) and particles and fillers (ведь, значит, просто, ну, вот, вообще, же, ли,
