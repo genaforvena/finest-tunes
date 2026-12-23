@@ -1829,6 +1829,15 @@ def test_clears_reads_a_one_of_one_as_clearing_a_full_bar():
     # One reply that passed is 1 of 1: a guard on `total <= 1` would call it a failure.
     assert ec._clears(1, 1, 1.0) is True
 
+def test_the_mean_margin_is_rounded_to_four_places():
+    # The mean is stored at four places: 0.1, 0.1234 and 0.13095 average 0.11811666..., which rounds to 0.1181
+    # at four places but to 0.118 at three and 0.12 at two. The exact value is asserted, not a truthiness, so
+    # a coarser round fails here.
+    s = ec.summarise([{"checks": {}, "margin": 0.1, "margin_beats": None},
+                      {"checks": {}, "margin": 0.1234, "margin_beats": None},
+                      {"checks": {}, "margin": 0.13095, "margin_beats": None}])
+    assert s["mean_margin_nats_per_token"] == 0.1181
+
 
 def test_bar_verdict_reads_a_chat_row_with_no_counts_at_all_as_zero():
     # A stored chat row with neither replies nor applicable: 0 replies, so 0.0 conservative and a fail,
