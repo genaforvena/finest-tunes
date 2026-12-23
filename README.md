@@ -79,6 +79,9 @@ to do; this page only claims what is `verified` there.
    prefix) lifts the twelve short chats from 151 of 256 judged replies on topic to 177 of 256, and a
    suffix-stripping stem reads 166, still under the 70% bar: most of the 67 replies sharing no word
    with the chat are answers to another subject, not inflections, so inflection is not what fails them.
+   Those stem numbers are whole-chat scope, recorded before 2026-12-22; under the user-only scope the
+   exact-match rate is lower (63 of 256 at min 3), so read them as a comparison of floors, not as the
+   current rate.
    Under the older whole-chat scope, a reply that only reuses words already in the chat passes whether
    or not it answers: 271 of the 711 stored replies at min 1 bring no new content word and all pass, so
    that pooled rate falls from 75.8% to 60.9% (or 37.7% if they count as failures) when set aside.
