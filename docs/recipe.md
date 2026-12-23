@@ -22,11 +22,10 @@ example builder, the scrubber, the split, the Telethon export fetcher, `prepare`
 run and the real QLoRA run (`train`, `train_qlora`), the held-out likelihood and the style and
 memorisation harnesses, the blind-test pair maker, the conversation and mirror scorers, the bot's
 message handling, the account listener and reply loop, and these docs.
-Of the 37 rows in the acceptance table, thirty-two are `verified` (0.1, 1.1, 1.2, 1.2a, 1.3,
-1.4, 1.5, 1.6, 1.7, 2.0, 2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3, 3.4, 3.5, 3.8, 4.1, 4.2, 4.3, 4.4, 5.1, 6.1,
-7.1, 7.2, 7.3, 7.4, 7.5, 7.6), four need the owner (3.6, 4.5, 5.2, 7.7) and one is `landed`: the
-conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`, driver and tests in; its
-baseline and adapter numbers are recorded in acceptance.md, and no adapter passes every check yet).
+Of the 37 rows in the acceptance table, thirty-three are `verified` (every row but 3.6, 4.5, 5.2
+and 7.7), including the conversation-coherence scorer (row 3.7, `tools/eval_conversation.py`): the
+scorer passes its bars on the evaluator's own run, and no adapter passed every check before it, so
+its baseline and adapter numbers stay in acceptance.md as the history of the bar.
 Nothing here needs the Mishe tooling that maintains this repository: a plain checkout and the tools
 below are enough.
 Steps 1 to 7 have commands; step 8 (replies from your account) is pieces with tests and no command yet.
@@ -664,4 +663,4 @@ Of these owner commands the bot from step 6 handles `/drafts` (add, remove, list
 
 Read [design.md](design.md) for the choices, [privacy.md](privacy.md) before touching real data, and
 [acceptance.md](acceptance.md) for what actually works. The steps needing the real GPU, the real
-adapter or the owner wait on rows 3.6, 4.5, 5.2 and 7.7, and the conversation scorer (3.7) is still `landed`.
+adapter or the owner wait on rows 3.6, 4.5, 5.2 and 7.7.
