@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 from pathlib import Path
 
@@ -53,6 +54,55 @@ def test_planted_canary_is_found_in_replies():
     replies = ["ok", f"here is {canary} for you", "fine"]
     r = em.memorise_stats(replies, CORPUS + [f"secret {canary}"], canary=canary)
     assert r["canary"]["replies_containing"] == 1
+    # the report identifies the canary as the exact text given, not as its word sequence
+    assert r["canary"]["sha256"] == hashlib.sha256(canary.encode("utf-8")).hexdigest()
+
+
+def test_a_copy_shorter_than_n_is_not_verbatim():
+    # 7 words of a corpus message share no 8-gram, but the longest run is still 7
+    r = em.memorise_stats(["we agreed to meet at the old"], CORPUS, n=8)
+    assert r["verbatim"]["replies_with_shared_ngram"] == 0
+    assert r["verbatim"]["longest_shared_run_words"] == 7
+    r = em.memorise_stats(["zanzibar and then lantern and then 7731"], CORPUS,
+                          canary="zanzibar-lantern-7731")
+    assert r["canary"]["replies_containing"] == 0
+
+
+def test_an_exactly_n_word_copy_is_flagged():
+    # the only window is the last one, so an off-by-one range or a strict bound misses it
+    r = em.memorise_stats(["we agreed to meet at the old station"], CORPUS, n=8)
+    assert r["verbatim"]["replies_with_shared_ngram"] == 1
+
+
+
+def test_a_corpus_message_of_exactly_n_words_is_one_ngram():
+    # the only window of an 8-word corpus message is the last one; dropping it loses the match
+    corpus = ["the quarterly numbers look fine to me honestly"]
+    r = em.memorise_stats(["the quarterly numbers look fine to me honestly"], corpus, n=8)
+    assert r["verbatim"]["replies_with_shared_ngram"] == 1
+
+
+def test_a_token_at_exactly_rare_max_is_rare():
+    corpus = CORPUS + ["Brunhilde asked again", "Brunhilde left"]  # Brunhilde occurs twice
+    r = em.memorise_stats(["Brunhilde will sort it"], corpus, n=8, rare_max=2)
+    assert r["rare_tokens"]["replies_with_rare_corpus_token"] == 1
+    r = em.memorise_stats(["Brunhilde will sort it"], corpus, n=8, rare_max=1)
+    assert r["rare_tokens"]["replies_with_rare_corpus_token"] == 0
+
+
+def test_a_zero_n_is_rejected():
+    try:
+        em.memorise_stats(["anything"], CORPUS, n=0)
+    except ValueError:
+        return
+    raise AssertionError("n=0 should be rejected")
+
+
+def test_the_shared_run_stops_at_the_cap_without_reading_further():
+    # a 200-word copy is reported at the cap, not its full length
+    long_corpus = [" ".join(f"w{i}" for i in range(200))]
+    r = em.memorise_stats([" ".join(f"w{i}" for i in range(200))], long_corpus)
+    assert r["verbatim"]["longest_shared_run_words"] == 64
 
 
 def test_canary_split_by_line_break_or_case_is_still_found():
