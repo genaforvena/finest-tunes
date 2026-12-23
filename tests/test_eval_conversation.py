@@ -1806,3 +1806,28 @@ def test_bar_verdict_reads_a_missing_passed_count_as_failing():
     v = ec.bar_verdict(stored)["on_topic"]
     assert v["worst_chat"] == {"chat": "c", "rate": None, "pass": False}
     assert v["pass"] is False
+
+
+def test_the_echo_share_cut_is_not_looser_than_a_half():
+    # The cut's exact value, from above: 26 of 51 reply words are the incoming (share 0.5098), which fails.
+    # A mutant that widens the cut by any amount (<= 0.51) passes the whole rest of the file, since the
+    # existing cut test reads 0.5 and 0.556, so this pins the line from the other side too.
+    incoming = " ".join(f"alpha{n}" for n in range(26))
+    reply = incoming + " " + " ".join(f"zulu{n}" for n in range(25))
+    assert len(reply.split()) == 51
+    assert ec.check_reply(reply, incoming, [])["not_echo"] is False
+    # At the cut exactly (26 of 52) it passes, so the test is on the boundary, not merely past it.
+    assert ec.check_reply(reply + " extra", incoming, [])["not_echo"] is True
+
+
+def test_every_check_of_the_bar_enters_the_runs_pass():
+    # `passed` is all of the BARS checks and the head: every rate clears here except one per run, and each
+    # run must fail. A verdict that skips one check (a mutant dropped same_script) still read a pass.
+    checks = {"non_empty": True, "not_echo": True, "same_script": True, "on_topic": True,
+              "context_sensitive": True, "template_head_kept": True}
+    assert ec.bar_verdict(ec.summarise([{"checks": dict(checks), "margin": 0.5}]))["passed"] is True
+    for name in checks:
+        one_miss = [{"checks": dict(checks, **{name: False}), "margin": 0.5}]
+        v = ec.bar_verdict(ec.summarise(one_miss))
+        assert v[name]["pass"] is False, name
+        assert v["passed"] is False, name
