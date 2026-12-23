@@ -1110,3 +1110,14 @@ def test_a_draft_callback_outside_the_owner_chat_changes_nothing():
                                          OWNER, api, book) is False
     assert book.get(draft_id) is not None and fake.callback_answers == []
 
+
+def test_a_callback_without_a_string_id_is_ignored():
+    # answer_callback_query puts the id straight into the request: a non-string id is not a callback we can answer
+    book = bot.DraftBook()
+    draft_id = book.add(12345, "text")
+    with FakeTelegram([]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        assert bot.handle_callback_query(_callback(1, OWNER, f"draft:skip:{draft_id}", callback_id=None),
+                                         OWNER, api, book) is False
+    assert book.get(draft_id) is not None and fake.callback_answers == []
+
