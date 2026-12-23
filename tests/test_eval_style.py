@@ -136,13 +136,15 @@ def test_the_top_of_the_emoji_range_is_counted():
 
 
 def test_a_run_at_the_end_of_a_long_context_is_found():
-    # the shared run is the last eight words of a long context: an exclusive range misses it
+    # the shared run is the last eight words of a long context: an exclusive range misses it. The reply is not a
+    # substring of the context, so only the run rule can catch it.
     context = "a b c d e f g h i one two three four five six seven eight"
-    reply = "one two three four five six seven eight"
+    reply = "one two three four five six seven eight nine"
     assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
 
 
 def test_a_run_at_the_end_of_a_long_reply_is_found():
-    context = "one two three four five six seven eight"
+    # mirror case: the run ends the reply, and the reply is not a substring of the context
+    context = "one two three four five six seven eight nine"
     reply = "a b c d e f g h i one two three four five six seven eight"
     assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
