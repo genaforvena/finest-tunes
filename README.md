@@ -58,11 +58,17 @@ what is `verified` there.
    replies; the cap bounds length without matching it (the base hit the cap on all 40 replies, the
    adapter stopped early on 34). The on-topic check is also weaker than its name says: it passes a
    reply when at least a tenth of its content words (after dropping common English and Russian
-   function words) appear anywhere in the chat so far, so it mostly rewards echoing the
-   message answered (over 574 judged replies the answered turn alone explains 464 of the 512 passes,
+   function words) appear anywhere the user has said so far in the chat, so it mostly rewards echoing
+   the message answered (over 574 judged replies the answered turn alone explains 464 of the 512 passes,
    and a context from another chat still passes 19%), and it leaves replies with fewer than three
    content words out of its rate (`--min-content-words` changes that; the summary also prints the
-   rate with those counted as failures). The not-echo check counts the answered message only as whole
+   rate with those counted as failures). Since 2026-12-22 the model's own earlier replies are not
+   part of that context: with them in, the floor satisfied itself.
+   Read against the user's turns only, the eight stored reply sets are 165 of 711 on topic at min 1
+   (23.2%, 95% Wilson 20.3-26.4%, chat-cluster bootstrap 15.5-27.8% at seed 0) and 161 of 647 at the
+   default min 3 (24.9%, 21.7-28.4%, 18.0-30.9%); no run clears the 70% bar at min 1, one does at min 3
+   (docs/design.md, docs/recipe.md).
+   The not-echo check counts the answered message only as whole
    words, so "is a test" does not count inside "tester", it flags the incoming repeated with its words
    in another order, and a short incoming repeated with filler ("Why not" for "Why?") is an echo too
    (row 3.7). The summary also splits on topic by script (a fullwidth letter or one with a combining
@@ -72,20 +78,21 @@ what is `verified` there.
    prefix) lifts the twelve short chats from 151 of 256 judged replies on topic to 177 of 256, and a
    suffix-stripping stem reads 166, still under the 70% bar: most of the 67 replies sharing no word
    with the chat are answers to another subject, not inflections, so inflection is not what fails them.
-   A reply that only reuses words already in the chat passes whether or not it answers: 271 of the 711
-   stored replies at min 1 bring no new content word and all pass, so the pooled rate falls from
-   75.8% to 60.9% (or 37.7% if they count as failures) when they are set aside.
+   Under the older whole-chat scope, a reply that only reuses words already in the chat passes whether
+   or not it answers: 271 of the 711 stored replies at min 1 bring no new content word and all pass, so
+   that pooled rate falls from 75.8% to 60.9% (or 37.7% if they count as failures) when set aside.
    A pooled on-topic rate is not a binomial one: replies in a chat share its history and style, and
-   the fifty-turn chat is 400 of 720 stored replies, so the stored sets' 75.8% has a Wilson interval of
-  72.5-78.8% but a chat-cluster bootstrap of 42.5-88.6% (seed 0, 2000 resamples; the half depends on
-  the seed). Read the bar against the worst chat too, not
+   the fifty-turn chat is 400 of 720 stored replies, so the user-only 23.2% has a Wilson interval of
+   20.3-26.4% but a chat-cluster bootstrap of 15.5-27.8% (seed 0, 2000 resamples; the half depends on
+   the seed, 15.3-28.2% at seed 1). Read the bar against the worst chat too, not
    only the pooled count. A blank reply counts as a topic failure, not an undecided reply, and a reply
    of only invisible characters (a control character such as NUL included) is blank too, so it cannot
    slip the non-empty bar.
-   At the serving scale (llama.cpp with the real adapter) the finished run is on topic 71 of 87
-   (81.6%) pooled, but read per chat the bar still fails: the worst chat, s12-ru-hold, is 0 of 2,
-   s11-ru-follow 1 of 4 and s06-hold-flat 1 of 3, and the fifty-turn chat alone is 49 of 50
-   (docs/acceptance.md).
+   At the serving path (llama.cpp with the real adapter) the finished run is on topic 71 of 87
+   (81.6% applicable, 78.9% counting undecided replies as failures) pooled, but read per chat the bar
+   still fails: the worst chat, s12-ru-hold, is 0 of 2, s11-ru-follow 1 of 4 and s06-hold-flat 1 of 3,
+   and the fifty-turn chat alone is 49 of 50 (docs/acceptance.md). That run is from before the user-only
+   context, so its pooled number is under the older, easier scope.
    The summary also gives each check's verdict against its bar, read on the conservative rate
    (undecided replies count as failures) and on exact counts when a run record kept them (an older
    record kept only the rates, and its displayed rate is read instead), with the worst chat's on-topic rate
