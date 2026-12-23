@@ -12,8 +12,8 @@ Status: under construction. The synthetic path runs end to end, real QLoRA train
 real-adapter evaluation have run on the owner's machine, and the clone has run as a bot for the
 owner; switching to it and judging how it talks, and the owner's other checks, are still open.
 Of the 37 rows in [docs/acceptance.md](docs/acceptance.md), 32 are `verified`, four need the
-owner (3.6, 4.5, 5.2, 7.7). That table says what works and what is still to do; this page only
-claims what is `verified` there.
+owner (3.6, 4.5, 5.2, 7.7) and one (3.7) is `landed`. That table says what works and what is still
+to do; this page only claims what is `verified` there.
 
 ## The path
 
