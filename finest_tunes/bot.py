@@ -368,7 +368,10 @@ class ChatContext:
             chats = {int(k): v for k, v in raw.items()}
             for c in chats.values():  # a hand-edited or half-written file must not crash the first prompt
                 if not (isinstance(c, dict) and isinstance(c.get("wall"), str)
-                        and all(isinstance(c.get(k), list) for k in ("pending", "recent"))):
+                        and all(isinstance(c.get(k), list) for k in ("pending", "recent"))
+                        and all(isinstance(m, dict) and isinstance(m.get("role"), str)
+                                and isinstance(m.get("content"), str)
+                                for k in ("pending", "recent") for m in c[k])):
                     raise ValueError("saved chat entry has the wrong shape")
             self._chats = chats
         except (OSError, ValueError, TypeError, AttributeError):

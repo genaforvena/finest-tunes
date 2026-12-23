@@ -201,6 +201,20 @@ def test_a_saved_context_with_a_wrongly_typed_field_is_dropped_not_crashed(tmp_p
     assert context.messages(7) == [] and context.wall(7) == ""
 
 
+def test_a_saved_turn_that_is_not_a_role_content_dict_is_dropped_not_crashed(tmp_path):
+    # The entry's lists can hold junk too: a saved turn that is a list or None raised ValueError or
+    # TypeError out of messages() on the first prompt, so _load checks every turn, not only the entry.
+    for bad in (["hello"], [None], [{"role": 7, "content": "x"}], [{"role": "user", "content": None}]):
+        (tmp_path / bot.STATE_FILE).write_text(json.dumps({"7": {"wall": "", "pending": [], "recent": bad}}),
+                                              encoding="utf-8")
+        context = bot.ChatContext(state_dir=tmp_path)
+        assert context.messages(7) == []
+    (tmp_path / bot.STATE_FILE).write_text(
+        json.dumps({"7": {"wall": "", "pending": [["x"]], "recent": [{"role": "user", "content": "ok"}]}}),
+        encoding="utf-8")
+    assert bot.ChatContext(state_dir=tmp_path).messages(7) == []
+
+
 def test_reset_clears_one_chat_and_leaves_the_others(tmp_path):
     context = bot.ChatContext(max_messages=4, state_dir=tmp_path)
     context.add(7, "user", "keep me")
