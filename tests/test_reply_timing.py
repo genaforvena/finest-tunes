@@ -78,3 +78,27 @@ def test_chats_are_independent():
     t.incoming(8, 2, OPEN_AT + 500, OPEN_AT)
     t.owner_reply(7)
     assert t.due(OPEN_AT + 500 + HOUR, always_open) == [8]
+
+
+def test_a_message_at_the_enable_time_counts():
+    t = ReplyTimer()
+    # the enable-and-disclose moment is not "before" itself: only strictly older messages are ignored
+    assert t.incoming(7, 1, OPEN_AT, OPEN_AT) is True
+    assert t.due(OPEN_AT + HOUR, always_open) == [7]
+
+
+def test_a_pre_enable_message_does_not_join_a_later_burst():
+    t = ReplyTimer()
+    t.incoming(7, 1, OPEN_AT + 10, OPEN_AT)
+    # before the chat was opened: ignored, and the hour still counts from the first counted message
+    assert t.incoming(7, 2, OPEN_AT - 5, OPEN_AT) is False
+    assert t.due(OPEN_AT + 10 + HOUR, always_open) == [7]
+
+
+def test_one_chat_firing_leaves_the_other_bursts_pending():
+    t = ReplyTimer()
+    t.incoming(7, 1, OPEN_AT, OPEN_AT)
+    t.incoming(8, 2, OPEN_AT + 100, OPEN_AT)
+    assert t.due(OPEN_AT + HOUR, always_open) == [7]
+    assert t.pending(8)
+    assert t.due(OPEN_AT + 100 + HOUR, always_open) == [8]
