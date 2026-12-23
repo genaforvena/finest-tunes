@@ -115,6 +115,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    /var/tmp/minwords-replay, counts only). It does bias the anchor set's model side, where the
    decided replies fall 26 -> 14 from min 1 to 3 while the real side stays 29 -> 26. Quote an on-topic
    rate with its min.
+   Replayed under the user-only scope the same figures hold: the foreign-chat control is 1 of 711,
+   1 of 688 and 0 of 647 at min 1 / 2 / 3, and of the same 64 dropped replies 4 pass against their own
+   chat and none against a foreign one (2026-12-23 replay of the committed `check_reply`, counts only,
+   foreign chat rotated, probe /var/tmp/docs-wake-scope/minwords-useronly.py, not committed).
    The min-words and reuse counts around this paragraph were measured under the whole-chat scope and
    are not recomputed here; the pooled, interval and per-chat figures are replayed under the user-only one.
    On the stored sets under the user-only scope the conservative rate (undecided counted as failures)
