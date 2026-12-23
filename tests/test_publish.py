@@ -268,3 +268,45 @@ def test_canary_run_publishes_when_probe_and_publish_agree(tmp_path):
     canary = "zanzibar-lantern-7731"
     card = _publish(tmp_path, adapter, run, canary=canary, out=tmp_path / "out")
     assert "replies containing the planted canary: 0" in card.read_text(encoding="utf-8")
+
+
+def _gate(tmp_path, *, confirm=None, **over):
+    """Run `check` on a report equal to its recount, with fields overridden (`a__b=value`)."""
+    adapter, run = _adapter(tmp_path), _run(tmp_path)
+    rec = em.memorise_stats(["sounds good, see you then"] * 25, CORPUS, adapter_dir=adapter,
+                            run_json=run, corpus_sha256=file_sha256(_corpus(tmp_path)))
+    for path, value in over.items():
+        target, keys = rec, path.split("__")
+        for k in keys[:-1]:
+            target = target[k]
+        target[keys[-1]] = value
+    return pub.check(rec, rec, adapter, run, confirm or _confirm(tmp_path, adapter))
+
+
+def test_corpus_size_is_inclusive_at_the_minimum(tmp_path):
+    assert _gate(tmp_path, corpus__messages=100) == []
+    assert any("corpus holds 99" in r for r in _gate(tmp_path, corpus__messages=99))
+
+
+def test_judged_count_is_inclusive_at_the_minimum(tmp_path):
+    assert _gate(tmp_path, count=20) == []
+    assert any("judged 19" in r for r in _gate(tmp_path, count=19))
+
+
+def test_rare_word_rate_is_inclusive_at_the_maximum(tmp_path):
+    # 1 of 20 replies is exactly the default 0.05 bar; 2 of 20 is above it.
+    assert _gate(tmp_path, count=20, rare_tokens__replies_with_rare_corpus_token=1) == []
+    assert any("rare corpus word" in r
+               for r in _gate(tmp_path, count=20, rare_tokens__replies_with_rare_corpus_token=2))
+
+
+def test_zero_judged_replies_refuses_instead_of_dividing_by_zero(tmp_path):
+    reasons = _gate(tmp_path, count=0)
+    assert any("rare corpus word" in r for r in reasons)
+
+
+def test_confirmation_is_read_against_the_reports_adapter_not_the_directory(tmp_path):
+    # The report names another adapter, so a confirmation of this directory's adapter must not satisfy it.
+    reasons = _gate(tmp_path, adapter__sha256="0" * 64)
+    assert any("another adapter" in r for r in reasons)
+    assert any("confirmation" in r for r in reasons)
