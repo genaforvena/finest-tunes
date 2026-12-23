@@ -584,7 +584,9 @@ turns and its wall) and answers `context cleared`; `/wall` shows the wall. The p
 saved after every change under
 `--state-dir` (a directory, default `$FT_HOME/bot/state`; the file is `conversation.json`,
 mode 600: it holds message text, so
-keep it private), so a restart keeps the thread. A failed generation sends nothing and logs only
+keep it private), so a restart keeps the thread. A state file that cannot be read, or that holds an
+entry of the wrong shape, is dropped with one line on stderr: the bot starts with empty contexts
+rather than failing the first prompt. A failed generation sends nothing and logs only
 the exception's type; a failed summary keeps the turns for the next try. It needs `torch`,
 `transformers` and `peft` (the `--llama-url` path needs only `transformers` for the tokenizer). While it generates, the chat shows
 `typing`, and a reply stops at 150 s of wall clock, sending what exists. Replies are sampled
