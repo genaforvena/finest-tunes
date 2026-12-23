@@ -578,6 +578,18 @@ def test_shuffled_context_keeps_roles_and_the_system_head_in_place():
         assert [m["content"] for m in s] != [m["content"] for m in msgs]
 
 
+def test_shuffled_context_permutes_the_contents_and_changes_nothing_else():
+    # A shuffle moves the contents; it must not alter them (a mutant that lowercased or trimmed a
+    # moved turn still differed from the original order and kept the roles, so the tests above passed).
+    msgs = [{"role": "system", "content": "Head"},
+            {"role": "user", "content": "A One"}, {"role": "assistant", "content": "B Two"},
+            {"role": "user", "content": "C Three"}, {"role": "user", "content": "Last"}]
+    for seed in range(8):
+        s = ec.shuffled_context(msgs, seed=seed)
+        assert sorted(m["content"] for m in s) == sorted(m["content"] for m in msgs)
+        assert s[0] == msgs[0] and s[-1] == msgs[-1]
+
+
 def test_margin_is_zero_for_a_model_that_only_reads_the_prompt_structure():
     # Content-blind: it rewards a well-formed prompt (system head first, roles alternating, last turn the user's).
     # The shuffled context differs only in content order, so this model must see no difference.
