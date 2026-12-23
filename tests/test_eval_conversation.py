@@ -1260,6 +1260,48 @@ def test_the_margin_is_the_mean_of_the_draws_not_the_best_one():
     assert margin < ec.MARGIN
 
 
+def test_both_sides_of_the_margin_are_per_token():
+    # real and each shuffled likelihood are divided by their own token count. A fake side divided by the
+    # real count (or not at all) reads the same when both counts are equal, so this reply scores two
+    # tokens on the real side and one on every shuffled side: the real mean is -1.0, a fake of -2.0 over
+    # one token is -2.0 (delta +1.0), and read over the real two it would be -1.0 (delta 0.0, no beats).
+    msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three", "last"]]
+
+    calls = []
+
+    def uneven(messages, reply):
+        calls.append(messages)
+        return (-2.0, 2) if len(calls) == 1 else (-2.0, 1)
+
+    margin, beats = ec.context_margin(uneven, msgs, "x y", seed=1)
+    assert margin == pytest.approx(1.0)
+    assert beats == ec.MARGIN_SHUFFLES
+
+
+def test_the_margin_seed_changes_with_the_chat_not_only_the_turn():
+    # Seeded from the turn alone, turn 0 of every chat averages the same permutations, so two chats are
+    # measured against the same baseline. The existing seed test holds one chat and varies the turn.
+    seeds = []
+    real = ec.shuffled_context
+
+    def recording(messages, seed):
+        seeds.append(seed)
+        return real(messages, seed)
+
+    ec.shuffled_context = recording
+    try:
+        ec.run_dialogues([{"name": "d", "turns": ["one two", "three four"]},
+                          {"name": "e", "turns": ["five six", "seven eight"]}],
+                         lambda chat_id, history: "a reply here",
+                         loglik=lambda messages, reply: (-1.0 * len(reply.split()), len(reply.split())))
+    finally:
+        ec.shuffled_context = real
+    # Turn 0 has one message, so it records one seed and no draw; each chat is 21 entries and turn 1's
+    # first draw is at index 1 of its chat.
+    assert len(seeds) == 2 * (ec.MARGIN_SHUFFLES + 1)
+    assert seeds[1] != seeds[ec.MARGIN_SHUFFLES + 2]  # both are turn 1, same seed if the chat is left out
+
+
 def test_the_head_must_start_before_the_first_whole_turn_not_at_it():
     # A turn whose text starts with the head's words has the head at the turn's own start: the head is inside
     # that turn, not before it. Only the strict bound rejects it; `at <= first_turn` passes this prompt.
@@ -1699,6 +1741,14 @@ def test_prompt_head_kept_reads_a_system_head_before_the_turns():
     tok = _HeadTok()
     messages = [{"role": "system", "content": "H"}, {"role": "user", "content": "u"},
                 {"role": "assistant", "content": "a"}]
+    assert ec.prompt_head_kept(tok, messages, 1000) is True
+
+
+def test_a_blank_system_head_has_nothing_to_lose():
+    # A system turn of spaces carries no head, so a prompt keeping its turns has kept everything there was:
+    # True, not False (which would fail the 100% head bar for a chat whose wall is blank).
+    tok = _HeadTok()
+    messages = [{"role": "system", "content": "   "}, {"role": "user", "content": "hello there"}]
     assert ec.prompt_head_kept(tok, messages, 1000) is True
 
 
