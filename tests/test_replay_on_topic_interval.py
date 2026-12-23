@@ -135,3 +135,36 @@ def test_the_bootstrap_ends_are_the_nearest_entries_not_their_neighbours():
     lo, hi = replay.cluster_bootstrap(
         {0: (2, 4), 1: (0, 2), 2: (3, 5), 3: (1, 1), 4: (0, 3)}, seed=0, boots=2000)
     assert (round(lo, 4), round(hi, 4)) == (0.1, 0.6364)
+
+
+def test_the_wilson_interval_is_the_score_interval_not_its_unhalved_half_width():
+    """The reported naive interval, pinned by value: 2 of 3 rounds to (20.8, 93.9) and 0 of 2 to
+    (0.0, 65.8). Dropping the `/ d` denominator reads the raw half-width, (41.5, 93.9) and
+    (26.8, 65.8), which is wider on the low side and passed every other test."""
+    sys.path.insert(0, str(TOOL.parent))
+    import replay_on_topic_interval as replay
+
+    assert tuple(round(100 * x, 1) for x in replay.wilson(2, 3)) == (20.8, 93.9)
+    assert tuple(round(100 * x, 1) for x in replay.wilson(0, 2)) == (0.0, 65.8)
+
+
+def test_a_chat_with_no_judged_reply_is_neither_the_worst_nor_the_best(tmp_path):
+    """A chat whose every reply is undecided has no rate: it must not take the worst (or best) slot
+    from a judged chat. Judged chat 0 is 1 of 2, chat 1 is 0 of 1, chat 2 is 0 of 0; reading the
+    unjudged chat as rate 0 sorts it worst, and as rate -1 (the best key's fallback) it can never be
+    best but also never worst, so both keys are read from the report."""
+    out = tmp_path / "runs" / "row37" / "llama-8083" / "replies-0.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    hit = {"role": "user", "content": "My garden has purple tomatoes growing fast."}
+    rows = [
+        {"chat": 0, "reply": "Purple tomatoes in the garden.", "messages": [hit]},
+        {"chat": 0, "reply": "The weather is cold today.", "messages": [hit]},
+        {"chat": 1, "reply": "The weather is cold today.", "messages": [hit]},
+        {"chat": 2, "reply": "ok", "messages": [hit]},
+    ]
+    out.write_text(json.dumps(rows), encoding="utf-8")
+    res = subprocess.run([sys.executable, "-I", str(TOOL), str(tmp_path), "--min-content-words", "1"],
+                         capture_output=True, text=True, check=True)
+    report = json.loads(res.stdout)
+    assert report["worst_chat"] == {"chat": 1, "passed": 0, "judged": 1}
+    assert report["best_chat"] == {"chat": 0, "passed": 1, "judged": 2}
