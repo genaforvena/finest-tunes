@@ -119,3 +119,19 @@ def test_the_bootstrap_interval_is_the_sorted_rate_percentiles():
     lo, hi = replay.cluster_bootstrap({0: (2, 3), 1: (1, 2), 2: (0, 2), 3: (1, 3), 4: (2, 2)},
                                       seed=0, boots=2000)
     assert (round(lo, 4), round(hi, 4)) == (0.25, 0.75)
+
+
+def test_the_bootstrap_ends_are_the_nearest_entries_not_their_neighbours():
+    """Both ends pinned where the neighbouring sorted entry differs, so an off-by-one index fails:
+    chats with (passed, judged) (2, 3), (1, 2), (0, 2), (1, 3), (2, 2) and (1, 1), 2000 resamples at
+    seed 0. The 97.5% entry is 0.8182 (the entry before it is 0.8); a second set, (2, 4), (0, 2),
+    (3, 5), (1, 1) and (0, 3), has 0.1 at the 2.5% entry (the entry before it is 0.0909)."""
+    sys.path.insert(0, str(TOOL.parent))
+    import replay_on_topic_interval as replay
+
+    lo, hi = replay.cluster_bootstrap(
+        {0: (2, 3), 1: (1, 2), 2: (0, 2), 3: (1, 3), 4: (2, 2), 5: (1, 1)}, seed=0, boots=2000)
+    assert (round(lo, 4), round(hi, 4)) == (0.2857, 0.8182)
+    lo, hi = replay.cluster_bootstrap(
+        {0: (2, 4), 1: (0, 2), 2: (3, 5), 3: (1, 1), 4: (0, 3)}, seed=0, boots=2000)
+    assert (round(lo, 4), round(hi, 4)) == (0.1, 0.6364)
