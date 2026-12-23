@@ -105,3 +105,17 @@ def test_a_run_whose_only_resample_is_undecided_reports_a_missing_bootstrap(tmp_
     assert report["rate"] == 1.0
     assert report["wilson95"] is not None
     assert report["chat_bootstrap95"] is None
+
+
+def test_the_bootstrap_interval_is_the_sorted_rate_percentiles():
+    """The interval's two ends, pinned on a set whose resampled rates differ: chats with
+    (passed, judged) (2, 3), (1, 2), (0, 2), (1, 3) and (2, 2), 2000 resamples at seed 0. The
+    2.5% and 97.5% entries of the sorted rate list are 0.25 and 0.75. Reading the 5% entry
+    instead gives (0.2727, 0.75), and swapping the ends gives (0.75, 0.25); both are plausible
+    intervals and passed every other test."""
+    sys.path.insert(0, str(TOOL.parent))
+    import replay_on_topic_interval as replay
+
+    lo, hi = replay.cluster_bootstrap({0: (2, 3), 1: (1, 2), 2: (0, 2), 3: (1, 3), 4: (2, 2)},
+                                      seed=0, boots=2000)
+    assert (round(lo, 4), round(hi, 4)) == (0.25, 0.75)
