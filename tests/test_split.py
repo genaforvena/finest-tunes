@@ -99,3 +99,47 @@ def test_tied_timestamps_do_not_push_the_held_share_above_the_request():
 
 def test_a_chat_with_one_repeated_time_stays_whole_in_train():
     assert split._cut(_chat_at(["2026-01-01T10:00:00"] * 4), 0.5) is None
+
+
+def test_a_zero_held_out_fraction_holds_nothing_out_by_time():
+    chats, examples = _setup()
+    s = split.split_examples(chats, examples, seed=1, held_out_fraction=0.0, held_out_chat_fraction=0.0)
+    assert s.held_out == ()
+    assert s.dropped_straddling == 0
+    assert len(s.train) == len(examples)
+
+
+def test_a_chat_keeps_a_message_in_train_even_at_a_near_whole_fraction():
+    # The cut is never the chat's first message, so 0.99 holds out the last messages, not the whole chat.
+    times = [f"2026-01-01T10:{i:02d}:00" for i in range(10)]
+    cut = split._cut(_chat_at(times), 0.99)
+    assert cut is not None
+    assert any(t < cut.isoformat() for t in times)
+
+
+def test_a_near_whole_chat_fraction_never_holds_out_every_chat():
+    chats, examples = _setup()
+    s = split.split_examples(chats, examples, seed=1, held_out_fraction=0.0, held_out_chat_fraction=0.99)
+    assert len(s.held_out_chat_ids) < len({c.id for c in chats})
+    assert s.train
+
+
+def test_a_chat_with_one_texted_message_has_no_cut():
+    assert split._cut(_chat_at(["2026-01-01T10:00:00"]), 0.5) is None
+
+
+def test_a_tiny_fraction_still_holds_out_the_last_message():
+    times = [f"2026-01-01T10:{i // 60:02d}:{i % 60:02d}" for i in range(100)]
+    cut = split._cut(_chat_at(times), 0.001)
+    assert cut.isoformat() == times[-1]
+
+
+def test_a_chat_listed_twice_does_not_hold_out_its_only_chat():
+    chat = _chat_at(["2026-01-01T10:00:00", "2026-01-01T11:00:00"])
+    msgs = chat.messages
+    example = builder.Example(chat_id=1, context=(), target=msgs[-1].text,
+                             first=msgs[0].date, last=msgs[1].date)
+    s = split.split_examples([chat, chat], [example], seed=1, held_out_fraction=0.0,
+                             held_out_chat_fraction=0.99)
+    assert s.held_out_chat_ids == ()
+    assert s.train == (example,)
