@@ -1611,3 +1611,144 @@ def test_a_model_repeating_its_own_off_topic_line_does_not_become_on_topic():
     records = ec.run_dialogues([{"name": "c", "turns": ["Hello", "How are you?", "Anything new?"]}],
                                lambda chat_id, history: next(answers))
     assert [r["checks"]["on_topic"] for r in records] == [False, False, False]
+class _HeadTok:
+    """A tokenizer whose template puts the system turn first and every turn in order, one id per char."""
+
+    def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+        return "".join(f"<{m['role']}>{m['content']}</{m['role']}>" for m in turns)
+
+    def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+        return [ord(c) for c in text]
+
+    def decode(self, ids):
+        return "".join(chr(i) for i in ids)
+
+
+def test_reuse_share_needs_a_two_bigram_reply():
+    # A two-word reply has one bigram, and one bigram is a coin flip, not a share: None, not 0.0 (a 0.0
+    # would count as "mostly new" evidence in summarise).
+    assert ec.reuse_share("red", ["blue bike"]) is None
+    assert ec.reuse_share("red bike", ["a red bike here"]) == 1.0
+
+
+def test_prompt_head_at_the_first_turn_is_inside_it():
+    # The head's index is compared strictly below the first whole turn's: a head that starts exactly at
+    # that turn's start is inside it, not before it.
+    tok = _HeadTok()
+    messages = [{"role": "system", "content": "there"}, {"role": "user", "content": "there"}]
+    assert ec.prompt_head_kept(tok, messages, 1000) is False
+
+
+def test_prompt_head_kept_reads_a_system_head_before_the_turns():
+    # The head is at 0 and every turn follows it: True. A fallback that reads a found head as None, or
+    # slices from the head turn itself, turns this into a failure.
+    tok = _HeadTok()
+    messages = [{"role": "system", "content": "H"}, {"role": "user", "content": "u"},
+                {"role": "assistant", "content": "a"}]
+    assert ec.prompt_head_kept(tok, messages, 1000) is True
+
+
+def test_prompt_head_kept_fails_when_the_head_is_cut_even_with_a_system_turn():
+    # The prompt is cut at its start, so the system head is gone while a later turn is whole: False.
+    # A dropped `not` reads the non-blank head as kept; an inverted `at is None` reads a missing head
+    # as a found one; a non-strict bound reads the head at the turn's own start as before it.
+    tok = _HeadTok()
+    messages = [{"role": "system", "content": "H" * 100}, {"role": "user", "content": "u" * 400},
+                {"role": "system", "content": "W" * 60}]
+    assert ec.prompt_head_kept(tok, messages, 100) is False
+
+
+def test_the_margin_seed_stride_is_7919_per_draw():
+    seeds = []
+    real = ec.shuffled_context
+
+    def recording(messages, seed):
+        seeds.append(seed)
+        return real(messages, seed)
+
+    ec.shuffled_context = recording
+    try:
+        msgs = [{"role": "user", "content": c} for c in ["a one", "b two", "c three"]]
+        ec.context_margin(lambda m, r: (-1.0, 1), msgs, "x", seed=5, shuffles=3)
+    finally:
+        ec.shuffled_context = real
+    assert seeds == [5, 5 + 7919, 5 + 2 * 7919]
+
+
+def test_summarise_rounds_rates_to_three_places_and_beats_to_two():
+    records = ([{"dialogue": "d", "script": "latin", "checks": {"on_topic": True}, "margin": None,
+                 "margin_beats": 1}]
+               + [{"dialogue": "d", "script": "latin", "checks": {"on_topic": False}, "margin": None,
+                   "margin_beats": 2}] * 2)
+    s = ec.summarise(records)
+    assert s["on_topic"]["rate"] == 0.333
+    assert s["on_topic_by_script"]["latin"]["rate"] == 0.333
+    assert s["on_topic_by_chat"]["d"]["rate"] == 0.333
+    assert s["mean_margin_beats"] == 1.67  # (1 + 2 + 2) / 3 rounded to two places, not multiplied
+
+
+def test_clears_reads_a_one_of_one_as_clearing_a_full_bar():
+    # One reply that passed is 1 of 1: a guard on `total <= 1` would call it a failure.
+    assert ec._clears(1, 1, 1.0) is True
+
+
+def test_bar_verdict_reads_a_chat_row_with_no_counts_at_all_as_zero():
+    # A stored chat row with neither replies nor applicable: 0 replies, so 0.0 conservative and a fail,
+    # not one reply read from a missing count.
+    stored = {"replies": 10, "on_topic_by_chat": {"c": {"rate": 0.9}}}
+    v = ec.bar_verdict(stored)["on_topic"]
+    assert v["worst_chat"] == {"chat": "c", "rate": 0.0, "pass": False}
+
+
+def test_a_repeat_with_filler_is_an_echo_not_a_new_answer():
+    # The repeats guard: every incoming word is in the reply and the reply adds no content word. Adding
+    # the incoming counts instead of subtracting them would read the incoming's own words as new.
+    assert ec.check_reply("tram delay and then", "tram delay", [])["not_echo"] is False
+
+
+def test_prompt_head_at_the_prompt_start_is_found():
+    # find returns 0 for a content at the very start of the prompt: a `> 0` bound reads it as missing
+    # and a head at 0 as cut.
+    class BareTok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            return "".join(m["content"] for m in turns)
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return [ord(c) for c in text]
+
+        def decode(self, ids):
+            return "".join(chr(i) for i in ids)
+
+    messages = [{"role": "system", "content": "H"}, {"role": "user", "content": "u"},
+                {"role": "assistant", "content": "a"}]
+    assert ec.prompt_head_kept(BareTok(), messages, 1000) is True
+
+
+def test_bar_verdict_sorts_a_chat_with_no_replies_as_the_worst():
+    # The conservative rate of a chat row with no count is 0.0, so it is the worst chat even beside a
+    # chat at 0.8: a 1.0 fallback would sort it as the best and judge the other chat instead.
+    stored = {"replies": 10,
+              "on_topic_by_chat": {"empty": {"rate": 0.9},
+                                   "b": {"applicable": 5, "passed": 4, "rate": 0.8}}}
+    v = ec.bar_verdict(stored)["on_topic"]
+    assert v["worst_chat"]["chat"] == "empty"
+    assert v["worst_chat"]["pass"] is False
+
+
+def test_bar_verdict_sorts_a_missing_passed_count_as_zero_replies_passed():
+    # A stored chat row can have replies and no `passed`: it sorted as 0 passed, so it is the worst chat
+    # against one at 0.01. A 1 fallback sorts it as 0.2 and picks the other chat.
+    stored = {"replies": 100,
+              "on_topic_by_chat": {"missing": {"replies": 5},
+                                   "b": {"replies": 100, "passed": 1}}}
+    v = ec.bar_verdict(stored)["on_topic"]
+    assert v["worst_chat"]["chat"] == "missing"
+    assert v["worst_chat"]["pass"] is False
+
+
+def test_bar_verdict_reads_a_missing_passed_count_as_failing():
+    # One reply and no `passed`: 0 of 1 fails the bar. A 1 fallback reads 1 of 1 as clearing it.
+    stored = {"replies": 1, "on_topic_by_chat": {"c": {"applicable": 1}}}
+    v = ec.bar_verdict(stored)["on_topic"]
+    assert v["worst_chat"] == {"chat": "c", "rate": None, "pass": False}
+    assert v["pass"] is False
