@@ -45,8 +45,10 @@ to do; this page only claims what is `verified` there.
    the null's seed, so `--null-seeds` pools several (docs/recipe.md). The scripted
    chats are the hardest bar: no adapter has passed every check yet (row 3.7), and at the bot's own
    window of 50 turns no stored run clears it either (the eight stored reply sets fail on their worst
-   chat, eight to twelve of thirteen chats under the 70% bar; the twelve short chats are 3 of 35 at
-   seed 0, 5 of 35 at seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty
+   chat, eight to twelve of thirteen chats under the 70% bar; recorded under the whole-chat scope,
+   the twelve short chats are 3 of 35 at seed 0 and 5 of 35 at seed 1, and re-scored against the
+   user's messages only no run clears the bar either, 165 of 711 at min 1), and the fifty-turn chat's
+   42 of 50 (whole-chat scope) is not a pass either: its fifty
    turns draw from one fixed pool of 22 distinct words (24 draws, 15 of them content words after the
    stopword list and the four-letter minimum), so any reply of pool words shares every content word
    with the chat and the floor is vacuous there (docs/design.md).
