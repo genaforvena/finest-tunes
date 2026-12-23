@@ -238,6 +238,19 @@ def test_blank_clone_replies_are_far_not_close():
     assert rep["clone_within_spread"] is None
 
 
+def test_one_blank_reply_makes_the_clone_far_even_beside_visible_ones():
+    # The guard is any-blank, not all-blank: one empty reply already means the clone did not answer
+    # every turn, and the profile it would add is zero. An all() reading passed this suite, so the
+    # mixed case is pinned here (evaluator's mutation sweep, acceptance 3.8).
+    rng = random.Random(23)  # noqa: S311 -- seeded evaluation data
+    owner = _messages(rng, 120, WORDS_A)
+    clone = _messages(rng, 39, WORDS_A) + [""]
+    rep = em.evaluate(owner, clone, splits=20, min_n=30)
+    assert rep["clone_blank"] == 1
+    assert rep["clone_within_spread"] is None
+    assert rep["verdict"] == "FAR"
+
+
 def test_invisible_only_clone_replies_count_as_blank():
     # The same rule as the conversation scorer: a zero-width space, BOM, combining mark or control
     # character draws nothing, so a clone that emits only those is blank, not a plausible sample.
