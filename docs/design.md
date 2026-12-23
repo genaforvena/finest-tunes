@@ -204,7 +204,11 @@ text and failed in real use. So six independent checks, and the model counts onl
   clear, and on topic is 71 of 87 pooled (81.6%). It still fails the bar, because the bar also judges
   every chat and the worst one, s12-ru-hold, is 0 of 2; s11-ru-follow is 1 of 4 and
   s06-hold-flat 1 of 3; the pooled rate is mostly the long chat (49 of 50), and cyrillic is 3 of 8
-  where latin is 68 of 79 (docs/acceptance.md, row 3.7).
+  where latin is 68 of 79 (docs/acceptance.md, row 3.7). That 71 of 87 is under the whole-history
+  scope: re-scored on the user's turns only, the same stored replies are on topic 8 of 85 (the
+  fifty-turn chat 49 of 50 against 0 of 50), and 49 of that chat's 50 replies share a token with the
+  model's own earlier replies, so most of the pooled 81.6% was the reply agreeing with itself. The
+  rank-gated window-50 runs are the transformers path, not this one, and are read above.
   Context-sensitivity is not measured on that path (the llama.cpp server returns no likelihood of the
   real context), and an earlier run that stalled on a long-chat reply was a reused server's state:
   a fresh server finished the run.
