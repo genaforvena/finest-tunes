@@ -437,6 +437,19 @@ def test_split_for_telegram_keeps_short_text_whole_and_cuts_long_text_at_a_space
     assert bot.split_for_telegram("x" * 10, limit=4) == ["xxxx", "xxxx", "xx"]  # no space: a hard cut
 
 
+def test_split_for_telegram_keeps_text_exactly_at_the_limit_whole():
+    # while len(rest) > limit: a text exactly at the limit is one message, never split in two
+    assert bot.split_for_telegram("ab cd", limit=5) == ["ab cd"]
+    assert bot.split_for_telegram("abc ", limit=3) == ["abc"]  # the tail is empty: no empty message is appended
+
+
+def test_split_for_telegram_never_sends_an_empty_chunk():
+    # a space at index 0 is not a cut: it would append an empty chunk (Telegram rejects an empty message)
+    chunks = bot.split_for_telegram(" abcdef", limit=3)
+    assert chunks == [" ab", "cde", "f"]
+    assert all(chunks)
+
+
 def test_the_reply_uses_the_chosen_sampling_and_a_high_cap_and_says_how_it_ended(capsys):
     pytest.importorskip("torch")
     model = _Ids([7, 9, 8])
@@ -935,6 +948,21 @@ def test_a_corrupt_drafts_allowlist_starts_empty(tmp_path):
     (drafts_dir / bot.DRAFTS_FILE).write_text("not json", encoding="utf-8")
     assert bot.DraftAllowlist(state_dir=drafts_dir).list() == []
 
+
+def test_a_saved_allowlist_with_a_boolean_entry_starts_empty(tmp_path):
+    # JSON true is a bool, which isinstance(i, int) accepts: it must not become chat id 1
+    drafts_dir = tmp_path / "drafts"
+    drafts_dir.mkdir()
+    (drafts_dir / bot.DRAFTS_FILE).write_text(json.dumps({"chat_ids": [True, 12345]}), encoding="utf-8")
+    assert bot.DraftAllowlist(state_dir=drafts_dir).list() == []
+
+
+
+def test_draft_book_drop_reports_whether_the_draft_existed():
+    book = bot.DraftBook()
+    draft_id = book.add(12345, "text")
+    assert book.drop(draft_id) is True
+    assert book.drop(draft_id) is False
 
 def test_an_unlisted_chat_never_produces_a_draft_and_a_listed_one_does(tmp_path):
     unlisted, listed = _synthetic_peer_ids()[0], _synthetic_peer_ids()[-1]
