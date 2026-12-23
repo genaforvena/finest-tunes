@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from collections import Counter
+from fractions import Fraction
 from pathlib import Path
 
 import pytest
@@ -1881,3 +1882,23 @@ def test_every_check_of_the_bar_enters_the_runs_pass():
         v = ec.bar_verdict(ec.summarise(one_miss))
         assert v[name]["pass"] is False, name
         assert v["passed"] is False, name
+
+
+def test_the_bars_are_the_rows_published_numbers_and_the_verdict_reads_them():
+    # The row's pass bar: non-empty 100%, not echo 100%, same script 95%, on topic 70%,
+    # context-sensitive 60% (docs/acceptance.md, 3.7). Written out here so a bar edited in BARS alone
+    # fails; then each is read back through the verdict, just under and at the bar on exact counts.
+    assert ec.BARS == {"non_empty": 1.0, "not_echo": 1.0, "same_script": 0.95,
+                       "on_topic": 0.7, "context_sensitive": 0.6}
+    for name, bar in ec.BARS.items():
+        total = 1000
+        at = round(bar * total)
+        while Fraction(at, total) < Fraction(str(bar)):
+            at += 1
+        under = at - 1
+        ok = ec.bar_verdict(ec.summarise([{"checks": {name: True}, "margin": None}] * at
+                                        + [{"checks": {name: False}, "margin": None}] * (total - at)))[name]
+        bad = ec.bar_verdict(ec.summarise([{"checks": {name: True}, "margin": None}] * under
+                                         + [{"checks": {name: False}, "margin": None}] * (total - under)))[name]
+        assert ok["bar"] == bar and ok["pass"] is True, name
+        assert bad["bar"] == bar and bad["pass"] is False, name
