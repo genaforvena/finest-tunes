@@ -93,18 +93,20 @@ text and failed in real use. So six independent checks, and the model counts onl
    It is the check closest to how the clone is used; the bars (non-empty 100%, not echo 100%, same
    script 95%, on topic 70%, context-sensitive 60%) are fixed, and the baseline run already falls short.
    A pooled rate is a point estimate over replies, not independent samples: a chat's turns share its
-   history and style, and the fifty-turn chat alone is 400 of 720 stored replies. The eight stored
-   reply sets at min 1 give a pooled 75.8% on topic (539 of 711), 95% Wilson 72.5-78.8%, and a
-   42.5-88.6% bootstrap that resamples whole chats at seed 0, 2000 resamples (per-chat rates from 4 of 23
-   to the long chat's 383 of 400). At the default min 3 it is 533 of 647 (82.4%), Wilson 79.3-85.1%,
-   bootstrap 52.3-92.3% (both at seed 0, 2000 resamples). `tools/replay_on_topic_interval.py` reproduces both intervals from the stored
-   reply sets; the bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the
-   seed with it. Read a bar against the worst chat, not only the pooled count.
+   history and style, and the fifty-turn chat alone is 400 of 720 stored replies. Under the whole-chat
+   scope (the model's own replies in the context too), the eight stored reply sets at min 1 give a
+   pooled 75.8% on topic (539 of 711), 95% Wilson 72.5-78.8%, and a 42.5-88.6% bootstrap that
+   resamples whole chats at seed 0, 2000 resamples (per-chat rates from 4 of 23 to the long chat's
+   383 of 400). At the default min 3 it is 533 of 647 (82.4%), Wilson 79.3-85.1%, bootstrap
+   52.3-92.3% (both at seed 0, 2000 resamples); I reproduce both counts from the stored sets with
+   the committed `check_reply` fed every message. `tools/replay_on_topic_interval.py` replays the
+   same sets under the current user-only scope and prints its two intervals; the bootstrap half
+   depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the seed with it. Read a bar
+   against the worst chat, not only the pooled count.
    From 2026-12-22 the replay reads the user's turns only, like the scorer: with the model's own replies
    in the context the floor satisfied itself, and the same eight sets read 165 of 711 (23.2%, Wilson
    20.3-26.4%, bootstrap 15.5-27.8%) at min 1 and 161 of 647 (24.9%, Wilson 21.7-28.4%, bootstrap
-   18.0-30.9%) at min 3, with 0 of 8 runs clearing the 0.70 bar at min 1 and 1 of 8 at min 3. The
-   numbers above are the whole-chat scope's.
+   18.0-30.9%) at min 3, with 0 of 8 runs clearing the 0.70 bar at min 1 and 1 of 8 at min 3.
    The min-words floor mostly drops replies that would fail anyway: pooled over the eight sets the
    foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3, and of the 64 dropped
    replies only 6 pass against their own chat (4 also against a foreign one; probes under
