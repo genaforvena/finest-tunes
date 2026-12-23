@@ -539,7 +539,11 @@ is a ready-made pool of 72, and `python3 tools/mirror_prompts.py` writes a 65-pr
 generates a clone reply to that prompt alone, with no conversation context read or written, and records
 prompt and reply; `/skip` records the pending prompt as skipped without generating; `/probe done` ends
 the run. A failed or empty generation leaves the prompt pending, so your next message retries it. Records
-are saved after each step (`probe.json`, mode 600, directory mode 700), so a restart resumes at the pending prompt.
+are saved after each step (`probe.json`, mode 600, directory mode 700), so a restart resumes at the pending prompt:
+a saved probe state that does not check out (an index that is not a whole number or does not match the
+records, a pending prompt that is not the next pool prompt, a record whose skipped flag disagrees with
+whether it has a reply, a non-boolean active flag) is dropped with one line on stderr and the probe starts
+empty.
 Confirmations carry counts only. Keep its files under `$FT_HOME/probe/`. Both prompt pools are public
 and synthetic (`examples/mirror_prompts/prompts.json`, 72 prompts, English only; `tools/mirror_prompts.py`,
 65 prompts, in English and Russian), with no chat text or personal detail.
