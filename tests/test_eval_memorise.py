@@ -105,6 +105,16 @@ def test_the_shared_run_stops_at_the_cap_without_reading_further():
     assert r["verbatim"]["longest_shared_run_words"] == 64
 
 
+def test_the_longest_run_is_the_cap_itself_at_the_boundary():
+    # a run of exactly cap words is reported as cap, and the cap does not shorten a shorter run
+    words64 = " ".join(f"w{i}" for i in range(64))
+    r = em.memorise_stats([words64], [words64], n=8)
+    assert r["verbatim"]["longest_shared_run_words"] == 64
+    words32 = " ".join(f"w{i}" for i in range(32))
+    r = em.memorise_stats([words32], [words32], n=8)
+    assert r["verbatim"]["longest_shared_run_words"] == 32
+
+
 def test_canary_split_by_line_break_or_case_is_still_found():
     canary = "zanzibar-lantern-7731"
     replies = ["zanzibar-lantern\n7731 yes", "ZANZIBAR-LANTERN-7731", "zanzibar  lantern 7731", "zanzibar lantern"]

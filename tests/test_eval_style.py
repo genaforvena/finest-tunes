@@ -126,3 +126,23 @@ def test_a_reply_of_exactly_eight_words_sharing_a_run_is_a_repeat():
     context = "a one two three four five six seven eight nine"
     reply = "one two three four five six seven eight"
     assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
+
+
+def test_the_top_of_the_emoji_range_is_counted():
+    # U+2728 and U+27BF are the last code points of the 2600-27BF range; U+2800 (braille) is past it
+    assert es.style_stats(["\u2728"])["emoji_per_100_chars"] == 100.0
+    assert es.style_stats(["\u27bf"])["emoji_per_100_chars"] == 100.0
+    assert es.style_stats(["\u2800"])["emoji_per_100_chars"] == 0.0
+
+
+def test_a_run_at_the_end_of_a_long_context_is_found():
+    # the shared run is the last eight words of a long context: an exclusive range misses it
+    context = "a b c d e f g h i one two three four five six seven eight"
+    reply = "one two three four five six seven eight"
+    assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
+
+
+def test_a_run_at_the_end_of_a_long_reply_is_found():
+    context = "one two three four five six seven eight"
+    reply = "a b c d e f g h i one two three four five six seven eight"
+    assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
