@@ -14,7 +14,8 @@ from pathlib import Path
 import pytest
 
 from finest_tunes import account, bot
-from finest_tunes.account import SendRefused, send_from_owner_account
+from finest_tunes.account import SendRefused, deliver_disclosure, send_from_owner_account
+from finest_tunes.disclosure import DisclosureRecord, enable_chat
 
 ROOT = Path(__file__).resolve().parents[1]
 SEND_VERBS = {"send_message", "send_file", "forward_messages", "respond", "reply"}
@@ -116,6 +117,17 @@ def test_silenced_chat_is_refused_even_when_enabled_and_disclosed():
     with pytest.raises(SendRefused):
         run(send_from_owner_account(client, gate, 77, "synthetic reply"))
     assert client.sent == []
+
+def test_a_plain_message_id_from_the_client_still_confirms_the_disclosure():
+    # Telethon returns a Message, but the account code accepts a bare id too (`getattr(sent, "id", sent)`).
+    class IdOnlyAccount:
+        async def send_message(self, chat_id, text):
+            return 41
+
+    record = DisclosureRecord()
+    gate = FakeGate(enabled={77})
+    assert run(deliver_disclosure(IdOnlyAccount(), gate, record, enable_chat(77, "en"))) is True
+    assert record.disclosed(77)
 
 
 def test_real_allowlist_from_row_7_1_is_the_enabled_gate():
