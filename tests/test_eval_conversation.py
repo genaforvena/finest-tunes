@@ -978,6 +978,20 @@ def test_main_plays_thirteen_chats_and_prints_counts_only(tmp_path, capsys):
     assert "valve" not in printed and "Message 0" not in printed  # no reply or message text in the output
 
 
+def test_main_forwards_min_content_words_to_the_run(capsys):
+    # A two-content-word reply is judged at --min-content-words 1 and left undecided at the default 3, so the
+    # on-topic count shows whether main passed the option to run_dialogues (the summary field alone does not:
+    # it is read from args either way).
+    def reply(chat_id, messages):
+        return "valve pump"
+
+    assert ec.main(["--no-loglik", "--min-content-words", "1"], reply_fn=reply) == 0
+    judged = json.loads(capsys.readouterr().out)["on_topic"]["applicable"]
+    assert ec.main(["--no-loglik"], reply_fn=reply) == 0
+    undecided = json.loads(capsys.readouterr().out)["on_topic"]["applicable"]
+    assert judged == sum(len(s["turns"]) for s in ec.SCRIPTS) + 50
+    assert undecided == 0
+
 def test_main_does_not_print_the_name_of_a_private_dialogue(tmp_path, capsys):
     # --dialogues takes held-out owner chats from $FT_HOME; their "name" can be a real chat title or
     # person, and the output is counts only, so it is labelled by position, never by that name.
