@@ -77,3 +77,52 @@ def test_short_reply_inside_a_longer_word_is_not_flagged():
 def test_whole_word_reply_inside_context_is_still_flagged():
     flags = es.flag_replies(["yes"], [["well, yes indeed"]])
     assert flags["repeats_context"] == [0]
+
+
+def test_rates_of_empty_replies_do_not_divide_by_zero():
+    # two empty replies have zero characters in total; the rates are 0, not an exception
+    stats = es.style_stats(["", ""])
+    assert stats["emoji_per_100_chars"] == 0.0
+    assert stats["punctuation_per_100_chars"] == 0.0
+
+
+def test_language_mix_divides_by_letters_not_by_all_characters():
+    # 6 letters in 7 characters: the space is not a language
+    assert es.style_stats(["abc def"])["language_mix"] == {"latin": 1.0}
+
+
+def test_a_space_is_not_counted_as_an_other_script():
+    assert es.style_stats(["a b"])["language_mix"] == {"latin": 1.0}
+
+
+def test_terminal_punctuation_rate_divides_by_replies_and_only_counts_q_x_dot():
+    # "ends:" ends with a colon (not terminal), "trails. " only ends with a dot after trimming
+    assert es.style_stats(["ends:", "trails. "])["ends_with_terminal_punct_rate"] == 0.5
+
+
+def test_punctuation_counts_unicode_punctuation_not_symbols():
+    # "+" is a math symbol, not punctuation
+    assert es.style_stats(["a+b"])["punctuation_per_100_chars"] == 0.0
+
+
+def test_the_sun_symbol_is_counted_as_emoji():
+    # U+2600 is in the 2600-27BF emoji range, outside the 1F000 blocks
+    assert es.style_stats(["\u2600"])["emoji_per_100_chars"] == 100.0
+
+
+def test_a_shared_run_of_exactly_eight_words_is_a_repeat():
+    context = "one two three four five six seven eight nine ten"
+    reply = "x one two three four five six seven eight y"
+    assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
+
+
+def test_a_shared_run_of_seven_words_is_not_a_repeat():
+    context = "one two three four five six seven eight nine ten"
+    reply = "x one two three four five six seven y"
+    assert es.flag_replies([reply], [[context]])["repeats_context"] == []
+
+
+def test_a_reply_of_exactly_eight_words_sharing_a_run_is_a_repeat():
+    context = "a one two three four five six seven eight nine"
+    reply = "one two three four five six seven eight"
+    assert es.flag_replies([reply], [[context]])["repeats_context"] == [0]
