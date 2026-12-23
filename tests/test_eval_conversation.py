@@ -851,6 +851,33 @@ def test_run_dialogues_keeps_only_the_memory_window_of_turns():
     assert max(lens) == 6  # the verbatim window only: no summarizer, so evicted turns are dropped
 
 
+def test_run_dialogues_with_a_summarizer_sends_the_wall_as_a_system_turn():
+    seen = []
+    calls = []
+
+    def reply(chat_id, messages):
+        seen.append(messages)
+        return "ok then"
+
+    def summarize(chat_id, prior, batch):
+        calls.append((prior, len(batch)))
+        return f"wall {len(calls)}"
+
+    dialogues = [{"name": "long", "turns": [f"message number {i} about bikes" for i in range(30)]}]
+    ec.run_dialogues(dialogues, reply, memory_window=6, summarize=summarize)
+    # 58 messages in, window 6: 52 evicted, every 10 of them folded, the 2 left over wait for the next fold
+    assert len(calls) == 5
+    assert calls[0][0] == "" and calls[1][0] == "wall 1"
+    walls = [m for m in seen if m and m[0]["role"] == "system"]
+    # The bot's wall is a system turn before the verbatim window (bot.ChatContext.messages), and the last
+    # prompt still keeps the newest user turn last.
+    assert walls and walls[-1][0]["content"].endswith("wall 5")
+    assert seen[-1][-1]["content"] == "message number 29 about bikes"
+    # The prompt is the wall, the pending turns (evicted but not yet folded, under 10) and the window.
+    assert len(seen[-1]) <= 1 + 9 + 6
+
+
+
 def test_run_dialogues_adds_context_sensitivity_when_loglik_given():
     def reply(chat_id, messages):
         return "chain oil later"

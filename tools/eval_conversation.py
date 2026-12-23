@@ -40,6 +40,7 @@ from finest_tunes.bot import ChatContext  # noqa: E402  -- the same memory the b
 
 ReplyFn = Callable[[int, list[dict[str, str]]], "str | tuple[str, dict[str, Any]]"]
 LogLikFn = Callable[[list[dict[str, str]], str], tuple[float, int]]
+SummarizeFn = Callable[[int, str, list[dict[str, str]]], str]
 
 CONTENT_MIN_LEN = 4
 
@@ -413,7 +414,7 @@ def seeded_reply(reply_fn: ReplyFn, seed: int) -> ReplyFn:
 
 def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: LogLikFn | None = None,
                   memory_window: int = 50, min_content_words: int = MIN_CONTENT_WORDS,
-                  tokenizer: Any = None) -> list[dict[str, Any]]:
+                  tokenizer: Any = None, summarize: SummarizeFn | None = None) -> list[dict[str, Any]]:
     """Play every dialogue through the bot's ChatContext and score each reply. Returns one record per turn.
 
     A reply may be a plain string, or a finest_tunes.bot.Reply that also says how generation ended ("stop", "cap",
@@ -424,12 +425,15 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
     (finest_tunes.bot.prompt_ids, room MAX_POSITIONS - MAX_NEW_TOKENS) and the head check runs per turn:
     `template_head_kept` in the record's checks, so a prompt that lost its template head at the start shows up in a
     real run instead of only in a test. Without one, the check is left out (an injected fake reply has no prompt).
+    With a `summarize` function the context is the bot's walled one: evicted turns are folded into the summary
+    wall every SUMMARY_EVERY messages and sent as a system turn, as finest_tunes.bot.ChatContext does in the bot.
+    Without one the evicted turns are dropped, as before.
     """
     from finest_tunes.bot import MAX_NEW_TOKENS, MAX_POSITIONS
 
     records: list[dict[str, Any]] = []
     for chat_id, dialogue in enumerate(dialogues):
-        ctx = ChatContext(memory_window)
+        ctx = ChatContext(memory_window, summarize=summarize)
         for turn, incoming in enumerate(dialogue["turns"]):
             ctx.add(chat_id, "user", incoming)
             history = ctx.messages(chat_id)
@@ -452,6 +456,8 @@ def run_dialogues(dialogues: list[dict[str, Any]], reply_fn: ReplyFn, loglik: Lo
                 record["margin"], record["margin_beats"] = margin if margin is not None else (None, None)
             records.append(record)
             ctx.add(chat_id, "assistant", reply)
+            if summarize is not None:
+                ctx.fold(chat_id)
     return records
 
 
@@ -652,7 +658,12 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
                                        "path); replies come from it. Needs --base for the tokenizer; no loglik then")
     p.add_argument("--no-loglik", action="store_true", help="skip the context-sensitivity check")
     p.add_argument("--out", type=Path, help="also write the summary JSON here")
+    p.add_argument("--summarize-wall", action="store_true",
+                   help="fold evicted turns into the bot's conversation wall (needs the loaded model; "
+                        "the wall is written by the base model with the adapter switched off)")
     args = p.parse_args(argv)
+
+    model = None
 
     tok = tokenizer
     if args.llama_url:
@@ -680,11 +691,18 @@ def main(argv: list[str] | None = None, *, reply_fn: ReplyFn | None = None,
         # A private dialogue's "name" can be a real chat title or person, and the summary prints per-chat
         # keys, so the private ones are labelled by position instead.
         dialogues += [dict(d, name=f"private-{n}") for n, d in enumerate(load_dialogues(args.dialogues), 1)]
+    summarize = None
+    if args.summarize_wall:
+        if model is None:
+            p.error("--summarize-wall needs the loaded model (not --llama-url)")
+        from finest_tunes.bot import make_summarizer
+        summarize = make_summarizer(tok, model)
     records = run_dialogues(dialogues, reply_fn, None if args.no_loglik else loglik,
                             memory_window=args.memory_window, min_content_words=args.min_content_words,
-                            tokenizer=tok)
+                            tokenizer=tok, summarize=summarize)
     summary = summarise(records)
     summary["chats"] = len(dialogues)
+    summary["summarize_wall"] = args.summarize_wall
     summary["memory_window"] = args.memory_window
     summary["min_content_words"] = args.min_content_words
     summary["bar"] = bar_verdict(summary)
