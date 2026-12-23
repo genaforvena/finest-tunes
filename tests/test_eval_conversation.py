@@ -1615,6 +1615,54 @@ def test_make_loglik_keeps_the_prompt_inside_the_position_cap():
     assert model.lengths == [MAX_POSITIONS, MAX_POSITIONS]
 
 
+def test_make_loglik_reads_the_logits_in_float32_not_the_model_dtype():
+    # A bf16 model (the served path is bf16) returns bf16 logits, and log_softmax in bf16 rounds the sum: the
+    # upcast with float() was unpinned because the stub above already returns float32. This stub returns bf16,
+    # so the score must be the float32 arithmetic on the same logits, and the bf16 one differs from it.
+    torch = pytest.importorskip("torch")
+
+    from finest_tunes.bot import MAX_POSITIONS, prompt_ids
+
+    class Tok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            return "".join(f"[{t['role']}]{t['content']}" for t in turns) + "[asst]"
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return [ord(c) % 50 for c in text]
+
+    class Out:
+        def __init__(self, t):
+            self.logits = t
+
+    class Model:
+        def __init__(self):
+            self.weight = torch.zeros(1)
+            self.calls = []
+
+        def parameters(self):
+            yield self.weight
+
+        def __call__(self, ids):
+            self.calls.append(tuple(ids[0].tolist()))
+            base = torch.arange(64, dtype=torch.bfloat16)
+            rows = [torch.sin(base + ids[0, i]).bfloat16() for i in range(ids.shape[1])]
+            return Out(torch.stack(rows).unsqueeze(0))
+
+    tok, model = Tok(), Model()
+    msgs = [{"role": "user", "content": "hello"}]
+    reply_ids = tok.encode("abc")
+    score, n = ec.make_loglik(tok, model)(msgs, "abc")
+    assert n == 3
+    prompt = prompt_ids(tok, msgs, MAX_POSITIONS - len(reply_ids))
+    logits = model(torch.tensor([prompt + reply_ids])).logits[0]
+    rows = logits[len(prompt) - 1: -1]
+    ids = torch.tensor(reply_ids).unsqueeze(1)
+    exact = torch.log_softmax(rows.float(), dim=-1).gather(1, ids).squeeze(1).sum()
+    narrow = torch.log_softmax(rows, dim=-1).gather(1, ids).squeeze(1).sum()
+    assert float(exact) != float(narrow)  # the bf16 arithmetic is a different number
+    assert score == pytest.approx(float(exact))
+
+
 def test_rank_passes_is_the_rounded_up_ninety_percent_share():
     # The integer comparison is exact: 90 of 100 and 89 of 100 sit on either side, and no pair of counts
     # disagrees with the plain share rounded up to the nearest draw (the cut is the first count whose share
