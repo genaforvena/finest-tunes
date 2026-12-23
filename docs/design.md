@@ -402,7 +402,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    (что, как, там, ...) changed almost nothing on that replay (537 of 647 own, 76 foreign) because most of
    them are shorter than four letters and the length filter already drops them; the Russian list was
    adopted later anyway, to keep filler from passing as content (see above). Applying the stopword list
-   before or after the length filter is a no-op for the same reason.
+   before or after the length filter is a no-op for the same reason. These variant counts are whole-chat
+   scope; replayed under the user-only one the dropped minimum keeps own-chat at 165 of 717 (0.230)
+   against 165 of 711 (0.232) for the current floor but lets foreign-context passes rise from 1 to 50,
+   so the worse separation is not a scope artifact (2026-12-23 replay, counts only).
    The floor matches exact tokens, so it is still harder on Russian: an equally coherent Russian reply
    usually inflects the context's words instead of repeating them, and the list holds few inflected forms.
    On twelve hand-written English/Russian reply pairs with the same content (deterministic replay of
