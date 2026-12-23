@@ -1082,3 +1082,31 @@ def test_owner_edit_replaces_the_draft_text_and_represents_it(tmp_path):
     assert fake.markups[-1]["inline_keyboard"][0][1]["callback_data"] == "draft:edit:1"
 
 
+def test_a_failed_poll_waits_before_polling_again(monkeypatch):
+    slept = []
+    bodies = [b"not json", json.dumps({"ok": True, "result": []}).encode("utf-8")]
+    monkeypatch.setattr(bot.urllib.request, "urlopen", lambda *a, **k: _Body(bodies.pop(0)))
+    monkeypatch.setattr(bot.time, "sleep", slept.append)
+    api = bot.TelegramAPI(TOKEN, api_root="http://127.0.0.1:9")
+    assert bot.run_polling(api, OWNER, lambda chat, msgs: "unused", max_rounds=2) == 0
+    assert slept == [5]  # a network or API error backs off; an immediate retry would hammer the API
+
+
+def test_a_late_update_does_not_move_the_offset_back():
+    # a server repeating an older update must not make the bot read the newer ones again
+    with FakeTelegram([update(20, OWNER, "first"), update(7, OWNER, "stale")]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        bot.run_polling(api, OWNER, stand_in, max_rounds=3)
+    assert fake.offsets == [0, 21, 21]
+
+
+def test_a_draft_callback_outside_the_owner_chat_changes_nothing():
+    # drafts are presented in the owner's own chat only: the same tap posted in another chat does nothing
+    book = bot.DraftBook()
+    draft_id = book.add(12345, "text")
+    with FakeTelegram([]) as fake:
+        api = bot.TelegramAPI(TOKEN, api_root=fake.root)
+        assert bot.handle_callback_query(_callback(1, OWNER, f"draft:skip:{draft_id}", chat=777),
+                                         OWNER, api, book) is False
+    assert book.get(draft_id) is not None and fake.callback_answers == []
+
