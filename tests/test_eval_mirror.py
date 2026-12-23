@@ -309,6 +309,27 @@ def test_the_null_tops_the_remainder_up_to_the_floor():
     assert em.null_spread(owner, seed=0, splits=1, size=3, floor=1) == pytest.approx([1.0])
 
 
+def test_the_floor_does_not_top_up_a_remainder_that_already_reaches_it():
+    # `len(rest) < floor` tops up only a remainder thinner than the floor: a remainder of exactly
+    # floor texts is kept as is (a `<=` mutant is equivalent: its top-up loop runs zero times).
+    # owner 4, size 2 leaves exactly 2: at floor 2 the distance is 1.0, at floor 3 two texts are
+    # drawn again and three of the five splits read 0.6667.
+    owner = ["aa bb cc", "dd ee ff", "gg hh ii", "jj kk ll"]
+    assert em.null_spread(owner, seed=0, splits=5, size=2, floor=2) == pytest.approx([1.0] * 5)
+    assert em.null_spread(owner, seed=0, splits=5, size=2, floor=3) == pytest.approx(
+        [0.6666666666666666] * 3 + [1.0] * 2)
+
+
+def test_a_clone_larger_than_the_owner_still_leaves_one_text_off_it():
+    # The independence guard is `len(owner) - min(len(clone), len(owner) - 1) < min_n`: a clone
+    # larger than the owner leaves one text off the clone-sized side, not zero. Dropping the
+    # `- 1` is invisible at min_n 30 but blocks the verdict at min_n 1, where one text is enough.
+    owner = ["aa bb cc", "dd ee ff", "gg hh ii", "jj kk ll", "mm nn oo"]
+    clone = owner + ["pp qq rr"]
+    assert em.evaluate(owner, clone, splits=20, min_n=1)["verdict"] == "CLOSE"
+    assert em.evaluate(owner, clone, splits=20, min_n=2)["verdict"] == "INSUFFICIENT"
+
+
 def test_the_p05_and_median_are_the_same_seeded_null():
     # The p05 and median are neighbours of the p95 in the report, and no test read them: an
     # off-by-one index on the p05 passed the whole suite. Each must be its percentile of the same
