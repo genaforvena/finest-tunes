@@ -1019,6 +1019,15 @@ def test_main_forwards_min_content_words_to_the_run(capsys):
     assert judged == sum(len(s["turns"]) for s in ec.SCRIPTS) + 50
     assert undecided == 0
 
+
+def test_main_refuses_summarize_wall_without_a_loaded_model(capsys):
+    # The wall is written by the model, so the flag cannot work on an injected reply_fn alone (or the
+    # llama.cpp path); it must say so instead of running with a silently unwalled context.
+    with pytest.raises(SystemExit) as exc:
+        ec.main(["--no-loglik", "--summarize-wall"], reply_fn=lambda chat_id, messages: "ok")
+    assert exc.value.code == 2
+    assert "--summarize-wall needs the loaded model" in capsys.readouterr().err
+
 def test_main_does_not_print_the_name_of_a_private_dialogue(tmp_path, capsys):
     # --dialogues takes held-out owner chats from $FT_HOME; their "name" can be a real chat title or
     # person, and the output is counts only, so it is labelled by position, never by that name.
