@@ -43,6 +43,16 @@ def test_question_quoted_inside_a_long_answer_is_not_an_echo():
     reply = "Where did you put the bike lock? It is on the shelf by the door, next to the helmet and the pump."
     assert ec.check_reply(reply, incoming, [])["not_echo"] is True
 
+def test_the_echo_share_cut_is_exactly_one_half():
+    # A quoted incoming inside a longer answer is not an echo at the cut: 5 of 10 reply words are the
+    # incoming, share 0.5, which passes (<=), and one word fewer (5 of 9, 0.556) fails. Without this the
+    # cut's value was unpinned: ECHO_SHARE at 0.6 still passed the whole file.
+    incoming = "alpha bravo charlie delta echo"
+    at_cut = incoming + " zulu kilo mike november oscar"
+    over_cut = incoming + " zulu kilo mike november"
+    assert ec.check_reply(at_cut, incoming, [])["not_echo"] is True
+    assert ec.check_reply(over_cut, incoming, [])["not_echo"] is False
+
 
 def test_repeated_incoming_message_fails_not_echo():
     # One occurrence is a quote; the same incoming repeated covers almost the whole reply.
