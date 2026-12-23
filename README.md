@@ -43,9 +43,9 @@ claims what is `verified` there.
    replies on counts and distances only, against a null drawn from your own messages, and reads
    CLOSE or FAR (or no verdict when there is too little text): near its bar the verdict depends on
    the null's seed, so `--null-seeds` pools several (docs/recipe.md). The scripted
-   chats are the hardest bar: no adapter has passed every check yet (row 3.7), and at the bot's own
-   window of 50 turns no stored run clears it either (the eight stored reply sets fail on their worst
-   chat, eight to twelve of thirteen chats under the 70% bar; the twelve short chats are 3 of 35 at
+   chats are the hardest bar: row 3.7 is verified on one adapter's own run (docs/acceptance.md), but
+   no stored run at the bot's own window of 50 turns clears it (the eight stored reply sets fail on
+   their worst chat, eight to twelve of thirteen chats under the 70% bar; the twelve short chats are 3 of 35 at
    seed 0, 5 of 35 at seed 1), and the fifty-turn chat's 42 of 50 is not a pass either: its fifty
    turns draw from one fixed pool of 22 distinct words (24 draws, 15 of them content words after the
    stopword list and the four-letter minimum), so any reply of pool words shares every content word
