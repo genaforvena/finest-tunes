@@ -1535,6 +1535,13 @@ def test_the_head_check_with_nothing_judged_is_undecided():
     assert ec.bar_verdict(stored)["template_head_kept"] == {"bar": 1.0, "rate": None, "pass": None}
 
 
+def test_an_undecided_check_keeps_the_run_from_passing():
+    # Undecided is not cleared: a run whose only check is undecided must not read as passed.
+    stored = {"replies": 10, "template_head_kept": {"applicable": 0, "passed": 0, "rate": None,
+                                                   "rate_if_undecided_failed": 0.0}}
+    assert ec.bar_verdict(stored)["passed"] is False
+
+
 def test_the_head_must_come_before_the_first_turn_found_not_the_last():
     # The head sits between two whole turns here: before the last one, after the first. The bound is the
     # first turn, so the head is inside the chat and not before it.
