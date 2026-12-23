@@ -73,3 +73,35 @@ def test_a_row_without_a_user_turn_is_skipped(tmp_path):
                          capture_output=True, text=True, check=True)
     report = json.loads(res.stdout)
     assert report["on_topic"] == "1 of 1"
+
+
+def test_a_resample_with_nothing_judged_leaves_the_bootstrap_undefined():
+    """When a resample draws only undecided replies its rate is undefined: with one bootstrap the
+    rate list stays empty and `rates[int(0.025 * 0)]` raised IndexError. One chat is judged, the
+    other never is, and seed 0 with a single resample draws the unjudged chat only."""
+    sys.path.insert(0, str(TOOL.parent))
+    import replay_on_topic_interval as replay
+
+    assert replay.cluster_bootstrap({0: (1, 1), 1: (0, 0)}, seed=0, boots=1) is None
+    assert replay.cluster_bootstrap({}, seed=0, boots=10) is None
+    lo, hi = replay.cluster_bootstrap({0: (1, 1), 1: (0, 0)}, seed=0, boots=2)
+    assert lo == hi == 1.0
+
+
+def test_a_run_whose_only_resample_is_undecided_reports_a_missing_bootstrap(tmp_path):
+    """End to end: one judged reply and one undecided, one bootstrap at seed 0, which draws the
+    undecided chat only. The report keeps its rate and Wilson interval and says the chat
+    bootstrap is undefined, instead of exiting with IndexError."""
+    out = tmp_path / "runs" / "row37" / "llama-8083" / "replies-0.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    incoming = {"role": "user", "content": "My bike chain keeps slipping on the hills."}
+    rows = [{"chat": 0, "reply": "The bike chain slips when the cog is worn.", "messages": [incoming]},
+            {"chat": 1, "reply": "ok", "messages": [incoming]}]
+    out.write_text(json.dumps(rows), encoding="utf-8")
+    res = subprocess.run([sys.executable, "-I", str(TOOL), str(tmp_path), "--boots", "1", "--boot-seed", "0"],
+                         capture_output=True, text=True, check=True)
+    report = json.loads(res.stdout)
+    assert report["on_topic"] == "1 of 1"
+    assert report["rate"] == 1.0
+    assert report["wilson95"] is not None
+    assert report["chat_bootstrap95"] is None

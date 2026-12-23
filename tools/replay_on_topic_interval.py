@@ -33,8 +33,13 @@ def wilson(passed: int, n: int, z: float = Z95) -> tuple[float, float]:
     return (centre - half) / d, (centre + half) / d
 
 
-def cluster_bootstrap(by_chat: dict[int, tuple[int, int]], seed: int, boots: int) -> tuple[float, float]:
-    """95% percentile interval resampling whole chats (each chat's pass and judged counts move together)."""
+def cluster_bootstrap(by_chat: dict[int, tuple[int, int]], seed: int,
+                      boots: int) -> tuple[float, float] | None:
+    """95% percentile interval resampling whole chats (each chat's pass and judged counts move together).
+
+    None when no resample has a judged reply (an empty chat map, or every judged count 0): the rate is
+    then undefined and `wilson` would divide by zero; an empty rate list would fail at `rates[int(...)]`.
+    """
     rng = random.Random(seed)  # noqa: S311 -- a fixed bootstrap for an evaluation, not security
     chats = list(by_chat.values())
     rates = []
@@ -43,6 +48,8 @@ def cluster_bootstrap(by_chat: dict[int, tuple[int, int]], seed: int, boots: int
         n = sum(x[1] for x in sample)
         if n:
             rates.append(sum(x[0] for x in sample) / n)
+    if not rates:
+        return None
     rates.sort()
     return rates[int(0.025 * len(rates))], rates[int(0.975 * len(rates))]
 
@@ -72,19 +79,22 @@ def main() -> int:
                 tally[0] += bool(verdict)
     passed = sum(p for p, _ in by_chat.values())
     judged = sum(n for _, n in by_chat.values())
+    lo_b = hi_b = None
     if judged:
         rate = round(passed / judged, 3)
         lo_w, hi_w = wilson(passed, judged)
-        lo_b, hi_b = cluster_bootstrap({k: tuple(v) for k, v in by_chat.items()}, args.boot_seed, args.boots)
+        boot = cluster_bootstrap({k: tuple(v) for k, v in by_chat.items()}, args.boot_seed, args.boots)
+        if boot is not None:
+            lo_b, hi_b = boot
     else:
-        rate, lo_w, hi_w, lo_b, hi_b = None, None, None, None, None
+        rate, lo_w, hi_w = None, None, None
     worst = min(by_chat.items(), key=lambda kv: kv[1][0] / kv[1][1] if kv[1][1] else 2) if by_chat else None
     best = max(by_chat.items(), key=lambda kv: kv[1][0] / kv[1][1] if kv[1][1] else -1) if by_chat else None
     print(json.dumps({
         "files": len(files), "chats": len(by_chat), "min_content_words": args.min_content_words,
         "on_topic": f"{passed} of {judged}", "rate": rate,
         "wilson95": [round(100 * lo_w, 1), round(100 * hi_w, 1)] if judged else None,
-        "chat_bootstrap95": [round(100 * lo_b, 1), round(100 * hi_b, 1)] if judged else None,
+        "chat_bootstrap95": None if lo_b is None else [round(100 * lo_b, 1), round(100 * hi_b, 1)],
         "boot_seed": args.boot_seed, "boots": args.boots,
         "worst_chat": None if worst is None else {"chat": worst[0], "passed": worst[1][0], "judged": worst[1][1]},
         "best_chat": None if best is None else {"chat": best[0], "passed": best[1][0], "judged": best[1][1]},
