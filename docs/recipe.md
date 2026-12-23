@@ -425,6 +425,9 @@ It prints one JSON object: `files`, `chats`, `min_content_words`, `on_topic`, `r
 `chat_bootstrap95` (the percentile interval resampling whole chats, so quote `boot_seed` and `boots` with
 it), `boot_seed`, `boots`, `worst_chat` and `best_chat`. A row whose messages hold no user turn is
 skipped, and when nothing was judged `rate` and both intervals are null instead of a crash.
+`chat_bootstrap95` can also be null alone, with `rate` and `wilson95` still printed: no resample of the
+chats had a judged reply (an empty chat map, or every resample drawing undecided replies), so the
+bootstrap rate is undefined.
 
 The summary's `bar` block (`bar_verdict`) is each check's rate against the row's pass bar (`BARS`:
 non-empty and not echo 100%, same script 95%, on topic 70%, context-sensitive 60%), read on
