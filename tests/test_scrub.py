@@ -146,3 +146,73 @@ def test_an_email_whose_domain_is_cyrillic_is_scrubbed_whole():
         assert out.counts == Counter(email=1)
     # A trailing sentence dot is not part of the address.
     assert scrub.scrub("contact: мой@мир.ru.").text == "contact: <EMAIL>."
+
+
+def test_card_and_phone_length_bounds():
+    # A Luhn-valid run is a card only from 13 to 19 digits: 12 digits is a phone, and a 19-digit
+    # Luhn-valid run is a card, not a phone.
+    assert scrub.scrub("422222222222").counts == Counter(phone=1)
+    assert scrub.scrub("4222222222222").counts == Counter(card=1)
+    assert scrub.scrub("4111111111111111110").counts == Counter(card=1)
+    # A phone is 9 to 19 digits: a 20-digit run with separators is left alone.
+    assert scrub.scrub("1234 5678 9012 3456 7890").counts == Counter()
+
+
+def test_the_luhn_digit_sum_subtracts_nine_over_ten():
+    # This number passes Luhn only when a doubled digit over 9 has 9 taken off; without that step
+    # it fails Luhn and reads as a phone.
+    assert scrub.scrub("1234567856785674").counts == Counter(card=1)
+
+
+def test_a_short_group_list_is_ordinary_text_but_a_long_group_is_a_phone():
+    # A dotted list is ordinary text while every group is one or two digits; a three-digit group
+    # makes it a phone, as `555. 010. 1234` is one.
+    assert scrub.scrub("1. 2. 3. 100. 200.").counts == Counter(phone=1)
+    assert scrub.scrub("1. 2. 3. 10. 100.").counts == Counter()
+
+
+def test_two_separator_characters_between_groups_are_one_phone():
+    # The separator may be up to two characters: a double space, or "(456)" as a bracketed group.
+    for text in ("123  456 789", "123 (456) 789", "+1 (234) 567-8901"):
+        assert scrub.scrub(text).counts == Counter(phone=1), text
+
+
+def test_a_handle_is_four_to_thirty_two_characters():
+    assert scrub.scrub("@abc").counts == Counter()
+    assert scrub.scrub("@abcd").counts == Counter(handle=1)
+    assert scrub.scrub("@" + "a" * 32).counts == Counter(handle=1)
+    assert scrub.scrub("@" + "a" * 33).counts == Counter()
+
+
+def test_an_email_top_level_domain_has_no_digits():
+    # `a@b.c0m` is not an email: the last label must be all letters.
+    assert scrub.scrub("a@b.c0m").counts == Counter()
+    assert scrub.scrub("a@b.com").counts == Counter(email=1)
+
+
+def test_a_url_without_a_scheme_is_scrubbed_too():
+    for text in ("see www.example.com here", "t.me/foo"):
+        out = scrub.scrub(text)
+        assert out.counts == Counter(url=1), text
+        assert "<URL>" in out.text
+
+
+def test_a_sign_glued_to_a_number_is_part_of_it():
+    # `x+123456789` is one word-like token; the `+` is a boundary character, so the run is not a phone.
+    assert scrub.scrub("x+123456789").counts == Counter()
+    assert scrub.scrub("+123456789").counts == Counter(phone=1)
+
+
+def test_a_digit_run_glued_to_a_word_char_is_not_scrubbed():
+    for text in ("x 5551234567abc y", "5551234567_"):
+        assert scrub.scrub(text).counts == Counter(), text
+
+
+def test_dashes_in_a_phone_are_separators():
+    assert scrub.scrub("123-456-789").counts == Counter(phone=1)
+
+
+def test_manifest_fills_missing_kinds_from_a_plain_dict():
+    # `manifest` also takes a plain dict, not only a Counter.
+    assert scrub.manifest({}) == {"url": 0, "email": 0, "card": 0, "phone": 0, "handle": 0}
+    assert scrub.manifest({"url": 2})["url"] == 2
