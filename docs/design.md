@@ -148,7 +148,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    rerun reproduces every other count of the stored run exactly). The same window-50
    path with other scales and seeds varies sharply: at scale 0.5, seed 1 clears on topic (84.1%) but
    misses context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
-   (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%). At
+   (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%).
+   The on-topic and not-echo figures there come from the stored summaries of 2026-12-11 and are
+   stale: replayed with the current scorer the same reply sets are on topic 52 of 87, 59 of 82, 12
+   of 76 and 13 of 80, and not echo 90 of 90 (docs/acceptance.md, row 3.7). At
    scale 0.60 both seeds switch script in about half their replies (same script 41 and 40 of 90), a second
    failure mode beside the on-topic floor; over all eight stored reply sets same script is 621 of 720
    (86.3%), against a 95% bar.
