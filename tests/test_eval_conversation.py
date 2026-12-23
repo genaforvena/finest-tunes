@@ -1347,6 +1347,60 @@ def test_mean_margin_skips_a_reply_with_no_margin():
     assert s["mean_margin_beats"] == 10.0
 
 
+def test_reuse_share_is_none_for_a_one_word_chat_with_a_one_word_reply():
+    # The chat's bigram set takes its range bound from the chat's own length, not the reply's: a one-word
+    # chat has no bigram, so a two-word reply matching that word has one bigram which cannot be in the
+    # empty set (0.0). A bound read from the reply's length would index past the chat and pair the word
+    # with nothing.
+    assert ec.reuse_share("bike", ["bike"]) is None  # a one-word reply has no bigram of its own
+    assert ec.reuse_share("bike red", ["bike"]) == 0.0
+    assert ec.reuse_share("bike red", ["a bike red"]) == 1.0
+
+
+def test_a_shuffle_matching_the_original_order_is_redrawn(monkeypatch):
+    # The first draw can come back in the original order; it is not a shuffle, so it is redrawn instead of
+    # returned (which would make the margin compare the real context with itself, delta 0).
+    orders = iter([["x", "y", "z"], ["y", "z", "x"]])
+
+    class FirstDraw:
+        def __init__(self, seed):  # noqa: ARG002
+            pass
+
+        def shuffle(self, items):
+            items[:] = next(orders)
+
+    monkeypatch.setattr(ec.random, "Random", FirstDraw)
+    msgs = [{"role": "user", "content": c} for c in ["x", "y", "z", "last"]]
+    assert [m["content"] for m in ec.shuffled_context(msgs, seed=0)] == ["y", "z", "x", "last"]
+
+
+def test_the_shuffle_retries_are_bounded(monkeypatch):
+    # A draw that never leaves the original order cannot loop forever: exactly 20 attempts, then None
+    # (context_margin reads that as no margin). The count is asserted: an unbounded loop merely passes
+    # this test slowly, and a shorter bound would weaken the retry.
+    draws = []
+
+    class Stuck:
+        def __init__(self, seed):  # noqa: ARG002
+            pass
+
+        def shuffle(self, items):  # noqa: ARG002
+            draws.append(1)
+
+    monkeypatch.setattr(ec.random, "Random", Stuck)
+    msgs = [{"role": "user", "content": c} for c in ["x", "y", "z", "last"]]
+    assert ec.shuffled_context(msgs, seed=0) is None
+    assert len(draws) == 20
+
+
+def test_one_distinct_content_is_none_even_with_three_messages():
+    # The guard is on the distinct contents, not only on the message count: every movable turn saying the
+    # same thing (here behind a system head) cannot be permuted into a different order, so it is None.
+    msgs = [{"role": "system", "content": "head"}, {"role": "user", "content": "same"},
+            {"role": "user", "content": "same"}, {"role": "user", "content": "last"}]
+    assert ec.shuffled_context(msgs, seed=0) is None
+
+
 def test_the_shuffles_differ_from_each_other():
     # Every draw uses its own permutation: with one seed for all draws the mean is one draw's delta, and the
     # 20-draw averaging (and the rank's 18 of 20) would measure one shuffle twenty times.
