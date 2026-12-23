@@ -104,9 +104,11 @@ text and failed in real use. So six independent checks, and the model counts onl
    depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the seed with it. Read a bar
    against the worst chat, not only the pooled count.
    From 2026-12-22 the replay reads the user's turns only, like the scorer: with the model's own replies
-   in the context the floor satisfied itself, and the same eight sets read 165 of 711 (23.2%, Wilson
-   20.3-26.4%, bootstrap 15.5-27.8%) at min 1 and 161 of 647 (24.9%, Wilson 21.7-28.4%, bootstrap
-   18.0-30.9%) at min 3, with 0 of 8 runs clearing the 0.70 bar at min 1 and 1 of 8 at min 3.
+   in the context the floor satisfied itself (of the 374 replies whose verdict the scope changes at
+   min 1, every one passes under the whole-chat scope and none under the user-only one), and the same
+   eight sets read 165 of 711 (23.2%, Wilson 20.3-26.4%, bootstrap 15.5-27.8%) at min 1 and 161 of
+   647 (24.9%, Wilson 21.7-28.4%, bootstrap 18.0-30.9%) at min 3, with 0 of 8 runs clearing the 0.70
+   bar at min 1 and 1 of 8 at min 3.
    The min-words floor mostly drops replies that would fail anyway: pooled over the eight sets the
    foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3, and of the 64 dropped
    replies only 6 pass against their own chat (4 also against a foreign one; probes under
@@ -397,8 +399,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    topic against 3 of 28 for the Latin ones. Over the eight stored reply sets (replayed through
    `check_reply`) the pooled on-topic rate is 533 of 647 at min 3 and 539 of 711 at min 1; split by
    the script of the message answered it is 33 of 58 Cyrillic against 500 of 589 Latin at min 3
-   (34 of 77 against 505 of 634 at min 1), both whole-chat scope: the user-only replay does not
-   split by script yet. The earlier "26 of 44 Cyrillic against 487 of 530 Latin"
+   (34 of 77 against 505 of 634 at min 1), both whole-chat scope. The same replay under the current
+   user-only scope (probe /var/tmp/docs-wake-script/probe4.py, not committed) gives 14 of 58 Cyrillic
+   against 147 of 589 Latin at min 3, and 15 of 77 against 150 of 634 at min 1: under the user-only
+   scope the gap is 4 points at min 1 (19.5% against 23.7%) and under 1 at min 3 (24.1% against
+   25.0%), not the 35 and 28 the whole-chat scope showed, since it let replies match the model's own
+   earlier words. The earlier
+   "26 of 44 Cyrillic against 487 of 530 Latin"
    could not be reproduced: the committed replay gives 34 of 77 and 505 of 634 at min 1, and no
    script pairing or minimum tried gives 44 judged Cyrillic replies. Dropped. So `run_dialogues`
    records the script of the message answered and `summarise` prints
