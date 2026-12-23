@@ -365,7 +365,12 @@ class ChatContext:
             return
         try:
             raw = json.loads(self._path.read_text(encoding="utf-8"))
-            self._chats = {int(k): v for k, v in raw.items()}
+            chats = {int(k): v for k, v in raw.items()}
+            for c in chats.values():  # a hand-edited or half-written file must not crash the first prompt
+                if not (isinstance(c, dict) and isinstance(c.get("wall"), str)
+                        and all(isinstance(c.get(k), list) for k in ("pending", "recent"))):
+                    raise ValueError("saved chat entry has the wrong shape")
+            self._chats = chats
         except (OSError, ValueError, TypeError, AttributeError):
             print("bot: saved conversation state unreadable; starting empty", file=sys.stderr)
             self._chats = {}

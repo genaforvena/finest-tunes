@@ -192,6 +192,23 @@ def test_a_non_positive_context_window_is_clamped_not_crashed():
         context.add(0, "assistant", "hi")
         assert context.messages(0) == []
 
+def test_a_saved_context_with_a_wrongly_typed_field_is_dropped_not_crashed(tmp_path):
+    # _load must survive any unreadable saved shape: a JSON value of the wrong type (a list wall) raised
+    # TypeError out of messages() later, on the first prompt after a restart.
+    (tmp_path / bot.STATE_FILE).write_text('{"7": {"wall": ["not", "a string"], "pending": [], "recent": []}}',
+                                          encoding="utf-8")
+    context = bot.ChatContext(state_dir=tmp_path)
+    assert context.messages(7) == [] and context.wall(7) == ""
+
+
+def test_reset_clears_one_chat_and_leaves_the_others(tmp_path):
+    context = bot.ChatContext(max_messages=4, state_dir=tmp_path)
+    context.add(7, "user", "keep me")
+    context.add(8, "user", "drop me")
+    context.reset(8)
+    assert [m["content"] for m in context.messages(7)] == ["keep me"]
+    assert context.messages(8) == []
+
 
 def test_a_failed_generation_sends_nothing_logs_no_text_and_the_bot_carries_on(capsys):
     def flaky(chat_id, messages):
@@ -1121,3 +1138,13 @@ def test_a_callback_without_a_string_id_is_ignored():
                                          OWNER, api, book) is False
     assert book.get(draft_id) is not None and fake.callback_answers == []
 
+
+
+def test_the_prompt_history_is_a_copy_so_a_reply_fn_cannot_corrupt_the_context(tmp_path):
+    # messages() hands out the prompt; a reply fn that edits it must not change what the next prompt sees.
+    context = bot.ChatContext(max_messages=4, state_dir=tmp_path)
+    context.add(7, "user", "original")
+    prompt = context.messages(7)
+    prompt[0]["content"] = "edited"
+    prompt.append({"role": "user", "content": "injected"})
+    assert context.messages(7) == [{"role": "user", "content": "original"}]
