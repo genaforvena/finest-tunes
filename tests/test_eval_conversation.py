@@ -1973,3 +1973,45 @@ def test_the_bars_are_the_rows_published_numbers_and_the_verdict_reads_them():
                                          + [{"checks": {name: False}, "margin": None}] * (total - under)))[name]
         assert ok["bar"] == bar and ok["pass"] is True, name
         assert bad["bar"] == bar and bad["pass"] is False, name
+
+
+def test_prompt_head_keeps_a_blank_wall_whose_text_the_template_strips():
+    # A whitespace-only system wall has no head to lose, so it is kept even when the template drops the
+    # whitespace and the wall's text cannot be found in the rendering. Reading only an empty string as
+    # blank would search for it, fail, and call a kept prompt cut.
+    class StripTok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            return "".join(f"<{m['role']}>{m['content'].strip()}</{m['role']}>" for m in turns)
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return list(text)
+
+        def decode(self, ids):
+            return "".join(ids)
+
+    messages = [{"role": "system", "content": "  \n "}, {"role": "user", "content": "hello"},
+                {"role": "assistant", "content": "hi"}]
+    assert ec.prompt_head_kept(StripTok(), messages, 1000) is True
+
+
+def test_prompt_head_length_cap_reads_the_shorter_rendering():
+    # head_len is where the user and assistant renderings first differ; when the assistant one is a
+    # prefix of the user one, it is the assistant length, not the user's. The fallback at len(a) would
+    # make head_len too long and call a kept prompt cut.
+    class ShortAssistantTok:
+        def apply_chat_template(self, turns, tokenize=False, add_generation_prompt=True, enable_thinking=False):  # noqa: ARG002
+            return "".join(("XY" * len(m["content"])) if m["role"] == "user" else "X" * len(m["content"])
+                           for m in turns)
+
+        def encode(self, text, add_special_tokens=False):  # noqa: ARG002
+            return list(text)
+
+        def decode(self, ids):
+            return "".join(ids)
+
+    tok = ShortAssistantTok()
+    # user "X" renders "XY", the longer one; assistant "X" renders "X", a prefix of it
+    messages = [{"role": "user", "content": "X" * 10}, {"role": "assistant", "content": "X"}]
+    # room 2 drops the user turn and keeps the tail of the assistant one: kept "X" shares one id with the
+    # full prompt ("XYXY..."), so common is 1 -- at the assistant head length, below the user's.
+    assert ec.prompt_head_kept(tok, messages, 2) is True
