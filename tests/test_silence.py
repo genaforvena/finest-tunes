@@ -62,6 +62,9 @@ class _SilencedGate(OpenGate):
     def enabled(self, chat_id):
         return self._silence.allowed(chat_id)
 
+    def silenced(self, chat_id):
+        return self._silence.silenced(chat_id)
+
 
 def test_open_chat_gets_a_reply():
     clock = Clock(T0)
@@ -134,6 +137,25 @@ def test_clone_on_does_not_lift_a_contact_stop():
     silence.clone_on()
     assert not silence.allowed(4)
     assert silence.allowed(7)
+
+
+def test_silenced_is_the_send_path_form_of_allowed():
+    # The send gate asks `silenced`, not `allowed`: pin that it is exactly the negation in every state.
+    clock = Clock(T0)
+    silence = Silence(clock)
+    assert silence.silenced(1) is False
+    silence.owner_hand_reply(1)
+    assert silence.silenced(1) is True
+    silence.contact_wrote(2, "stop")
+    assert silence.silenced(2) is True
+    silence.clone_off()
+    assert silence.silenced(1) is True and silence.silenced(3) is True
+    silence.clone_on()
+    assert silence.silenced(1) is True  # still paused by the hand reply
+    assert silence.silenced(3) is False
+    clock.t = T0 + HAND_REPLY_PAUSE
+    assert silence.silenced(1) is False
+    assert silence.silenced(2) is True  # a contact stop outlives everything
 
 
 def test_direct_send_is_refused_while_paused_or_stopped():
