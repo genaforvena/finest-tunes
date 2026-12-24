@@ -284,7 +284,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    the same size the floor still separates well, but the foreign rate depends on how that context is
    picked: pairing it with the next chat's history gives own chat versus foreign 82.4% versus 7.0% at
    floor 0.1 (73.7% versus 2.5% at 0.2, whole-chat scope, recorded before 2026-12-22), while pooled over all other chats the same replies score
-   537 of 672 and mirroring the chat order gives 44 of 672 (6.6%, whole-chat scope, recorded before 2026-12-22). What it rewards most is history:
+   537 of 672 (whole-chat scope, recorded before 2026-12-22) and mirroring the chat order gives 44 of 672 (6.6%, whole-chat scope, recorded before 2026-12-22). What it rewards most is history:
    bucketed by the messages in the chat so far, the pass rate is 20% at one message, about 70% at three to
    five, 89% at seven and 98.9% from eight on, and the always-full fifty-turn chat passes 97.5%
    against 57.3% for the short chats (whole-chat scope, recorded before 2026-12-22), while the verdict at a given chat position is stable across
