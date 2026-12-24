@@ -366,8 +366,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    A non-empty reply left with no content word could also be a failure instead of undecided; that is the
    same wording question as above and would move these 9 only.
    The long and short chats are now reported apart at window 50, min 1 (window 50 is the bot's
-   default, min 1 stops the content-word skip): the fifty-turn chat clears on topic 42 of 50 (84.0%)
-   but the twelve short chats are 3 of 35 (8.6%), so pooled they are 45 of 85 (52.9%), below the bar
+   default, min 1 stops the content-word skip): the fifty-turn chat clears on topic 42 of 50 (84.0%,
+   whole-chat scope, recorded before 2026-12-22) but the twelve short chats are 3 of 35 (8.6%, same scope), so pooled they are 45 of 85 (52.9%), below the bar
    (whole-chat scope, recorded before 2026-12-22; acceptance 120/119).
    A second seed on the short chats (seed 1) is 5 of 35 (14.3%) against 3 of 35 at seed 0: the
    shortfall is the short chats' at either seed, not one unlucky sample (same scope; acceptance 122).
