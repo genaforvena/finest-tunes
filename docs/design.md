@@ -110,7 +110,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    647 (24.9%, Wilson 21.7-28.4%, bootstrap 18.0-30.9%) at min 3, with 0 of 8 runs clearing the 0.70
    bar at min 1 and 1 of 8 at min 3.
    The min-words floor mostly drops replies that would fail anyway: pooled over the eight sets the
-   foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3, and of the 64 dropped
+   foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3 (whole-chat scope, recorded before 2026-12-22), and of the 64 dropped
    replies only 6 pass against their own chat (4 also against a foreign one; probes under
    a private scratch replay, counts only). It does bias the anchor set's model side, where the
    decided replies fall 26 -> 14 from min 1 to 3 while the real side stays 29 -> 26. Quote an on-topic
