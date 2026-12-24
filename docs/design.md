@@ -199,12 +199,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    40 replies 12 have no margin to compute (turn 0 has one turn of history), so counting them as failures
    gives 55.0%, below the 60% bar: read that bar on the conservative rate too (docs/recipe.md).
    A fresh window-50 run of the twelve short chats (2026-12-23, the delivered adapter at its own
-   scale 2.0, seed 0, min 3, 40 replies, none cut by the wall) fails on topic and on
+   scale 2.0, seed 0, min 3, 40 replies, none cut by the wall, user-only on-topic scope) fails on topic and on
    context-sensitivity at the same bar: on topic 1 of 17 applicable (0.059, 0.025 of all 40), every
    chat but s09-why at 0; context-sensitive 18 of 28 (0.643 displayed, 0.45 of all 40) at a mean
    margin of 0.1728 nats per token, where the mean alone would pass 23 of 28, so the rank gate rejects
    five replies the mean admits on real generated replies. At window 8 the same short chats were
-   4.8% on topic and 78.6% context-sensitive, so the on-topic shortfall is not a window effect and
+   4.8% on topic and 78.6% context-sensitive (whole-chat on-topic scope, recorded before 2026-12-22), so the on-topic shortfall is not a window effect and
    the context-sensitive rate is the one that moves with the window (docs/acceptance.md, row 3.7).
    The context-sensitive bar is not passed for free: with the corrected baseline, a scorer that ignores
    the messages and scores only the reply, or reads only the last turn, passes 0 of 77, so passing it
@@ -226,7 +226,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    conservative rate too, docs/recipe.md).
   The serving path finally ran at window 50 with the real adapter in llama.cpp (scale 0.5, 13 chats,
   90 replies in 213 s, none cut by the wall): non-empty, not-echo, same-script and template head all
-  clear, and on topic is 71 of 87 pooled (81.6%). It still fails the bar, because the bar also judges
+  clear, and on topic is 71 of 87 pooled (81.6%, whole-history scope, recorded before 2026-12-22). It still fails the bar, because the bar also judges
   every chat and the worst one, s12-ru-hold, is 0 of 2; s11-ru-follow is 1 of 4 and
   s06-hold-flat 1 of 3; the pooled rate is mostly the long chat (49 of 50), and cyrillic is 3 of 8
   where latin is 68 of 79 (docs/acceptance.md, row 3.7). That 71 of 87 is under the whole-history
