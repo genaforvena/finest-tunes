@@ -273,7 +273,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    fifty-turn chat changes: re-scoring the calibration's coherent replies at both scopes repaired 0
    and regressed 0 of 29, and 18 of the 29 share no content word with the chat at all, which a larger
    reference cannot fix. A window-8 rerun on the real model with the whole-chat scope gave on topic
-   2 of 21 (9.5%, up from 1 of 21), the other checks unchanged (context-sensitive 22 of 28, same
+   2 of 21 (9.5%, up from 1 of 21, two-turn scope), the other checks unchanged (context-sensitive 22 of 28, same
    script 37 of 40), so the narrow scope was not the main cause of the on-topic shortfall. The floor
    itself is the weaker part: it counts any shared word of four letters, so pooled stored replies
    (whole-chat scope, recorded before 2026-12-22) pass 79.3% against their own chat but 21.4%
