@@ -153,8 +153,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    19.5% is an old-baseline number and not comparable. Its on topic there was 24.6% under the
    2026-12-16 floor; the same stored replies score 41.5% under the current floor (stopword list,
    Russian filler, no-new-word rule), so that figure moved with the check, not the model (a matched
-   rerun reproduces every other count of the stored run exactly). The same window-50
-   path with other scales and seeds varies sharply: at scale 0.5, seed 1 clears on topic (84.1%) but
+   The same window-50
+   path with other scales and seeds varies sharply (whole-chat scope, recorded before 2026-12-22): at scale 0.5, seed 1 clears on topic (84.1%) but
    misses context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
    (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%).
    The on-topic and not-echo figures there come from the stored summaries of 2026-12-11 and are
@@ -169,7 +169,8 @@ text and failed in real use. So six independent checks, and the model counts onl
   150 s wall cut 4 of the 90 replies). Row 3.7 stays landed until an adapter passes every check; the
   failure numbers above are why it has stayed landed so long, and they stay as the record of the
   bar's hardness.
-  At scale 0.5 the bar fails in two runs of the same setup, but their rates differ (on topic 73.3%
+  At scale 0.5 the bar fails in two runs of the same setup (whole-chat scope, recorded before
+  2026-12-22), but their rates differ (on topic 73.3%
   against 68.9%, context-sensitive 75 against 76 of 77, mean margin 0.2568 against 0.3791 nats per
   token) and they do not reproduce turn for turn: the twelve short chats agree (24 turns ended by
   "stop" in both runs, none differs in length) but the long chat does not (25 such turns, 23 differ):
@@ -186,7 +187,7 @@ text and failed in real use. So six independent checks, and the model counts onl
   verdict and the pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row
   3.7). A
   rank-gated rerun at the delivered scale 2.0 (`/var/tmp/row37-ranked/r2.0.json`, 15:39Z, after the
-  corrected shuffle) reads context-sensitive 63 of 77 (0.818, 0.700 conservative) against the
+  corrected shuffle, whole-chat scope, recorded before 2026-12-22) reads context-sensitive 63 of 77 (0.818, 0.700 conservative) against the
   stored 67 of 77 from before the shuffle fix, and on topic 22 of 53 (0.415, 0.244 conservative)
   with the worst chat s01-plans 0 of 3, so it fails the same bar for the same reason.
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,

@@ -65,10 +65,10 @@ to do; this page only claims what is `verified` there.
    and a context from another chat still passes 19%), and it leaves replies with fewer than three
    content words out of its rate (`--min-content-words` changes that; the summary also prints the
    rate with those counted as failures). Since 2026-12-22 the model's own earlier replies are not
-   Read against the user's turns only, the eight stored reply sets are 165 of 711 on topic at min 1
-   (23.2%, 95% Wilson 20.3-26.4%, chat-cluster bootstrap 15.5-27.8% at seed 0) and 161 of 647 at the
-   default min 3 (24.9%, 21.7-28.4%, 18.0-30.9%); no run clears the 70% bar at min 1, one does at min 3
-   (docs/design.md, docs/recipe.md).
+   in scope: the scorer reads the user's turns only. Under that scope the eight stored reply sets
+   are 165 of 711 on topic at min 1 (23.2%, 95% Wilson 20.3-26.4%, chat-cluster bootstrap
+   15.5-27.8% at seed 0) and 161 of 647 at the default min 3 (24.9%, 21.7-28.4%, 18.0-30.9%); no run
+   clears the 70% bar at min 1, one does at min 3 (docs/design.md, docs/recipe.md).
    The not-echo check counts the answered message only as whole
    words, so "is a test" does not count inside "tester", it flags the incoming repeated with its words
    in another order, and a short incoming repeated with filler ("Why not" for "Why?") is an echo too
