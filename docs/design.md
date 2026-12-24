@@ -305,8 +305,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    бы, мол, типа, короче, давай, пожалуйста, плиз) after an evaluator xfail showed the first list still
    let filler pass: that moves 4 verdicts at min 3 and 3 at min 1, all pass-to-fail or
    pass-to-undecided, none fail-to-pass. With the extended list, by the script of the message answered,
-   Cyrillic passes 33 of 58 at the default min 3 (34 of 77 at min 1) and Latin 500 of 589 (505 of 634).
-   Pooled it is 533 of 647 at min 3 (539 of 711 at min 1), against 536 of 648 (542 of 711) with the
+   Cyrillic passes 33 of 58 at the default min 3 (34 of 77 at min 1) and Latin 500 of 589 (505 of 634)
+   (whole-chat scope, recorded before 2026-12-22). Pooled it is 533 of 647 at min 3 (539 of 711 at min 1), against 536 of 648 (542 of 711) with the
    first list and 554 of 672 with no list (whole-chat scope, recorded before 2026-12-22). The rate moves by fewer than the verdict count because
    a flipped reply also changes whether it is judgeable. The Russian model
    replies mostly inflect, so the list rarely meets the exact token it would need, but it stops filler
@@ -450,10 +450,10 @@ text and failed in real use. So six independent checks, and the model counts onl
    recorded before 2026-12-22) is not a clean fine-tune verdict either: the base run was cut by the
    150 s wall on 28 of its 40 replies (median 283.5 tokens, 4 at the 512 cap) and the adapter's are
    terse (median 10.5), so the two sets sit in different length regimes. The base is also below the
-   on-topic bar (23 of 40, 57.5%) and at or above the adapter in every chat; among its cut replies
+   on-topic bar (23 of 40, 57.5%) and at or above the adapter in every chat (whole-chat scope, recorded before 2026-12-22); among its cut replies
    23 pass on topic against 0 of the 12 uncut, so truncation is not what inflates it. Length alone
    does not decide the floor (the adapter's short replies pass 3 of 35). A rerun with `max_new_tokens`
-   32 on both sides keeps the base's lead (on topic 22 of 40 against the adapter's 3 of 34, base at
+   32 on both sides keeps the base's lead (on topic 22 of 40 against the adapter's 3 of 34, whole-chat scope, recorded before 2026-12-22; base at
    or above the adapter in every chat, strictly ahead in 8), so the gap is not only the base's longer
    replies; the cap bounds length without matching it (the base hit it on all 40 replies, the adapter
    stopped early on 34).
