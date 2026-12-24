@@ -140,8 +140,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    (`test_topic_floor_passes_a_reply_with_no_content_word_of_its_own_known_limit`). Read the bar on
    the replies that bring a word of their own.
    The first two runs are recorded in [acceptance.md](acceptance.md), both at the old baseline: the seeded
-   baseline passed the not-echo, same-script and context-sensitivity bars but missed on topic (28.6%
-   against 70%), and the window-8 run of the current adapter was 19.5% context-sensitive, below that bar,
+   baseline passed the not-echo, same-script and context-sensitivity bars but missed on topic (28.6%,
+   two-turn on-topic scope, recorded before 2026-12-22, against 70%), and the window-8 run of the current adapter was 19.5% context-sensitive, below that bar,
    though the sign check on those replies showed a real margin for the base model (+0.159 nats per token)
    against the adapter's +0.004, which read as a fine-tune losing its use of context. Both later baselines
    were corrected (the shuffle now permutes only the contents of the non-system turns, keeping the head,
@@ -152,7 +152,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    likelihood side moving; the rerun section below carries the details).
    19.5% is an old-baseline number and not comparable. Its on topic there was 24.6% under the
    2026-12-16 floor (whole-chat scope, recorded before 2026-12-22); the same stored replies score
-   41.5% under the current floor (stopword list, Russian filler, no-new-word rule), so that figure
+   41.5% under the current floor (whole-chat scope, recorded before 2026-12-22; stopword list, Russian filler, no-new-word rule), so that figure
    moved with the check, not the model. The same window-50 path with other scales and seeds varies
    sharply (whole-chat scope, recorded before 2026-12-22): at scale 0.5, seed 1 clears on topic
    (84.1%) but misses context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses
