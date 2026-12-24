@@ -229,7 +229,7 @@ text and failed in real use. So six independent checks, and the model counts onl
   clear, and on topic is 71 of 87 pooled (81.6%, whole-history scope, recorded before 2026-12-22). It still fails the bar, because the bar also judges
   every chat and the worst one, s12-ru-hold, is 0 of 2; s11-ru-follow is 1 of 4 and
   s06-hold-flat 1 of 3; the pooled rate is mostly the long chat (49 of 50), and cyrillic is 3 of 8
-  where latin is 68 of 79 (docs/acceptance.md, row 3.7). That 71 of 87 is under the whole-history
+  where latin is 68 of 79 (all whole-history scope, same run). That 71 of 87 is under the whole-history
   scope: re-scored on the user's turns only, the same stored replies are on topic 8 of 85 (the
   fifty-turn chat 49 of 50 under the whole-history scope against 0 of 50 under the user-only scope), and 49 of that chat's 50 replies share a token with the
   model's own earlier replies, so most of the pooled 81.6% was the reply agreeing with itself. The
