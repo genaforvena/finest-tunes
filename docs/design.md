@@ -126,8 +126,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    clear the 0.70 bar at min 1 and 1 of 8 at min 3. The 23 replies at min 1 with exactly one content
    word pass 1.
    The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3, the
-   long chat is 98 of 391 on topic (25.1%) and the twelve short chats run from 0 of 16 to 14 of 26
-   (0.0% to 53.8%, two chats at 0); every short chat is below the 70% bar (docs/acceptance.md, row 3.7).
+   long chat is 98 of 391 on topic (25.1%, whole-chat scope, recorded before 2026-12-22) and the twelve short chats run from 0 of 16 to 14 of 26
+   (0.0% to 53.8%, two chats at 0, same scope); every short chat is below the 70% bar (docs/acceptance.md, row 3.7).
    An on-topic pass is also weak evidence that the clone answered (whole-chat scope, recorded before 2026-12-22): of the 711 stored replies judged at
    min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
