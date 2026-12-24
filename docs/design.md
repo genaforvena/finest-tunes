@@ -95,7 +95,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    A pooled rate is a point estimate over replies, not independent samples: a chat's turns share its
    history and style, and the fifty-turn chat alone is 400 of 720 stored replies. Under the whole-chat
    scope (the model's own replies in the context too), the eight stored reply sets at min 1 give a
-   pooled 75.8% on topic (539 of 711), 95% Wilson 72.5-78.8%, and a 42.5-88.6% bootstrap that
+   pooled 75.8% on topic (539 of 711, whole-chat scope), 95% Wilson 72.5-78.8%, and a 42.5-88.6% bootstrap that
    resamples whole chats at seed 0, 2000 resamples (per-chat rates from 4 of 23 to the long chat's
    383 of 400). At the default min 3 it is 533 of 647 (82.4%, whole-chat scope), Wilson 79.3-85.1%,
    bootstrap 52.3-92.3% (both at seed 0, 2000 resamples); I reproduce both counts from the stored
@@ -360,7 +360,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    stopwords). Without any stopword list 4 of the 9 would be judged, all 4 failures; with the English list
    only 1 ("Why?") is judged, a failure; the Russian list makes the other 8 undecidable, since their
    content words ("она", "как", "нет") are Russian function words. So the skip hides 9 replies that would
-   not pass: the worst-case rate, 74.9% pooled (539 of 720 at min 1), is the honest reading for them, and
+   not pass: the worst-case rate, 74.9% pooled (539 of 720 at min 1, whole-chat scope, recorded before 2026-12-22), is the honest reading for them, and
    the applicable rate 75.8% (539 of 711) is not inflated by a reply the list would have passed
    (whole-chat scope, recorded before 2026-12-22).
    A non-empty reply left with no content word could also be a failure instead of undecided; that is the
