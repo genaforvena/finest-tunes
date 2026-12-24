@@ -422,7 +422,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    On twelve hand-written English/Russian reply pairs with the same content (deterministic replay of
    `check_reply`, no model, no real data) English passes 9 of 12 and Russian 7 of 12. In the stored
    short-chat runs (window 50 and window 8, min 1, whole-chat scope, recorded before 2026-12-22) the
-   Russian chats give 0 of 7 judged replies on topic against 3 of 28 for the Latin ones. Over the eight stored reply sets (replayed through
+   Russian chats give 0 of 7 judged replies on topic against 3 of 28 for the Latin ones (same scope). Over the eight stored reply sets (replayed through
    `check_reply`) the pooled on-topic rate is 533 of 647 at min 3 and 539 of 711 at min 1 (whole-chat scope); split by
    the script of the message answered it is 33 of 58 Cyrillic against 500 of 589 Latin at min 3
    (34 of 77 against 505 of 634 at min 1), both whole-chat scope. The same replay under the current
