@@ -128,12 +128,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    The pooled rate meets the bar only because one chat carries it. Per chat at the default min 3, the
    long chat is 98 of 391 on topic (25.1%) and the twelve short chats run from 0 of 16 to 14 of 26
    (0.0% to 53.8%, two chats at 0); every short chat is below the 70% bar (docs/acceptance.md, row 3.7).
-   An on-topic pass is also weak evidence that the clone answered: of the 711 stored replies judged at
+   An on-topic pass is also weak evidence that the clone answered (whole-chat scope, recorded before 2026-12-22): of the 711 stored replies judged at
    min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
    pass against 212 of 331 below. The floor rewards reusing earlier text, so a bar read on the pooled
    rate inherits that (`test_topic_floor_passes_a_pure_copy_of_the_chat_known_limit`).
-   A reply with no content word of its own is the same weakness in another shape: 271 of the 711 stored
+   A reply with no content word of its own is the same weakness in another shape (whole-chat scope, recorded before 2026-12-22): 271 of the 711 stored
    replies at min 1 use only words already in the chat, and all 271 are on topic, against 268 of the 440
    that bring at least one new word (60.9%). So the pooled 75.8% becomes 60.9% if those replies are
    left undecided, and 37.7% if they count as failures
@@ -165,7 +165,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    scale 0.60 both seeds switch script in about half their replies (same script 41 and 40 of 90), a second
    failure mode beside the on-topic floor; over all eight stored reply sets same script is 621 of 720
    (86.3%), against a 95% bar.
-   The window-50 on-topic failures were replayed by kind: 46 of the 48 are low overlap with the last four
+   The window-50 on-topic failures were replayed by kind (whole-chat scope, recorded before 2026-12-22): 46 of the 48 are low overlap with the last four
    messages, spread over every kind (hold 35 of 47 failed, short 6 of 6, follow-up 5 of 6, question 2 of 2),
    so it is topic drift rather than one broken kind; at most 4 of the 48 can be reply truncation (the
   150 s wall cut 4 of the 90 replies). Row 3.7 stays landed until an adapter passes every check; the
@@ -332,13 +332,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    format characters (Cf) alone do not cover them. None of the 720 stored replies is like that, so no
    recorded number moves.
    Every skipped reply is short (median 5 tokens, at most 14), and 9 have no content word at all. The
-   applicable-only rate under the whole-chat scope is 533 of 647 (82.4%); counting every skipped reply
+   applicable-only rate under the whole-chat scope (recorded before 2026-12-22) is 533 of 647 (82.4%); counting every skipped reply
    as a failure gives 533 of 720 (74.0%), the worst case. A short reply therefore never lowers the bar,
    and a reader should treat the on-topic rate as a rate over judgeable replies, not over all replies.
    Whether the skip is right is the question of the bar's wording, not of the tool alone, so the
    summary now prints both rates for every check (`rate` over applicable replies and
    `rate_if_undecided_failed`, which counts each undecided reply as a failure): per stored run, on
-   topic is 78.9-86.7% applicable and 64.4-86.7% worst case, so every run clears 70% on the
+   topic is 78.9-86.7% applicable and 64.4-86.7% worst case (whole-chat scope, recorded before 2026-12-22), so every run clears 70% on the
    applicable rate while four sit at or under it worst case (scale 0.75, 64.4%; scale 1.0, 66.7%;
    scale 0.60 seed 1, 68.9%; seed 2, 70.0%).
    Which rate answers the 70% bar is settled: the bar is a share of replies, so
@@ -360,14 +360,16 @@ text and failed in real use. So six independent checks, and the model counts onl
    only 1 ("Why?") is judged, a failure; the Russian list makes the other 8 undecidable, since their
    content words ("она", "как", "нет") are Russian function words. So the skip hides 9 replies that would
    not pass: the worst-case rate, 74.9% pooled (539 of 720 at min 1), is the honest reading for them, and
-   the applicable rate 75.8% (539 of 711) is not inflated by a reply the list would have passed.
+   the applicable rate 75.8% (539 of 711) is not inflated by a reply the list would have passed
+   (whole-chat scope, recorded before 2026-12-22).
    A non-empty reply left with no content word could also be a failure instead of undecided; that is the
    same wording question as above and would move these 9 only.
    The long and short chats are now reported apart at window 50, min 1 (window 50 is the bot's
    default, min 1 stops the content-word skip): the fifty-turn chat clears on topic 42 of 50 (84.0%)
-   but the twelve short chats are 3 of 35 (8.6%), so pooled they are 45 of 85 (52.9%), below the bar.
+   but the twelve short chats are 3 of 35 (8.6%), so pooled they are 45 of 85 (52.9%), below the bar
+   (whole-chat scope, recorded before 2026-12-22; acceptance 120/119).
    A second seed on the short chats (seed 1) is 5 of 35 (14.3%) against 3 of 35 at seed 0: the
-   shortfall is the short chats' at either seed, not one unlucky sample.
+   shortfall is the short chats' at either seed, not one unlucky sample (same scope; acceptance 122).
    The long chat is vacuous for this floor: its fifty turns draw from one fixed pool of 22 distinct
    words (24 draws of `_LONG_WORDS`, 15 of them content words after the stopword list and the
    four-letter minimum), so any reply
