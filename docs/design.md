@@ -172,8 +172,8 @@ text and failed in real use. So six independent checks, and the model counts onl
   failure numbers above are why it has stayed landed so long, and they stay as the record of the
   bar's hardness.
   At scale 0.5 the bar fails in two runs of the same setup (whole-chat scope, recorded before
-  2026-12-22), but their rates differ (on topic 73.3%
-  against 68.9%, context-sensitive 75 against 76 of 77, mean margin 0.2568 against 0.3791 nats per
+  2026-12-22), but their rates differ (on topic 73.3%, same scope,
+  against 68.9%, same scope, context-sensitive 75 against 76 of 77, mean margin 0.2568 against 0.3791 nats per
   token) and they do not reproduce turn for turn: the twelve short chats agree (24 turns ended by
   "stop" in both runs, none differs in length) but the long chat does not (25 such turns, 23 differ):
   each prompt carries the run's own earlier replies, so one early difference cascades. The lower scale
