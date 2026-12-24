@@ -151,15 +151,17 @@ text and failed in real use. So six independent checks, and the model counts onl
    (81.8%, mean margin 0.3536 against 0.3817 nats per token, the replies identical and only the
    likelihood side moving; the rerun section below carries the details).
    19.5% is an old-baseline number and not comparable. Its on topic there was 24.6% under the
-   2026-12-16 floor; the same stored replies score 41.5% under the current floor (stopword list,
-   Russian filler, no-new-word rule), so that figure moved with the check, not the model (a matched
-   The same window-50
-   path with other scales and seeds varies sharply (whole-chat scope, recorded before 2026-12-22): at scale 0.5, seed 1 clears on topic (84.1%) but
-   misses context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses not-echo
-   (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic (33.9%).
+   2026-12-16 floor (whole-chat scope, recorded before 2026-12-22); the same stored replies score
+   41.5% under the current floor (stopword list, Russian filler, no-new-word rule), so that figure
+   moved with the check, not the model. The same window-50 path with other scales and seeds varies
+   sharply (whole-chat scope, recorded before 2026-12-22): at scale 0.5, seed 1 clears on topic
+   (84.1%) but misses context-sensitivity (57.1%), while seed 2 clears both (86.7%, 76.6%) but misses
+   not-echo (89 of 90); at scale 1.0, seed 1 clears context-sensitivity (70.1%) but misses on topic
+   (33.9%).
    The on-topic and not-echo figures there come from the stored summaries of 2026-12-11 and are
-   stale: replayed with the current scorer the same reply sets are on topic 52 of 87, 59 of 82, 12
-   of 76 and 13 of 80, and not echo 90 of 90 (docs/acceptance.md, row 3.7). At
+   stale: replayed with the current scorer (whole-chat scope, recorded before 2026-12-22) the same
+   reply sets are on topic 52 of 87, 59 of 82, 12 of 76 and 13 of 80, and not echo 90 of 90
+   (docs/acceptance.md, row 3.7). At
    scale 0.60 both seeds switch script in about half their replies (same script 41 and 40 of 90), a second
    failure mode beside the on-topic floor; over all eight stored reply sets same script is 621 of 720
    (86.3%), against a 95% bar.
@@ -191,8 +193,9 @@ text and failed in real use. So six independent checks, and the model counts onl
   stored 67 of 77 from before the shuffle fix, and on topic 22 of 53 (0.415, 0.244 conservative)
   with the worst chat s01-plans 0 of 3, so it fails the same bar for the same reason.
    A matched window-8 rerun (same in-process transformers path, scale 2.0, seed 0, fixed baseline,
-   short chats only) gave context-sensitive 22 of 28 (78.6%, clears) but on topic 1 of 21 (4.8%) and
-   same script 37 of 40 (92.5%, below 95%), so the on-topic shortfall is not a window effect. Of those
+   short chats only, two-turn on-topic scope, recorded before 2026-12-22) gave context-sensitive 22 of
+   28 (78.6%, clears) but on topic 1 of 21 (4.8%) and same script 37 of 40 (92.5%, below 95%), so the
+   on-topic shortfall is not a window effect. Of those
    40 replies 12 have no margin to compute (turn 0 has one turn of history), so counting them as failures
    gives 55.0%, below the 60% bar: read that bar on the conservative rate too (docs/recipe.md).
    A fresh window-50 run of the twelve short chats (2026-12-23, the delivered adapter at its own
