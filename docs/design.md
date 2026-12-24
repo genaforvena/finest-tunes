@@ -129,12 +129,12 @@ text and failed in real use. So six independent checks, and the model counts onl
    long chat is 98 of 391 on topic (25.1%, whole-chat scope, recorded before 2026-12-22) and the twelve short chats run from 0 of 16 to 14 of 26
    (0.0% to 53.8%, two chats at 0, same scope); every short chat is below the 70% bar (docs/acceptance.md, row 3.7).
    An on-topic pass is also weak evidence that the clone answered (whole-chat scope, recorded before 2026-12-22): of the 711 stored replies judged at
-   min 1, all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
+   min 1 (same scope), all 273 with a verbatim run of 12+ words copied from the chat are on topic, against 269 of
    the 438 without one, and by the share of word bigrams found in the chat all 322 at 0.5 or more
    pass against 212 of 331 below. The floor rewards reusing earlier text, so a bar read on the pooled
    rate inherits that (`test_topic_floor_passes_a_pure_copy_of_the_chat_known_limit`).
    A reply with no content word of its own is the same weakness in another shape (whole-chat scope, recorded before 2026-12-22): 271 of the 711 stored
-   replies at min 1 use only words already in the chat, and all 271 are on topic, against 268 of the 440
+   replies at min 1 (same scope) use only words already in the chat, and all 271 are on topic, against 268 of the 440
    that bring at least one new word (60.9%). So the pooled 75.8% becomes 60.9% if those replies are
    left undecided, and 37.7% if they count as failures
    (`test_topic_floor_passes_a_reply_with_no_content_word_of_its_own_known_limit`). Read the bar on
