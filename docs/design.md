@@ -112,13 +112,13 @@ text and failed in real use. So six independent checks, and the model counts onl
    The min-words floor mostly drops replies that would fail anyway: pooled over the eight sets the
    foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3, and of the 64 dropped
    replies only 6 pass against their own chat (4 also against a foreign one; probes under
-   /var/tmp/minwords-replay, counts only). It does bias the anchor set's model side, where the
+   a private scratch replay, counts only). It does bias the anchor set's model side, where the
    decided replies fall 26 -> 14 from min 1 to 3 while the real side stays 29 -> 26. Quote an on-topic
    rate with its min.
    Replayed under the user-only scope the same figures hold: the foreign-chat control is 1 of 711,
    1 of 688 and 0 of 647 at min 1 / 2 / 3, and of the same 64 dropped replies 4 pass against their own
    chat and none against a foreign one (2026-12-23 replay of the committed `check_reply`, counts only,
-   foreign chat rotated, probe /var/tmp/docs-wake-scope/minwords-useronly.py, not committed).
+   foreign chat rotated, probe in private scratch, not committed).
    The min-words and reuse counts around this paragraph were measured under the whole-chat scope and
    are not recomputed here; the pooled, interval and per-chat figures are replayed under the user-only one.
    On the stored sets under the user-only scope the conservative rate (undecided counted as failures)
@@ -188,7 +188,7 @@ text and failed in real use. So six independent checks, and the model counts onl
   inflated by the model's own replies, unlike the pooled runs above), so the gate did not move the
   verdict and the pool's numbers stand as an upper bound of the same size (docs/acceptance.md, row
   3.7). A
-  rank-gated rerun at the delivered scale 2.0 (`/var/tmp/row37-ranked/r2.0.json`, 15:39Z, after the
+  rank-gated rerun at the delivered scale 2.0 (a private scratch run record, 15:39Z, after the
   corrected shuffle, whole-chat scope, recorded before 2026-12-22) reads context-sensitive 63 of 77 (0.818, 0.700 conservative) against the
   stored 67 of 77 from before the shuffle fix, and on topic 22 of 53 (0.415, 0.244 conservative)
   with the worst chat s01-plans 0 of 3, so it fails the same bar for the same reason.
@@ -426,7 +426,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    `check_reply`) the pooled on-topic rate is 533 of 647 at min 3 and 539 of 711 at min 1 (whole-chat scope); split by
    the script of the message answered it is 33 of 58 Cyrillic against 500 of 589 Latin at min 3
    (34 of 77 against 505 of 634 at min 1), both whole-chat scope. The same replay under the current
-   user-only scope (probe /var/tmp/docs-wake-script/probe4.py, not committed) gives 14 of 58 Cyrillic
+   user-only scope (probe in private scratch, not committed) gives 14 of 58 Cyrillic
    against 147 of 589 Latin at min 3, and 15 of 77 against 150 of 634 at min 1: under the user-only
    scope the gap is 4 points at min 1 (19.5% against 23.7%) and under 1 at min 3 (24.1% against
    25.0%), not the 35 and 28 the whole-chat scope showed, since it let replies match the model's own
