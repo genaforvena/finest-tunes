@@ -450,8 +450,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    recorded before 2026-12-22) is not a clean fine-tune verdict either: the base run was cut by the
    150 s wall on 28 of its 40 replies (median 283.5 tokens, 4 at the 512 cap) and the adapter's are
    terse (median 10.5), so the two sets sit in different length regimes. The base is also below the
-   on-topic bar (23 of 40, 57.5%) and at or above the adapter in every chat (whole-chat scope, recorded before 2026-12-22); among its cut replies
-   23 pass on topic against 0 of the 12 uncut, so truncation is not what inflates it. Length alone
+   on-topic bar (23 of 40, 57.5%, whole-chat scope, recorded before 2026-12-22) and at or above the adapter in every chat (whole-chat scope, recorded before 2026-12-22); among its cut replies
+   23 pass on topic against 0 of the 12 uncut (whole-chat scope, recorded before 2026-12-22), so truncation is not what inflates it. Length alone
    does not decide the floor (the adapter's short replies pass 3 of 35, whole-chat scope, recorded before 2026-12-22). A rerun with `max_new_tokens`
    32 on both sides keeps the base's lead (on topic 22 of 40 against the adapter's 3 of 34, whole-chat scope, recorded before 2026-12-22; base at
    or above the adapter in every chat, strictly ahead in 8), so the gap is not only the base's longer
