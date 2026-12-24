@@ -452,7 +452,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    terse (median 10.5), so the two sets sit in different length regimes. The base is also below the
    on-topic bar (23 of 40, 57.5%) and at or above the adapter in every chat (whole-chat scope, recorded before 2026-12-22); among its cut replies
    23 pass on topic against 0 of the 12 uncut, so truncation is not what inflates it. Length alone
-   does not decide the floor (the adapter's short replies pass 3 of 35). A rerun with `max_new_tokens`
+   does not decide the floor (the adapter's short replies pass 3 of 35, whole-chat scope, recorded before 2026-12-22). A rerun with `max_new_tokens`
    32 on both sides keeps the base's lead (on topic 22 of 40 against the adapter's 3 of 34, whole-chat scope, recorded before 2026-12-22; base at
    or above the adapter in every chat, strictly ahead in 8), so the gap is not only the base's longer
    replies; the cap bounds length without matching it (the base hit it on all 40 replies, the adapter
