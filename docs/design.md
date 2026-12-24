@@ -439,16 +439,17 @@ text and failed in real use. So six independent checks, and the model counts onl
    the user-only scope the split is empty: replayed the same way at min 1, all 704 judged replies fall
    below 0.5 (165 on topic), because the model's own replies no longer count as the chat's words.
    The share is a heuristic on one seedless sample: read it as a hint, not a second bar.
-   Base against adapter on the same twelve short chats (window 50, min 1, seed 0) is not a clean
-   fine-tune verdict either: the base run was cut by the 150 s wall on 28 of its 40 replies (median
-   283.5 tokens, 4 at the 512 cap) and the adapter's are terse (median 10.5), so the two sets sit in
-   different length regimes. The base is also below the on-topic bar (23 of 40, 57.5%) and at or above
-   the adapter in every chat; among its cut replies 23 pass on topic against 0 of the 12 uncut, so
-   truncation is not what inflates it. Length alone does not decide the floor (the adapter's short
-   replies pass 3 of 35). A rerun with `max_new_tokens` 32 on both sides keeps the base's lead (on
-   topic 22 of 40 against the adapter's 3 of 34, base at or above the adapter in every chat, strictly
-   ahead in 8), so the gap is not only the base's longer replies; the cap bounds length without
-   matching it (the base hit it on all 40 replies, the adapter stopped early on 34).
+   Base against adapter on the same twelve short chats (window 50, min 1, seed 0, whole-chat scope,
+   recorded before 2026-12-22) is not a clean fine-tune verdict either: the base run was cut by the
+   150 s wall on 28 of its 40 replies (median 283.5 tokens, 4 at the 512 cap) and the adapter's are
+   terse (median 10.5), so the two sets sit in different length regimes. The base is also below the
+   on-topic bar (23 of 40, 57.5%) and at or above the adapter in every chat; among its cut replies
+   23 pass on topic against 0 of the 12 uncut, so truncation is not what inflates it. Length alone
+   does not decide the floor (the adapter's short replies pass 3 of 35). A rerun with `max_new_tokens`
+   32 on both sides keeps the base's lead (on topic 22 of 40 against the adapter's 3 of 34, base at
+   or above the adapter in every chat, strictly ahead in 8), so the gap is not only the base's longer
+   replies; the cap bounds length without matching it (the base hit it on all 40 replies, the adapter
+   stopped early on 34).
 
 6. **Mirror probe** (`tools/eval_mirror.py`, row 3.8): the clone's replies against your own messages
    on length, script share, punctuation, emoji, terminal punctuation and character trigrams, judged
