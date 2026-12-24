@@ -163,8 +163,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    reply sets are on topic 52 of 87, 59 of 82, 12 of 76 and 13 of 80, and not echo 90 of 90
    (docs/acceptance.md, row 3.7). At
    scale 0.60 both seeds switch script in about half their replies (same script 41 and 40 of 90), a second
-   failure mode beside the on-topic floor; over all eight stored reply sets same script is 621 of 720
-   (86.3%), against a 95% bar.
+   failure mode beside the on-topic floor; over all eight stored reply sets (whole-chat scope,
+   recorded before 2026-12-22) same script is 621 of 720 (86.3%), against a 95% bar.
    The window-50 on-topic failures were replayed by kind (whole-chat scope, recorded before 2026-12-22): 46 of the 48 are low overlap with the last four
    messages, spread over every kind (hold 35 of 47 failed, short 6 of 6, follow-up 5 of 6, question 2 of 2),
    so it is topic drift rather than one broken kind; at most 4 of the 48 can be reply truncation (the
