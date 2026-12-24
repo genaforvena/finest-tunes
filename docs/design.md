@@ -276,7 +276,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    2 of 21 (9.5%, up from 1 of 21), the other checks unchanged (context-sensitive 22 of 28, same
    script 37 of 40), so the narrow scope was not the main cause of the on-topic shortfall. The floor
    itself is the weaker part: it counts any shared word of four letters, so pooled stored replies
-   pass 79.3% against their own chat but 21.4% against another chat's context, and a plain
+   (whole-chat scope, recorded before 2026-12-22) pass 79.3% against their own chat but 21.4%
+   against another chat's context, and a plain
    stopword list barely moves the first rate while cutting the second to 12.4%. Most of that first
    rate is self-echo: the reference includes the model's own earlier replies, and scoring against the
    user turns only drops the pass rate to 25.6% (82.4% whole history). Against a foreign context of
@@ -287,7 +288,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    bucketed by the messages in the chat so far, the pass rate is 20% at one message, about 70% at three to
    five, 89% at seven and 98.9% from eight on, and the always-full fifty-turn chat passes 97.5%
    against 57.3% for the short chats, while the verdict at a given chat position is stable across
-   runs. So the on-topic bar measures the wrong thing more than the model; that reading is the
+   runs (same stored-reply replays, whole-chat scope, recorded before 2026-12-22). So the on-topic bar measures the wrong thing more than the model; that reading is the
    evaluator's to accept. Only numbers that name their scope compare directly: everything before
    the scope change is two-turn; the 9.5% rerun and the replays after it are whole-chat (from
    2026-12-22 the user turns only, see above).
@@ -306,7 +307,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    pass-to-undecided, none fail-to-pass. With the extended list, by the script of the message answered,
    Cyrillic passes 33 of 58 at the default min 3 (34 of 77 at min 1) and Latin 500 of 589 (505 of 634).
    Pooled it is 533 of 647 at min 3 (539 of 711 at min 1), against 536 of 648 (542 of 711) with the
-   first list and 554 of 672 with no list. The rate moves by fewer than the verdict count because
+   first list and 554 of 672 with no list (whole-chat scope, recorded before 2026-12-22). The rate moves by fewer than the verdict count because
    a flipped reply also changes whether it is judgeable. The Russian model
    replies mostly inflect, so the list rarely meets the exact token it would need, but it stops filler
    like "там было когда" from counting as content. It removes function-word false positives; it does
