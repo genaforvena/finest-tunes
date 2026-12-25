@@ -76,8 +76,8 @@ to do; this page only claims what is `verified` there.
    accent counts as its plain script, and any character whose Unicode name words include IDEOGRAPHIC
    or KANA counts as cjk), because the floor matches exact words and Russian inflects, so it is harder
    on Russian replies; read that rate per script, not only pooled. A stem match (a four-character
-   prefix) lifts the twelve short chats from 151 of 256 judged replies on topic to 177 of 256 (whole-chat scope, recorded before 2026-12-22), and a
-   suffix-stripping stem reads 166, still under the 70% bar: most of the 67 replies sharing no word
+   prefix) lifts the twelve short chats from 151 of 256 to 177 of 256 judged replies on topic (whole-chat scope, recorded before 2026-12-22), and a
+   suffix-stripping stem reads 166 (whole-chat scope, recorded before 2026-12-22), still under the 70% bar: most of the 67 replies sharing no word
    with the chat are answers to another subject, not inflections, so inflection is not what fails them.
    Those stem numbers are whole-chat scope, recorded before 2026-12-22; under the user-only scope the
    exact-match rate is lower (63 of 256 at min 3), so read them as a comparison of floors, not as the
