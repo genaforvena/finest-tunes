@@ -420,12 +420,12 @@ fall below 0.5 (165 on topic), so the caveat no longer applies to the pooled rat
 `on_topic_by_chat` is the same replies counted per chat, keyed by the chat's name or id, with
 `applicable`, `passed`, `replies`, `rate` (judged replies only, null when none was judged) and
 `rate_if_undecided_failed`. The pooled rate is not an average over chats: the fifty-turn chat alone
-is 400 of 720 stored replies, so read the bar against the worst chat, picked on
+is 400 of 720 stored replies (whole-chat scope, recorded before 2026-12-22), so read the bar against the worst chat, picked on
 `rate_if_undecided_failed` like the pool. At the default minimum on the eight stored reply sets the
 worst chat is 0% in seven of the eight runs (12 or 13 chats each) and the best is 100%, while the
 pooled rate is 82.4% (533 of 647) under the whole-chat scope; `tools/replay_on_topic_interval.py`
 replays the same sets with the reference on the user's turns only, as the scorer reads it since
-2026-12-22, and gives 24.9% (161 of 647) at that minimum, so read the bar against the worst chat there too.
+2026-12-22, and gives 24.9% (161 of 647, user-only scope) at that minimum, so read the bar against the worst chat there too.
 It prints one JSON object: `files`, `chats`, `min_content_words`, `on_topic`, `rate`, `wilson95` and
 `chat_bootstrap95` (the percentile interval resampling whole chats, so quote `boot_seed` and `boots` with
 it), `boot_seed`, `boots`, `worst_chat` and `best_chat`. A row whose messages hold no user turn is

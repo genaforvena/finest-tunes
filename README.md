@@ -80,14 +80,14 @@ to do; this page only claims what is `verified` there.
    suffix-stripping stem reads 166 (whole-chat scope, recorded before 2026-12-22), still under the 70% bar: most of the 67 replies (whole-chat scope) sharing no word
    with the chat are answers to another subject, not inflections, so inflection is not what fails them.
    Those stem numbers are whole-chat scope, recorded before 2026-12-22; under the user-only scope the
-   exact-match rate is lower (63 of 256 at min 3), so read them as a comparison of floors, not as the
+   exact-match rate is lower (63 of 256 at min 3, user-only scope), so read them as a comparison of floors, not as the
    current rate.
    Under the older whole-chat scope, a reply that only reuses words already in the chat passes whether
    or not it answers: 271 of the 711 stored replies at min 1 (whole-chat scope, recorded before 2026-12-22) bring no new content word and all pass, so
    that pooled rate falls from 75.8% to 60.9% (or 37.7% if they count as failures) when set aside (same whole-chat scope).
    A pooled on-topic rate is not a binomial one: replies in a chat share its history and style, and
    the fifty-turn chat is 400 of 720 stored replies (whole-chat scope, recorded before 2026-12-22), so the user-only 23.2% has a Wilson interval of
-   20.3-26.4% but a chat-cluster bootstrap of 15.5-27.8% (seed 0, 2000 resamples; the half depends on
+   20.3-26.4% but a chat-cluster bootstrap of 15.5-27.8% (user-only scope, seed 0, 2000 resamples; the half depends on
    the seed, 15.3-28.2% at seed 1). Read the bar against the worst chat too, not
    only the pooled count. A blank reply counts as a topic failure, not an undecided reply, and a reply
    of only invisible characters (a control character such as NUL included) is blank too, so it cannot
@@ -98,7 +98,7 @@ to do; this page only claims what is `verified` there.
    and the fifty-turn chat alone is 49 of 50 (whole-chat scope, same run) (docs/acceptance.md). That run is from before the user-only
    context, so its pooled number is under the older, easier scope: re-scored under both floors, the
    stored replies are on topic 68 of 85 with the whole history and 8 of 85 with the user's messages
-   only (the fifty-turn chat 49 of 50 against 0 of 50), and 49 of that chat's 50 replies share a token
+   only (the fifty-turn chat 49 of 50 under the whole-history scope against 0 of 50 under the user-only scope), and 49 of that chat's 50 replies share a token
    with the model's own earlier replies, so most of the pooled rate was the reply agreeing with itself
    (row 3.7).
    The summary also gives each check's verdict against its bar, read on the conservative rate

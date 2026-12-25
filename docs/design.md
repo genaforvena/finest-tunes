@@ -101,7 +101,7 @@ text and failed in real use. So six independent checks, and the model counts onl
    bootstrap 52.3-92.3% (both at seed 0, 2000 resamples); I reproduce both counts from the stored
    sets with the committed `check_reply` fed every message. `tools/replay_on_topic_interval.py`
    replays the same sets under the current user-only scope and prints its two intervals; the
-   bootstrap half depends on the seed (seed 1 gives 42.9-88.6% at min 1), so quote the seed with it.
+   bootstrap half depends on the seed (whole-chat scope, seed 1 gives 42.9-88.6% at min 1), so quote the seed with it.
    Read a bar against the worst chat, not only the pooled count.
    From 2026-12-22 the replay reads the user's turns only, like the scorer: with the model's own replies
    in the context the floor satisfied itself (of the 374 replies whose verdict the scope changes at
