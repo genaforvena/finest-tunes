@@ -106,9 +106,9 @@ text and failed in real use. So six independent checks, and the model counts onl
    From 2026-12-22 the replay reads the user's turns only, like the scorer: with the model's own replies
    in the context the floor satisfied itself (of the 374 replies whose verdict the scope changes at
    min 1, every one passes under the whole-chat scope and none under the user-only one), and the same
-   eight sets read 165 of 711 (23.2%, Wilson 20.3-26.4%, bootstrap 15.5-27.8%) at min 1 and 161 of
-   647 (24.9%, Wilson 21.7-28.4%, bootstrap 18.0-30.9%) at min 3, with 0 of 8 runs clearing the 0.70
-   bar at min 1 and 1 of 8 at min 3.
+   eight sets read 165 of 711 (23.2%, Wilson 20.3-26.4%, bootstrap 15.5-27.8%, user-only scope) at min 1 and 161 of
+   647 (24.9%, Wilson 21.7-28.4%, bootstrap 18.0-30.9%, user-only scope) at min 3, with 0 of 8 runs clearing the 0.70
+   bar at min 1 and 1 of 8 at min 3 (user-only scope).
    The min-words floor mostly drops replies that would fail anyway: pooled over the eight sets the
    foreign-chat control is flat at 0.048 / 0.049 / 0.046 for min 1 / 2 / 3 (whole-chat scope, recorded before 2026-12-22), and of the 64 dropped
    replies only 6 pass against their own chat (4 also against a foreign one; probes under

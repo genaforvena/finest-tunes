@@ -88,7 +88,7 @@ to do; this page only claims what is `verified` there.
    A pooled on-topic rate is not a binomial one: replies in a chat share its history and style, and
    the fifty-turn chat is 400 of 720 stored replies (whole-chat scope, recorded before 2026-12-22), so the user-only 23.2% has a Wilson interval of
    20.3-26.4% but a chat-cluster bootstrap of 15.5-27.8% (user-only scope, seed 0, 2000 resamples; the half depends on
-   the seed, 15.3-28.2% at seed 1). Read the bar against the worst chat too, not
+   the seed, 15.3-28.2% at seed 1, user-only scope). Read the bar against the worst chat too, not
    only the pooled count. A blank reply counts as a topic failure, not an undecided reply, and a reply
    of only invisible characters (a control character such as NUL included) is blank too, so it cannot
    slip the non-empty bar.
