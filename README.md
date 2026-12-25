@@ -62,7 +62,7 @@ to do; this page only claims what is `verified` there.
    reply when at least a tenth of its content words (after dropping common English and Russian
    function words) appear anywhere the user has said so far in the chat, so it mostly rewards echoing
    the message answered (over 574 judged replies, whole-chat scope, the answered turn alone explains 464 of the 512 passes,
-   and a context from another chat still passes 19%), and it leaves replies with fewer than three
+   and a context from another chat still passes 19%, whole-chat scope), and it leaves replies with fewer than three
    content words out of its rate (`--min-content-words` changes that; the summary also prints the
    rate with those counted as failures). Since 2026-12-22 the model's own earlier replies are not
    in scope: the scorer reads the user's turns only. Under that scope the eight stored reply sets
@@ -77,7 +77,7 @@ to do; this page only claims what is `verified` there.
    or KANA counts as cjk), because the floor matches exact words and Russian inflects, so it is harder
    on Russian replies; read that rate per script, not only pooled. A stem match (a four-character
    prefix) lifts the twelve short chats from 151 of 256 to 177 of 256 judged replies on topic (whole-chat scope, recorded before 2026-12-22), and a
-   suffix-stripping stem reads 166 (whole-chat scope, recorded before 2026-12-22), still under the 70% bar: most of the 67 replies sharing no word
+   suffix-stripping stem reads 166 (whole-chat scope, recorded before 2026-12-22), still under the 70% bar: most of the 67 replies (whole-chat scope) sharing no word
    with the chat are answers to another subject, not inflections, so inflection is not what fails them.
    Those stem numbers are whole-chat scope, recorded before 2026-12-22; under the user-only scope the
    exact-match rate is lower (63 of 256 at min 3), so read them as a comparison of floors, not as the
