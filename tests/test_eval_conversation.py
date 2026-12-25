@@ -412,6 +412,26 @@ def test_bar_verdict_reads_the_worst_chat_and_the_conservative_rate():
     assert ec.bar_verdict(thin)["non_empty"] == {"bar": 1.0, "rate": 0.5, "pass": False}
 
 
+def test_bar_verdict_reads_the_worst_chat_for_context_sensitive():
+    # Pooled context_sensitive can clear the bar while one chat never reads its context, the same shape as
+    # on_topic: 90 of 100 pass pooled (0.9), but chat-b is 0 of 10.
+    records = (
+        [{"dialogue": "a", "checks": {"context_sensitive": True, "non_empty": True, "not_echo": True,
+                                       "same_script": True, "on_topic": True}, "margin": 1.0}] * 90
+        + [{"dialogue": "b", "checks": {"context_sensitive": False, "non_empty": True, "not_echo": True,
+                                         "same_script": True, "on_topic": True}, "margin": -1.0}] * 10
+    )
+    s = ec.summarise(records)
+    assert s["context_sensitive"]["rate"] == 0.9
+    assert s["context_sensitive_by_chat"]["a"]["rate_if_undecided_failed"] == 1.0
+    assert s["context_sensitive_by_chat"]["b"] == {"applicable": 10, "passed": 0, "replies": 10,
+                                                   "rate": 0.0, "rate_if_undecided_failed": 0.0}
+    v = ec.bar_verdict(s)
+    assert v["context_sensitive"]["rate"] == 0.9
+    assert v["context_sensitive"]["worst_chat"] == {"chat": "b", "rate": 0.0, "pass": False}
+    assert v["context_sensitive"]["pass"] is False and v["passed"] is False
+
+
 def test_bar_verdict_reads_the_exact_count_not_the_rounded_rate():
     # 113 of 119 same-script replies is 0.9496: it displays as 0.95 but does not clear a 95% bar.
     records = ([{"checks": {"same_script": True}, "margin": None}] * 113

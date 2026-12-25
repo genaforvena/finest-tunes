@@ -78,6 +78,8 @@ BARS = {
     "on_topic": 0.70,
     "context_sensitive": 0.60,
 }
+# Checks where a pooled rate can hide a failing chat, so the bar reads the worst chat too.
+WORST_CHAT_CHECKS = ("on_topic", "context_sensitive")
 # Function words are not topic. Without this list the floor mostly rewards a reply that reuses "that",
 # "have", "they": pooled on stored replies, 82% pass against their own chat and 21% against another.
 ENGLISH_STOPWORDS = frozenset(
@@ -508,20 +510,24 @@ def summarise(records: list[dict[str, Any]]) -> dict[str, Any]:
     # is 382 of 391 on topic and ten of the twelve short chats are below the 70% bar (docs/acceptance.md, 3.7).
     # Counted the way the bar reads it: undecided replies count as failures, so a chat whose replies were
     # mostly undecided cannot read as a clean chat (19 of 100 passing, 81 undecided, is 0.19, not 1.0).
-    by_chat: dict[str, dict[str, int]] = {}
-    for r in records:
-        row = by_chat.setdefault(str(r.get("dialogue") or "none"),
-                                 {"applicable": 0, "passed": 0, "replies": 0})
-        row["replies"] += 1
-        judged = r["checks"].get("on_topic")
-        if judged is None:
+    # context_sensitive gets the same treatment: a pooled pass can hide a chat that never reads its context.
+    for name in WORST_CHAT_CHECKS:
+        if name not in names:
             continue
-        row["applicable"] += 1
-        row["passed"] += bool(judged)
-    for row in by_chat.values():
-        row["rate"] = round(row["passed"] / row["applicable"], 3) if row["applicable"] else None
-        row["rate_if_undecided_failed"] = round(row["passed"] / row["replies"], 3)
-    out["on_topic_by_chat"] = dict(sorted(by_chat.items()))
+        by_chat: dict[str, dict[str, int]] = {}
+        for r in records:
+            row = by_chat.setdefault(str(r.get("dialogue") or "none"),
+                                     {"applicable": 0, "passed": 0, "replies": 0})
+            row["replies"] += 1
+            judged = r["checks"].get(name)
+            if judged is None:
+                continue
+            row["applicable"] += 1
+            row["passed"] += bool(judged)
+        for row in by_chat.values():
+            row["rate"] = round(row["passed"] / row["applicable"], 3) if row["applicable"] else None
+            row["rate_if_undecided_failed"] = round(row["passed"] / row["replies"], 3)
+        out[f"{name}_by_chat"] = dict(sorted(by_chat.items()))
     margins = [r["margin"] for r in records if r["margin"] is not None]
     out["mean_margin_nats_per_token"] = round(sum(margins) / len(margins), 4) if margins else None
     beats = [r["margin_beats"] for r in records if r.get("margin_beats") is not None]
@@ -543,14 +549,15 @@ def _clears(passed: int, total: int, bar: float) -> bool:
 def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
     """Each check's rate against its bar, read conservatively: undecided replies count as failures.
 
-    For on_topic the pooled rate is not the whole reading: it is carried by the fifty-turn chat, so the
-    verdict also names the worst chat's rate and fails when a chat is below the bar even if the pool
-    clears it (every chat has replies, so every chat is judged). A check with no applicable reply is
-    undecided, never passed. `passed` is true only when every check clears. A `rate` is rounded for display;
-    `pass` is read from the exact counts, so a chat at 0.95 displayed can fail a 95% bar when its count is
-    under it. The template head is a condition of the run, not one of the row's five scores, but the row
-    requires it: a run that lost it fails even when every rate clears. It is read on the prompts that could
-    be judged (turn 0 is undecided by design), and a run that never checked it is undecided on it."""
+    For checks where a pooled rate is not the whole reading (on_topic is carried by the fifty-turn chat;
+    context_sensitive can also clear pooled while a short chat fails), the verdict also names the worst
+    chat's rate and fails when a chat is below the bar even if the pool clears it (every chat has replies,
+    so every chat is judged). A check with no applicable reply is undecided, never passed. `passed` is true
+    only when every check clears. A `rate` is rounded for display; `pass` is read from the exact counts, so
+    a chat at 0.95 displayed can fail a 95% bar when its count is under it. The template head is a condition
+    of the run, not one of the row's five scores, but the row requires it: a run that lost it fails even when
+    every rate clears. It is read on the prompts that could be judged (turn 0 is undecided by design), and a
+    run that never checked it is undecided on it."""
 
     out: dict[str, Any] = {}
     replies = summary.get("replies") or 0
@@ -566,8 +573,8 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
             cleared = (_clears(row["passed"], replies, bar) if replies and row.get("applicable")
                        and "passed" in row else rate >= bar)
             entry = {"bar": bar, "rate": rate, "pass": cleared}
-        if name == "on_topic":
-            per_chat = summary.get("on_topic_by_chat") or {}
+        if name in WORST_CHAT_CHECKS:
+            per_chat = summary.get(f"{name}_by_chat") or {}
             if per_chat:
                 # A chat row from before `replies` and `rate_if_undecided_failed` were kept (2026-12-20) has
                 # only `applicable`, `passed` and `rate`. Read it the way the pooled row is read: `passed` of
@@ -590,7 +597,7 @@ def bar_verdict(summary: dict[str, Any]) -> dict[str, Any]:
                                                 if _replies(row) else 0.0),
                                        "pass": worst_clears}
                 # A chat under the bar fails the check even when the pooled row is missing (a stored
-                # summary without its on_topic counts still has the per-chat rows): `None and False` is
+                # summary without its counts still has the per-chat rows): `None and False` is
                 # `None`, so it is folded by hand. A chat that clears leaves the pool's verdict, and
                 # undecided when there is none.
                 entry["pass"] = False if not worst_clears or entry["pass"] is False else entry["pass"]
