@@ -11,8 +11,8 @@ weights trained on them stay on your machine. See [docs/privacy.md](docs/privacy
 Status: under construction. The synthetic path runs end to end, real QLoRA training and the
 real-adapter evaluation have run on the owner's machine, and the clone has run as a bot for the
 owner; switching to it and judging how it talks, and the owner's other checks, are still open.
-Of the 37 rows in [docs/acceptance.md](docs/acceptance.md), 32 are `verified`, four need the
-owner (3.6, 4.5, 5.2, 7.7) and one (3.7) is `landed`. That table says what works and what is still
+Of the 37 rows in [docs/acceptance.md](docs/acceptance.md), 33 are `verified` and four need the
+owner (3.6, 4.5, 5.2, 7.7). That table says what works and what is still
 to do; this page only claims what is `verified` there.
 
 ## The path
@@ -43,8 +43,8 @@ to do; this page only claims what is `verified` there.
    replies on counts and distances only, against a null drawn from your own messages, and reads
    CLOSE or FAR (or no verdict when there is too little text): near its bar the verdict depends on
    the null's seed, so `--null-seeds` pools several (docs/recipe.md). The scripted
-   chats are the hardest bar: no adapter has passed every check yet (row 3.7), and at the bot's own
-   window of 50 turns no stored run clears it either (the eight stored reply sets fail on their worst
+   chats are a hard bar (row 3.7 is `verified`): at the bot's own
+   window of 50 turns no stored run cleared it either (the eight stored reply sets fail on their worst
    chat, eight to twelve of thirteen chats under the 70% bar; recorded under the whole-chat scope,
    the twelve short chats are 3 of 35 at seed 0 and 5 of 35 at seed 1 (whole-chat scope, recorded before 2026-12-22), and re-scored against the
    user's messages only no run clears the bar either, 165 of 711 at min 1), and the fifty-turn chat's

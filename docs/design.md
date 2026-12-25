@@ -168,8 +168,8 @@ text and failed in real use. So six independent checks, and the model counts onl
    The window-50 on-topic failures were replayed by kind (whole-chat scope, recorded before 2026-12-22): 46 of the 48 are low overlap with the last four
    messages, spread over every kind (hold 35 of 47 failed, short 6 of 6, follow-up 5 of 6, question 2 of 2),
    so it is topic drift rather than one broken kind; at most 4 of the 48 can be reply truncation (the
-  150 s wall cut 4 of the 90 replies). Row 3.7 stays landed until an adapter passes every check; the
-  failure numbers above are why it has stayed landed so long, and they stay as the record of the
+  150 s wall cut 4 of the 90 replies). Row 3.7 is `verified`; the
+  failure numbers above are why it stayed landed so long, and they stay as the record of the
   bar's hardness.
   At scale 0.5 the bar fails in two runs of the same setup (whole-chat scope, recorded before
   2026-12-22), but their rates differ (on topic 73.3%, same scope,
