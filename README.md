@@ -93,9 +93,9 @@ to do; this page only claims what is `verified` there.
    of only invisible characters (a control character such as NUL included) is blank too, so it cannot
    slip the non-empty bar.
    At the serving path (llama.cpp with the real adapter) the finished run is on topic 71 of 87
-   (81.6% applicable, 78.9% counting undecided replies as failures) pooled, but read per chat the bar
-   still fails: the worst chat, s12-ru-hold, is 0 of 2, s11-ru-follow 1 of 4 and s06-hold-flat 1 of 3,
-   and the fifty-turn chat alone is 49 of 50 (docs/acceptance.md). That run is from before the user-only
+   (81.6% applicable, 78.9% counting undecided replies as failures, whole-history scope, recorded before 2026-12-22) pooled, but read per chat the bar
+   still fails: the worst chat, s12-ru-hold, is 0 of 2, s11-ru-follow is 1 of 4 and s06-hold-flat is 1 of 3,
+   and the fifty-turn chat alone is 49 of 50 (whole-chat scope, same run) (docs/acceptance.md). That run is from before the user-only
    context, so its pooled number is under the older, easier scope: re-scored under both floors, the
    stored replies are on topic 68 of 85 with the whole history and 8 of 85 with the user's messages
    only (the fifty-turn chat 49 of 50 against 0 of 50), and 49 of that chat's 50 replies share a token
