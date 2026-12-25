@@ -83,10 +83,10 @@ to do; this page only claims what is `verified` there.
    exact-match rate is lower (63 of 256 at min 3), so read them as a comparison of floors, not as the
    current rate.
    Under the older whole-chat scope, a reply that only reuses words already in the chat passes whether
-   or not it answers: 271 of the 711 stored replies at min 1 bring no new content word and all pass, so
-   that pooled rate falls from 75.8% to 60.9% (or 37.7% if they count as failures) when set aside.
+   or not it answers: 271 of the 711 stored replies at min 1 (whole-chat scope, recorded before 2026-12-22) bring no new content word and all pass, so
+   that pooled rate falls from 75.8% to 60.9% (or 37.7% if they count as failures) when set aside (same whole-chat scope).
    A pooled on-topic rate is not a binomial one: replies in a chat share its history and style, and
-   the fifty-turn chat is 400 of 720 stored replies, so the user-only 23.2% has a Wilson interval of
+   the fifty-turn chat is 400 of 720 stored replies (whole-chat scope, recorded before 2026-12-22), so the user-only 23.2% has a Wilson interval of
    20.3-26.4% but a chat-cluster bootstrap of 15.5-27.8% (seed 0, 2000 resamples; the half depends on
    the seed, 15.3-28.2% at seed 1). Read the bar against the worst chat too, not
    only the pooled count. A blank reply counts as a topic failure, not an undecided reply, and a reply
