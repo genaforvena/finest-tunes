@@ -94,7 +94,7 @@ to do; this page only claims what is `verified` there.
    slip the non-empty bar.
    At the serving path (llama.cpp with the real adapter) the finished run is on topic 71 of 87
    (81.6% applicable, 78.9% counting undecided replies as failures, whole-history scope, recorded before 2026-12-22) pooled, but read per chat the bar
-   still fails: the worst chat, s12-ru-hold, is 0 of 2, s11-ru-follow is 1 of 4 and s06-hold-flat is 1 of 3,
+   still fails: the worst chat, s12-ru-hold, is 0 of 2, s11-ru-follow is 1 of 4 and s06-hold-flat is 1 of 3 (whole-history scope, same run),
    and the fifty-turn chat alone is 49 of 50 (whole-chat scope, same run) (docs/acceptance.md). That run is from before the user-only
    context, so its pooled number is under the older, easier scope: re-scored under both floors, the
    stored replies are on topic 68 of 85 with the whole history and 8 of 85 with the user's messages
